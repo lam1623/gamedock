@@ -58,11 +58,28 @@ def find_redist(root: Path) -> Path | None:
     return None
 
 
-def classify_redist_exit(code: int) -> str:
-    """0/3010/1641 are success; 1638 means an equal or newer VC++ runtime is already present."""
-    if code in (0, 3010, 1641):
+def installer_exit_code(log: Path) -> int | None:
+    """Last ``Exit code: 0x...`` reported by the VC++ installer's own log (not 8-bit truncated)."""
+    try:
+        text = Path(log).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    found = re.findall(r"Exit code:\s*0x([0-9a-fA-F]+)", text)
+    return int(found[-1], 16) if found else None
+
+
+def classify_redist_exit(code: int, log_code: int | None = None) -> str:
+    """Success (0/3010/1641), ``newer`` (1638: equal or newer VC++ present) or ``failed``.
+
+    A process exit status is only 8 bits wide, so 1638 reaches us as 102; the installer log
+    carries the real value and wins when present.
+    """
+    if log_code is not None:
+        code = log_code
+    ok, newer = {0, 3010, 1641}, {1638}
+    if code in ok or (log_code is None and code in {c & 0xFF for c in ok}):
         return "installed"
-    if code == 1638:
+    if code in newer or (log_code is None and code in {c & 0xFF for c in newer}):
         return "newer"
     return "failed"
 

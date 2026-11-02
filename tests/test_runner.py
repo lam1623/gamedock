@@ -170,6 +170,23 @@ def test_redist_exit_classification(code, kind):
     assert runner.classify_redist_exit(code) == kind
 
 
+@pytest.mark.parametrize(
+    "code,kind",
+    [(102, "newer"), (194, "installed"), (105, "installed"), (1, "failed")],
+)
+def test_redist_exit_truncated_to_eight_bits(code, kind):
+    assert runner.classify_redist_exit(code) == kind
+
+
+def test_redist_installer_log_wins_over_truncated_code(tmp_path):
+    log = tmp_path / "vc.log"
+    log.write_text("x\n[0123] Exit code: 0x666, restarting: No\n")
+    assert runner.classify_redist_exit(1, runner.installer_exit_code(log)) == "newer"
+    log.write_text("Exit code: 0x0\n")
+    assert runner.installer_exit_code(log) == 0
+    assert runner.installer_exit_code(tmp_path / "none.log") is None
+
+
 def test_install_root_detection(tmp_path):
     (tmp_path / "G/Engine").mkdir(parents=True)
     assert runner.install_root(tmp_path / "G/G.exe") == tmp_path / "G"

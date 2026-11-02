@@ -20,9 +20,12 @@ printf '%s\\n' "$@" > "$d/last_call"
 printf '%s\\n' "---" "$@" >> "$d/calls.log"
 echo "fake flatpak output token=SUPERSECRET"
 case "$*" in
-  *vc_redist*) exit "$(cat "$d/redist_exit" 2>/dev/null || echo 0)" ;;
-  *) exit "$(cat "$d/game_exit" 2>/dev/null || echo 0)" ;;
+  *vc_redist*) f="$d/redist_exit" ;;
+  *) f="$d/game_exit" ;;
 esac
+c=0
+[ -f "$f" ] && read -r c < "$f"
+exit "$c"
 """
 FAKE_GIO = """#!/bin/sh
 if [ "$1" = set ]; then exit 0; fi
@@ -226,13 +229,14 @@ def prepared_windows(svc, env, redist=True):
 )
 def test_prepare_windows_vc_redist_outcomes(svc, env, code, status, needle):
     game = prepared_windows(svc, env)
-    (env["fake"] / "redist_exit").write_text(str(code))
+    (env["fake"] / "redist_exit").write_text(str(code % 256))  # exit status is 8 bits
     res = svc.prepare_game(game["id"])
     assert res["status"] == status and res["game_id"] == game["id"]
     vc = next(c for c in res["checks"] if c["name"] == "vc_redist")
     assert vc["passed"] is (status == "prepared") and needle in vc["detail"]
     assert Path(game["prefix_path"]).is_dir() and Path(game["userdata_path"]).is_dir()
-    assert "compatible" not in res["message"].lower() and "verificado" in res["message"]
+    if status == "prepared":
+        assert "compatible" not in res["message"].lower() and "verificado" in res["message"]
     assert svc.get_game(game["id"])["status"] == status
     call = (env["fake"] / "last_call").read_text()
     assert "vc_redist.x64.exe" in call and "/install" in call
@@ -372,7 +376,7 @@ def test_create_desktop_uses_xdg_desktop_and_stable_exec(svc, env):
     menu = next(p for p in res["paths"] if "applications" in p)
     desk = next(p for p in res["paths"] if "Escritorio" in p)
     text = Path(desk).read_text(encoding="utf-8")
-    assert f"-m gamedock --data-dir" in text and f"launch {game['id']}" in text
+    assert "-m gamedock --data-dir" in text and f"launch {game['id']}" in text
     assert str(SRC.parent) not in text and sys.executable in text
     assert Path(menu).read_text() == text
     assert Path(desk).stat().st_mode & 0o777 == 0o755

@@ -126,6 +126,7 @@ def write_entries(
     applications_dir: Path,
     desktop_dir: Path | None,
     trust: bool,
+    desktop_requested: bool = True,
 ) -> dict:
     _check_ids(game_id)
     filename = f"gamedock-{game_id}.desktop"
@@ -139,7 +140,8 @@ def write_entries(
     paths.append(menu)
     trusted = False
     if desktop_dir is None:
-        warnings.append("No se encontró la carpeta Escritorio; solo se creó la entrada del menú.")
+        if desktop_requested:
+            warnings.append("No se encontró la carpeta Escritorio; solo se creó la entrada del menú.")
     else:
         copy = Path(desktop_dir) / filename
         _write(copy, content, game_id)
@@ -159,3 +161,21 @@ def write_entries(
                     "gio no pudo marcar el lanzador como de confianza; hágalo desde el menú contextual."
                 )
     return {"paths": [str(p) for p in paths], "trusted": trusted, "warnings": warnings}
+
+
+def remove_entries(game_id: str, applications_dir: Path, desktop_dir: Path | None) -> list[str]:
+    """Delete only the launchers carrying this game's GameDock marker."""
+    _check_ids(game_id)
+    removed = []
+    for base in (applications_dir, desktop_dir):
+        if base is None:
+            continue
+        path = Path(base) / f"gamedock-{game_id}.desktop"
+        try:
+            owned = f"{_MARKER}={game_id}" in path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError):
+            continue
+        if owned:
+            path.unlink()
+            removed.append(str(path))
+    return removed
