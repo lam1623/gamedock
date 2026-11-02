@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import shutil
+import stat
 import subprocess
+import tempfile
 from pathlib import Path
 
 from .errors import GameDockError
@@ -89,20 +92,53 @@ def _check_ids(game_id: str) -> None:
         raise GameDockError("Identificador de juego no válido")
 
 
+def _read_owned(path: Path, game_id: str) -> None:
+    """Allow replacing ``path`` only if it is a regular file carrying this game's marker."""
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        raise GameDockError(f"No se puede leer {path}") from exc
+    if stat.S_ISLNK(st.st_mode):
+        raise GameDockError(f"{path} es un enlace simbólico; no se sobrescribe")
+    if not stat.S_ISREG(st.st_mode):
+        raise GameDockError(f"{path} no es un archivo normal; no se sobrescribe")
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        with os.fdopen(fd, encoding="utf-8") as fh:
+            current = fh.read()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise GameDockError(f"No se puede leer {path}") from exc
+    if f"{_MARKER}={game_id}" not in current.splitlines():
+        raise GameDockError(f"{path} pertenece a otra aplicación; no se sobrescribe")
+
+
 def _write(path: Path, content: str, game_id: str) -> None:
-    if path.exists():
-        try:
-            current = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as exc:
-            raise GameDockError(f"No se puede leer {path}") from exc
-        if f"{_MARKER}={game_id}" not in current.splitlines():
-            raise GameDockError(f"{path} pertenece a otra aplicación; no se sobrescribe")
+    """Publish ``content`` atomically through a unique, exclusively created temporary file.
+
+    The temporary name is unpredictable and created with O_EXCL|O_NOFOLLOW (mkstemp), and
+    content/mode are written through its descriptor, so no pre-existing symlink is followed.
+    """
+    _read_owned(path, game_id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(content, encoding="utf-8")
-    tmp.chmod(0o755)
-    os.replace(tmp, path)
-    path.chmod(0o755)
+    try:
+        fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    except OSError as exc:
+        raise GameDockError(f"No se pudo escribir {path}: {exc}") from exc
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(content)
+            fh.flush()
+            os.fchmod(fh.fileno(), 0o755)
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException as exc:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(tmp)
+        if isinstance(exc, OSError):
+            raise GameDockError(f"No se pudo escribir {path}: {exc}") from exc
+        raise
 
 
 def _trust(path: Path, gio: str) -> bool:

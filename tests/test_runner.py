@@ -111,16 +111,33 @@ def test_native_steam_backend_runs_without_flatpak(tmp_path):
     assert cmd.cwd == game_for(tmp_path)["working_dir"]
 
 
-def test_linux_game_is_direct_argv_with_cwd(tmp_path):
+def test_linux_game_with_writable_opt_in_is_direct_argv_with_cwd(tmp_path):
     exe = tmp_path / "bin game"
     game = game_for(
         tmp_path, platform="linux", engine="generic", exe=str(exe), args=["--x", "a b"],
-        working_dir=str(tmp_path),
+        working_dir=str(tmp_path), writable_game_dir=True,
     )
     cmd = runner.build_command(game, None, tmp_path / "gs", home=tmp_path, base_env={"A": "1"})
     assert cmd.argv == [str(exe), "--x", "a b"]
     assert cmd.cwd == str(tmp_path)
     assert cmd.env["A"] == "1"
+
+
+def test_linux_game_default_mounts_installation_read_only(tmp_path):
+    exe = tmp_path / "inst" / "bin game"
+    game = game_for(
+        tmp_path, platform="linux", engine="generic", exe=str(exe), args=["--x", "a b"],
+        working_dir=str(tmp_path), writable_game_dir=False,
+    )
+    cmd = runner.build_command(
+        game, None, tmp_path / "gs", home=tmp_path, base_env={"A": "1"}, bwrap="/usr/bin/bwrap"
+    )
+    root = str(exe.parent)
+    assert cmd.argv[:7] == ["/usr/bin/bwrap", "--dev-bind", "/", "/", "--ro-bind", root, root]
+    assert cmd.argv[-4:] == ["--", str(exe), "--x", "a b"]
+    assert cmd.cwd == str(tmp_path)
+    with pytest.raises(GameDockError, match="bwrap"):
+        runner.build_command(game, None, tmp_path / "gs", home=tmp_path, base_env={})
 
 
 def test_colon_in_flatpak_path_is_rejected(tmp_path):

@@ -384,7 +384,7 @@ def test_gd02_windows_inner_runtime_matches_outer_grant(tmp_path, writable):
     "code,log_code,kind",
     [
         (102, 0x80070666, "newer"),
-        (102, -2147024794, "newer"),  # signed representation of 0x80070666
+        (102, 0x80070666 - 2**32, "newer"),  # signed int32 form of 0x80070666
         (102, None, "newer"),  # truncated exit status, no log
         (1638, None, "newer"),
         (194, 0x80070BC2, "installed"),  # 3010 reboot required, HRESULT form

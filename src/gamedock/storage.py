@@ -95,3 +95,52 @@ class Storage:
                 (game_id, json.dumps(data)),
             )
         return data
+
+    def replace_run(
+        self, game_id: str, run: dict[str, Any], game_values: dict[str, Any]
+    ) -> None:
+        """Atomically install a new run record and merge ``game_values`` into the game."""
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT data FROM games WHERE id = ?", (game_id,)).fetchone()
+            if row is None:
+                raise GameDockError(f"El juego {game_id} no existe")
+            conn.execute(
+                "INSERT INTO runs (game_id, data) VALUES (?, ?) "
+                "ON CONFLICT(game_id) DO UPDATE SET data = excluded.data",
+                (game_id, json.dumps(run)),
+            )
+            game = {**json.loads(row[0]), **game_values}
+            conn.execute("UPDATE games SET data = ? WHERE id = ?", (json.dumps(game), game_id))
+
+    def update_owned(
+        self, game_id: str, generation: str | None, run_values: dict[str, Any],
+        game_values: dict[str, Any] | None = None, states: tuple[str, ...] | None = None,
+    ) -> bool:
+        """Compare-and-set: merge only while the run still belongs to ``generation``.
+
+        Returns False (and writes nothing) when another launch generation owns the record
+        or its state is not one of ``states``.
+        """
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT data FROM runs WHERE game_id = ?", (game_id,)).fetchone()
+            if row is None:
+                return False
+            run = json.loads(row[0])
+            if run.get("generation") != generation:
+                return False
+            if states is not None and run.get("state") not in states:
+                return False
+            conn.execute(
+                "UPDATE runs SET data = ? WHERE game_id = ?",
+                (json.dumps({**run, **run_values}), game_id),
+            )
+            if game_values:
+                grow = conn.execute("SELECT data FROM games WHERE id = ?", (game_id,)).fetchone()
+                if grow is not None:
+                    game = {**json.loads(grow[0]), **game_values}
+                    conn.execute(
+                        "UPDATE games SET data = ? WHERE id = ?", (json.dumps(game), game_id)
+                    )
+        return True

@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import os
 import re
+import selectors
+import shutil
+import signal
 import subprocess
-import threading
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,6 +22,8 @@ _SESSION_KEYS = (
 _REDIST_NAME = "vc_redist.x64.exe"
 _REDIST_DIRS = ("Engine/Extras/Redist/en-us", "Engine/Extras/Redist", "_CommonRedist/vcredist")
 DEFAULT_LOG_BYTES = 5 * 1024 * 1024
+DRAIN_GRACE = 2.0  # seconds to keep draining output after a timeout kill
+_HRESULT_WIN32 = 0x80070000  # HRESULT_FROM_WIN32 severity + facility bits
 
 
 @dataclass(frozen=True)
@@ -68,14 +73,28 @@ def installer_exit_code(log: Path) -> int | None:
     return int(found[-1], 16) if found else None
 
 
+def _installer_code(code: int) -> int:
+    """Unwrap ``HRESULT_FROM_WIN32(n)`` (0x8007nnnn, signed or unsigned) to ``n``.
+
+    Any other high bits (other facilities, customer bit, ...) are kept, so unrelated
+    HRESULTs never collapse onto a known Win32 result.
+    """
+    unsigned = code & 0xFFFFFFFF
+    if unsigned & 0xFFFF0000 == _HRESULT_WIN32 and unsigned & 0xFFFF:
+        return unsigned & 0xFFFF
+    return code
+
+
 def classify_redist_exit(code: int, log_code: int | None = None) -> str:
     """Success (0/3010/1641), ``newer`` (1638: equal or newer VC++ present) or ``failed``.
 
     A process exit status is only 8 bits wide, so 1638 reaches us as 102; the installer log
-    carries the real value and wins when present.
+    carries the real value (possibly as HRESULT 0x80070666) and wins when present.
     """
     if log_code is not None:
-        code = log_code
+        code = _installer_code(log_code)
+    else:
+        code = _installer_code(code)
     ok, newer = {0, 3010, 1641}, {1638}
     if code in ok or (log_code is None and code in {c & 0xFF for c in ok}):
         return "installed"
@@ -133,11 +152,14 @@ def _proton_env(game: dict, runtime: dict, state_dir: Path, home: Path, nvidia: 
         "DXVK_LOG_PATH": str(state_dir / "logs"),
         "XDG_CACHE_HOME": str(state_dir / "cache"),
         "TMPDIR": str(state_dir / "tmp"),
-        "PRESSURE_VESSEL_FILESYSTEMS_RO": str(root),
-        "PRESSURE_VESSEL_FILESYSTEMS_RW": ":".join(
-            [game["prefix_path"], game["userdata_path"], str(state_dir)]
-        ),
     }
+    rw = [game["prefix_path"], game["userdata_path"], str(state_dir)]
+    if game.get("writable_game_dir"):
+        # Explicit opt-in: the inner pressure-vessel runtime must match the outer :rw grant.
+        rw.insert(0, str(root))
+    else:
+        env["PRESSURE_VESSEL_FILESYSTEMS_RO"] = str(root)
+    env["PRESSURE_VESSEL_FILESYSTEMS_RW"] = ":".join(rw)
     if game.get("app_id"):
         env.update({
             "STEAM_COMPAT_APP_ID": game["app_id"],
@@ -207,16 +229,69 @@ def _wrap_proton(
     return Command(argv, dict(base_env), cwd)
 
 
+def find_bwrap() -> str | None:
+    """bubblewrap binary used to mount a native game's installation read-only."""
+    found = shutil.which("bwrap")
+    if found:
+        return found
+    for candidate in ("/usr/bin/bwrap", "/bin/bwrap"):
+        if os.access(candidate, os.X_OK):
+            return candidate
+    return None
+
+
+_NO_BWRAP = (
+    "No se puede proteger la carpeta del juego en solo lectura: falta bwrap (bubblewrap). "
+    "Instale bubblewrap, o active «escribir en la carpeta del juego» si el juego lo necesita."
+)
+
+
+def _readonly_wrapper(bwrap: str, game: dict, state_dir: Path) -> list[str]:
+    """Same filesystem view as the user, with the installation folder mounted read-only.
+
+    Private state and userdata stay writable even when configured inside that folder.
+    """
+    root = os.path.realpath(install_root(Path(game["exe"])))
+    argv = [bwrap, "--dev-bind", "/", "/", "--ro-bind", root, root]
+    for path in (game["userdata_path"], str(state_dir)):
+        real = os.path.realpath(path)
+        if real == root or real.startswith(root + os.sep):
+            argv += ["--bind", real, real]
+    return [*argv, "--"]
+
+
+def verify_readonly(cmd: Command, timeout: float = 15) -> None:
+    """Prove the read-only wrapper of ``cmd`` can actually be set up; never silently skip it."""
+    if "--" not in cmd.argv:
+        return
+    probe = [*cmd.argv[: cmd.argv.index("--") + 1], "/bin/sh", "-c", "exit 0"]
+    try:
+        res = subprocess.run(
+            probe, capture_output=True, text=True, timeout=timeout, check=False,
+            env=dict(cmd.env), cwd=cmd.cwd,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise GameDockError(f"bwrap no pudo proteger la carpeta del juego: {exc}") from exc
+    if res.returncode != 0:
+        detail = redact(res.stderr.strip())[-300:] or f"código {res.returncode}"
+        raise GameDockError(
+            f"bwrap no pudo montar la carpeta del juego en solo lectura ({detail}). "
+            "Revise que bubblewrap funcione, o active «escribir en la carpeta del juego»."
+        )
+
+
 def build_command(
     game: dict, runtime: dict | None, state_dir: Path, *, home: Path, base_env: Mapping[str, str],
-    nvidia: bool | None = None, flatpak_bin: str | None = None,
+    nvidia: bool | None = None, flatpak_bin: str | None = None, bwrap: str | None = None,
 ) -> Command:
     state_dir = Path(state_dir)
     if game["platform"] == "linux":
-        return Command(
-            [game["exe"], *_game_args(game, state_dir, windows=False)],
-            dict(base_env), game["working_dir"],
-        )
+        argv = [game["exe"], *_game_args(game, state_dir, windows=False)]
+        if not game.get("writable_game_dir"):
+            if not bwrap:
+                raise GameDockError(_NO_BWRAP)
+            argv = [*_readonly_wrapper(bwrap, game, state_dir), *argv]
+        return Command(argv, dict(base_env), game["working_dir"])
     if runtime is None:
         raise GameDockError("No hay un runtime Proton disponible para este juego")
     nvidia = nvidia_present() if nvidia is None else nvidia
@@ -288,43 +363,102 @@ def tail(path: Path, max_bytes: int = 16 * 1024) -> str:
     return redact(data.decode("utf-8", errors="replace"))
 
 
+def _kill_owned_group(proc: subprocess.Popen) -> None:
+    """SIGKILL the session/process group created for ``proc`` and nothing else.
+
+    ``proc`` has not been reaped yet, so its PID (the group id) cannot have been reused.
+    """
+    if proc.returncode is not None:
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass
+
+
 def run_captured(
     argv: list[str], *, env: Mapping[str, str], cwd: str, log_path: Path,
     max_log_bytes: int = DEFAULT_LOG_BYTES, timeout: float | None = None,
-    on_start: Callable[[int, str], None] | None = None,
+    on_start: Callable[[int, str], None] | None = None, drain_grace: float = DRAIN_GRACE,
 ) -> int:
-    """Run ``argv`` (never through a shell), writing redacted bounded output to ``log_path``."""
+    """Run ``argv`` (never through a shell), writing redacted bounded output to ``log_path``.
+
+    With ``timeout`` (setup tools) the process runs in its own session; on expiry only that
+    owned group is killed and output draining stops ``drain_grace`` seconds later even if an
+    escaped descendant keeps the pipe open. Without ``timeout`` (games) nothing changes: the
+    process stays in our session and is waited for as long as it runs.
+    """
     log_path = Path(log_path)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     try:
         proc = subprocess.Popen(
             argv, cwd=cwd, env=dict(env), stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            start_new_session=timeout is not None,
         )
     except OSError as exc:
         raise GameDockError(f"No se pudo iniciar el proceso: {exc}") from exc
     if on_start:
         on_start(proc.pid, process_start(proc.pid) or "")
-    timer = None
-    if timeout:
-        timer = threading.Timer(timeout, proc.kill)
-        timer.start()
+    deadline = time.monotonic() + timeout if timeout is not None else None
+    killed_at: float | None = None
     written = 0
     truncated = False
+    pending = b""
+    assert proc.stdout is not None
+    fd = proc.stdout.fileno()
+
     with open(log_path, "w", encoding="utf-8", errors="replace") as out:
-        assert proc.stdout is not None
-        for raw in iter(proc.stdout.readline, b""):
+
+        def emit(raw: bytes) -> None:
+            nonlocal written, truncated
             if truncated:
-                continue
+                return
             line = redact(raw.decode("utf-8", errors="replace"))
             if written + len(line) > max_log_bytes:
                 out.write("\n[registro truncado: límite de tamaño alcanzado]\n")
                 truncated = True
-                continue
+                return
             out.write(line)
             out.flush()
             written += len(line)
-    code = proc.wait()
-    if timer:
-        timer.cancel()
-    return code
+
+        with selectors.DefaultSelector() as sel:
+            sel.register(fd, selectors.EVENT_READ)
+            while True:
+                wait = None
+                if deadline is not None:
+                    now = time.monotonic()
+                    if killed_at is None and now >= deadline:
+                        _kill_owned_group(proc)
+                        killed_at = now
+                        out.write(f"\n[tiempo de espera agotado tras {timeout:g} s]\n")
+                    if killed_at is not None:
+                        wait = killed_at + drain_grace - now
+                        if wait <= 0:
+                            out.write("\n[salida abandonada: un proceso hijo mantiene la salida]\n")
+                            break
+                    else:
+                        wait = deadline - now
+                if not sel.select(wait):
+                    continue
+                chunk = os.read(fd, 65536)
+                if not chunk:
+                    break
+                pending += chunk
+                *lines, pending = pending.split(b"\n")
+                for raw in lines:
+                    emit(raw + b"\n")
+        if pending:
+            emit(pending)
+    proc.stdout.close()
+    if killed_at is None:
+        return proc.wait()
+    try:
+        return proc.wait(timeout=drain_grace)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        return proc.wait()

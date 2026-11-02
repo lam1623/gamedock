@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fcntl
 import os
 import re
 import shutil
@@ -9,6 +10,8 @@ import subprocess
 import sys
 import time
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +30,15 @@ _EDITABLE = (
 _PROTECTED = ("id", "status", "pid", "last_error")
 _SATISFACTORY_APP_ID = "526870"
 _LAUNCH_WAIT = 3.0
+_LOCK_WAIT = 15.0
+_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
+# Private hand-off from launch_game to its detached ``_run`` worker: the launch generation the
+# worker owns. Not part of the CLI contract; a bare ``_run ID`` is the direct synchronous path.
+RUN_GENERATION_ENV = "GAMEDOCK_RUN_GENERATION"
+
+
+class _Busy(GameDockError):
+    """Another process/thread holds this game's operation lock."""
 
 
 def _bad_text(value: str) -> bool:
@@ -47,6 +59,85 @@ class GameService:
         self._worker_argv = worker_argv or [sys.executable, "-m", "gamedock"]
 
     # ---- helpers ------------------------------------------------------------------------
+
+    @contextmanager
+    def _exclusive(self, game_id: str, kind: str, wait: float = _LOCK_WAIT) -> Iterator[None]:
+        """Per-game cross-process lock (flock), held while reserving or preparing.
+
+        flock locks belong to the open file description, so they also serialize threads of
+        one process, and the kernel releases them if the holder dies (no stale lock).
+        """
+        if not _ID_RE.match(game_id):
+            raise GameDockError("Identificador de juego no válido")
+        locks = self.data_dir / "locks"
+        locks.mkdir(parents=True, exist_ok=True)
+        fd = os.open(
+            locks / f"{game_id}.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600
+        )
+        try:
+            end = time.monotonic() + wait
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    holder = os.pread(fd, 64, 0).decode("ascii", "replace")
+                    if holder.startswith("prepare"):
+                        raise _Busy(
+                            "Hay una preparación en curso para este juego; espere a que termine"
+                        ) from None
+                    if time.monotonic() >= end:
+                        raise _Busy(
+                            "Hay otra operación en curso para este juego; inténtelo de nuevo"
+                        ) from None
+                    time.sleep(0.02)
+            os.ftruncate(fd, 0)
+            os.pwrite(fd, f"{kind} {os.getpid()}\n".encode(), 0)
+            try:
+                yield
+            finally:
+                os.ftruncate(fd, 0)
+        finally:
+            os.close(fd)
+
+    @staticmethod
+    def _run_alive(run: dict) -> bool:
+        """True while a live process owns this run record (never trusts bare PIDs)."""
+        if runner.is_alive(run.get("worker_pid"), run.get("worker_start")):
+            return True
+        if runner.is_alive(run.get("pid"), run.get("pid_start")):
+            return True
+        if run.get("worker_pid") is None:
+            # Not handed off to a worker yet: the reserving process owns it while it lives.
+            if runner.is_alive(run.get("owner_pid"), run.get("owner_start")):
+                return True
+            legacy = run.get("owner_pid") is None and run.get("generation") is None
+            return legacy and time.time() - run.get("started_at", 0) < 10
+        return False
+
+    def _reserve(self, game_id: str, *, worker: bool) -> str:
+        """Install a new launch generation. Caller holds ``_exclusive`` and saw no live run."""
+        generation = str(uuid.uuid4())
+        me = os.getpid()
+        start = runner.process_start(me)
+        self.storage.replace_run(game_id, {
+            "state": "starting", "generation": generation,
+            "owner_pid": me, "owner_start": start,
+            "worker_pid": me if worker else None, "worker_start": start if worker else None,
+            "pid": None, "pid_start": None, "exit_code": None, "message": "",
+            "log_path": str(self._log_path(game_id)), "started_at": time.time(), "ended_at": None,
+        }, {"status": "running", "last_error": ""})
+        return generation
+
+    def _finish(
+        self, game_id: str, generation: str, state: str, message: str, exit_code: int | None
+    ) -> bool:
+        """Terminal update, applied only if ``generation`` still owns the run."""
+        return self.storage.update_owned(
+            game_id, generation,
+            {"state": state, "exit_code": exit_code, "message": message, "ended_at": time.time()},
+            {"status": state, "last_error": message if state == "failed" else ""},
+        )
 
     def _state_dir(self, game_id: str) -> Path:
         return self.data_dir / "games" / game_id
@@ -186,12 +277,16 @@ class GameService:
         return self._reconcile(self.storage.update_game(game_id, clean))
 
     def remove_game(self, game_id: str) -> None:
-        game = self.get_game(game_id)
-        if game["status"] == "running":
-            raise GameDockError("El juego está en ejecución; ciérrelo antes de quitar el registro")
-        removed_from = (self._applications_dir(), desktop_mod.desktop_dir())
-        desktop_mod.remove_entries(game_id, *removed_from)
-        self.storage.delete_game(game_id)
+        self.storage.get_game(game_id)
+        with self._exclusive(game_id, "remove"):
+            game = self.get_game(game_id)
+            if game["status"] == "running":
+                raise GameDockError(
+                    "El juego está en ejecución; ciérrelo antes de quitar el registro"
+                )
+            removed_from = (self._applications_dir(), desktop_mod.desktop_dir())
+            desktop_mod.remove_entries(game_id, *removed_from)
+            self.storage.delete_game(game_id)
 
     # ---- runtimes -----------------------------------------------------------------------
 
@@ -217,14 +312,27 @@ class GameService:
         if not Path(game["working_dir"]).is_dir():
             raise GameDockError(f"El directorio de trabajo no existe: {game['working_dir']}")
         runtime = self._runtime_for(game) if game["platform"] == "windows" else None
-        return runner.build_command(
+        readonly = game["platform"] == "linux" and not game.get("writable_game_dir")
+        cmd = runner.build_command(
             game, runtime, self._state_dir(game["id"]), home=Path.home(),
             base_env=runner.session_env(os.environ), flatpak_bin=shutil.which("flatpak"),
+            bwrap=runner.find_bwrap() if readonly else None,
         )
+        if readonly:
+            self._mkdirs(game)  # the writable binds must exist before probing the wrapper
+            runner.verify_readonly(cmd)
+        return cmd
 
     # ---- prepare ------------------------------------------------------------------------
 
     def prepare_game(self, game_id: str) -> dict:
+        self.storage.get_game(game_id)
+        # Held for the whole preparation: launches/removals of this game, from any process,
+        # are refused meanwhile instead of sharing the prefix with a running installer.
+        with self._exclusive(game_id, "prepare"):
+            return self._prepare_locked(game_id)
+
+    def _prepare_locked(self, game_id: str) -> dict:
         game = self.get_game(game_id)
         if game["status"] == "running":
             raise GameDockError("El juego está en ejecución; ciérrelo antes de prepararlo")
@@ -310,78 +418,98 @@ class GameService:
     # ---- run / launch / status ----------------------------------------------------------
 
     def _fail(self, game_id: str, message: str, exit_code: int | None = None) -> None:
+        """Record a failure that happened before any launch generation was reserved."""
         self.storage.set_run(game_id, {"state": "failed", "exit_code": exit_code, "message": message})
         self.storage.update_game(game_id, {"status": "failed", "last_error": message})
 
     def run_game(self, game_id: str) -> int:
+        """Synchronous worker. Used by ``_run`` (adopting the generation reserved by
+        launch_game) or directly (reserving its own generation under the same lock)."""
+        generation = os.environ.pop(RUN_GENERATION_ENV, None)
         game = self.storage.get_game(game_id)
-        try:
-            cmd = self._command(game)
-            self._mkdirs(game)
-        except GameDockError as exc:
-            self._fail(game_id, str(exc))
-            raise
-        log_path = self._log_path(game_id)
         me = os.getpid()
-        self.storage.set_run(game_id, {
-            "state": "starting", "worker_pid": me, "worker_start": runner.process_start(me),
-            "pid": None, "pid_start": None, "exit_code": None, "message": "",
-            "log_path": str(log_path), "started_at": time.time(), "ended_at": None,
-        })
-        self.storage.update_game(game_id, {"status": "running", "last_error": ""})
+        if generation:
+            adopted = self.storage.update_owned(
+                game_id, generation, {"worker_pid": me, "worker_start": runner.process_start(me)},
+                states=("starting",),
+            )
+            if not adopted:
+                raise GameDockError(
+                    "Esta ejecución ya no es la vigente para el juego; no se inicia otra instancia"
+                )
+            try:
+                cmd = self._command(game)
+                self._mkdirs(game)
+            except GameDockError as exc:
+                self._finish(game_id, generation, "failed", str(exc), None)
+                raise
+        else:
+            with self._exclusive(game_id, "run"):
+                if self.get_game(game_id)["status"] == "running":
+                    raise GameDockError("El juego ya está en ejecución; no se inicia otra instancia")
+                try:
+                    cmd = self._command(game)
+                    self._mkdirs(game)
+                except GameDockError as exc:
+                    self._fail(game_id, str(exc))
+                    raise
+                generation = self._reserve(game_id, worker=True)
+        log_path = self._log_path(game_id)
 
         def started(pid: int, start: str) -> None:
-            self.storage.set_run(game_id, {"state": "running", "pid": pid, "pid_start": start})
+            self.storage.update_owned(
+                game_id, generation, {"state": "running", "pid": pid, "pid_start": start}
+            )
 
         try:
             code = runner.run_captured(
                 cmd.argv, env=cmd.env, cwd=cmd.cwd, log_path=log_path, on_start=started
             )
         except GameDockError as exc:
-            self._fail(game_id, str(exc))
+            self._finish(game_id, generation, "failed", str(exc), None)
             raise
         if code == 0:
-            self.storage.set_run(game_id, {"state": "exited", "exit_code": 0, "ended_at": time.time()})
-            self.storage.update_game(game_id, {"status": "exited", "last_error": ""})
+            self._finish(game_id, generation, "exited", "", 0)
         else:
-            message = f"El proceso terminó con {_msg(code)}"
-            self.storage.set_run(game_id, {"ended_at": time.time()})
-            self._fail(game_id, message, code)
+            self._finish(game_id, generation, "failed", f"El proceso terminó con {_msg(code)}", code)
         return code
 
     def launch_game(self, game_id: str) -> dict:
-        game = self.get_game(game_id)
-        if game["status"] == "running":
-            return self._launch_result(game_id, "running", "Ya está en ejecución")
+        self.storage.get_game(game_id)
+        log = str(self._log_path(game_id))
         try:
-            self._command(game)  # fail fast with an actionable message, nothing is spawned
-            self._mkdirs(game)
-        except GameDockError as exc:
-            self._fail(game_id, str(exc))
+            with self._exclusive(game_id, "launch"):
+                game = self.get_game(game_id)
+                if game["status"] == "running":
+                    return self._launch_result(game_id, "running", "Ya está en ejecución")
+                try:
+                    self._command(game)  # fail fast with an actionable message, nothing spawned
+                    self._mkdirs(game)
+                except GameDockError as exc:
+                    self._fail(game_id, str(exc))
+                    return {"game_id": game_id, "status": "failed", "pid": None,
+                            "log_path": log, "message": str(exc)}
+                generation = self._reserve(game_id, worker=False)
+                argv = [*self._worker_argv, "--data-dir", str(self.data_dir), "_run", game_id]
+                worker_env = {**runner.session_env(os.environ), RUN_GENERATION_ENV: generation}
+                try:
+                    with open(self._state_dir(game_id) / "logs" / "worker.log", "ab") as wlog:
+                        proc = subprocess.Popen(
+                            argv, stdin=subprocess.DEVNULL, stdout=wlog,
+                            stderr=subprocess.STDOUT, start_new_session=True, env=worker_env,
+                        )
+                except OSError as exc:
+                    message = f"No se pudo iniciar el proceso de ejecución: {exc}"
+                    self._finish(game_id, generation, "failed", message, None)
+                    return {"game_id": game_id, "status": "failed", "pid": None,
+                            "log_path": log, "message": message}
+                # Hand-off: from now on the worker (not this caller) keeps the run alive.
+                self.storage.update_owned(game_id, generation, {
+                    "worker_pid": proc.pid, "worker_start": runner.process_start(proc.pid),
+                })
+        except _Busy as exc:
             return {"game_id": game_id, "status": "failed", "pid": None,
-                    "log_path": str(self._log_path(game_id)), "message": str(exc)}
-        state = self._state_dir(game_id)
-        self.storage.set_run(game_id, {
-            "state": "starting", "worker_pid": None, "worker_start": None, "pid": None,
-            "pid_start": None, "exit_code": None, "message": "",
-            "log_path": str(self._log_path(game_id)), "started_at": time.time(), "ended_at": None,
-        })
-        self.storage.update_game(game_id, {"status": "running", "last_error": ""})
-        argv = [*self._worker_argv, "--data-dir", str(self.data_dir), "_run", game_id]
-        try:
-            with open(state / "logs" / "worker.log", "ab") as worker_log:
-                proc = subprocess.Popen(
-                    argv, stdin=subprocess.DEVNULL, stdout=worker_log, stderr=subprocess.STDOUT,
-                    start_new_session=True, env=runner.session_env(os.environ),
-                )
-        except OSError as exc:
-            message = f"No se pudo iniciar el proceso de ejecución: {exc}"
-            self._fail(game_id, message)
-            return {"game_id": game_id, "status": "failed", "pid": None,
-                    "log_path": str(self._log_path(game_id)), "message": message}
-        start = runner.process_start(proc.pid)
-        if start:
-            self.storage.set_run(game_id, {"worker_pid": proc.pid, "worker_start": start})
+                    "log_path": log, "message": str(exc)}
         deadline = time.time() + _LAUNCH_WAIT
         while time.time() < deadline:
             run = self.storage.get_run(game_id) or {}
@@ -408,18 +536,15 @@ class GameService:
 
     def _reconcile(self, game: dict) -> dict:
         run = self.storage.get_run(game["id"])
-        if run and run.get("state") in ("starting", "running"):
-            worker_alive = runner.is_alive(run.get("worker_pid"), run.get("worker_start"))
-            game_alive = runner.is_alive(run.get("pid"), run.get("pid_start"))
-            fresh = run.get("worker_pid") is None and time.time() - run.get("started_at", 0) < 10
-            if not (worker_alive or game_alive or fresh):
-                message = "El proceso terminó de forma inesperada"
-                self.storage.set_run(game["id"], {
-                    "state": "failed", "message": message, "ended_at": time.time(),
-                })
-                game = self.storage.update_game(
-                    game["id"], {"status": "failed", "last_error": message}
-                )
+        if run and run.get("state") in ("starting", "running") and not self._run_alive(run):
+            message = "El proceso terminó de forma inesperada"
+            # Compare-and-set: never overwrite a newer generation reserved meanwhile.
+            if self.storage.update_owned(
+                game["id"], run.get("generation"),
+                {"state": "failed", "message": message, "ended_at": time.time()},
+                {"status": "failed", "last_error": message}, states=("starting", "running"),
+            ):
+                game = self.storage.get_game(game["id"])
         return dict(game)
 
     def game_status(self, game_id: str) -> dict:
