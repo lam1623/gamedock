@@ -11,6 +11,7 @@ import shiboken6
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -26,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from gamedock.ui import art, styles
+from gamedock.ui.catalog_strings import CatalogText
 from gamedock.ui.dialogs import (
     DesktopResultDialog,
     GameDialog,
@@ -40,6 +42,7 @@ from gamedock.ui.workers import TaskRunner
 
 if TYPE_CHECKING:
     from gamedock.service import GameService
+    from gamedock.ui.catalog import CatalogPanel
 
 STATES = ("new", "prepared", "running", "exited", "failed")
 POLL_MS = 2000
@@ -63,6 +66,10 @@ class MainWindow(QMainWindow):
         self._runtimes_loaded = False
         self._closing = False
         self._remove_box: QMessageBox | None = None
+        self.catalog_text = CatalogText(language)
+        self.catalog_panel: CatalogPanel | None = None
+        # Replaceable in tests; called only when the reader first opens Catálogo.
+        self.catalog_service_factory: Callable[[], Any] = self._default_catalog_service
         self._runner = TaskRunner(self)
         self._runner.idle.connect(self._on_idle)
         self._poll = QTimer(self)
@@ -99,6 +106,19 @@ class MainWindow(QMainWindow):
         top.addWidget(title)
         top.addSpacing(6)
         top.addWidget(self.count_label, 0, Qt.AlignmentFlag.AlignBottom)
+        top.addSpacing(14)
+        ctext = self.catalog_text
+        self.library_nav = button(ctext("nav.library"), "libraryNavButton", role="quiet")
+        self.catalog_nav = button(ctext("nav.catalog"), "catalogNavButton", role="quiet")
+        self._nav_group = QButtonGroup(self)
+        self._nav_group.setExclusive(True)
+        for nav in (self.library_nav, self.catalog_nav):
+            nav.setCheckable(True)
+            self._nav_group.addButton(nav)
+            top.addWidget(nav)
+        self.library_nav.setChecked(True)
+        self.library_nav.clicked.connect(self.show_library)
+        self.catalog_nav.clicked.connect(self.show_catalog)
         top.addStretch(1)
         self.search_input = QLineEdit()
         self.search_input.setObjectName("searchInput")
@@ -131,7 +151,22 @@ class MainWindow(QMainWindow):
         self.pages = QStackedWidget()
         self.pages.addWidget(self._build_library())
         self.pages.addWidget(self._build_empty())
-        outer.addWidget(self.pages, 1)
+        # The outer stack switches Biblioteca / Catálogo; ``pages`` stays library-only, so a
+        # library reload never moves the reader out of the catalog.
+        self.views = QStackedWidget()
+        self.views.setObjectName("mainViews")
+        self.views.addWidget(self.pages)
+        self.catalog_page = QWidget()
+        self.catalog_page.setObjectName("catalogPage")
+        self._catalog_layout = QVBoxLayout(self.catalog_page)
+        self._catalog_layout.setContentsMargins(0, 0, 0, 0)
+        self.catalog_unavailable = label("", "message", selectable=True)
+        self.catalog_unavailable.setObjectName("catalogUnavailableLabel")
+        self.catalog_unavailable.setProperty("tone", "error")
+        self.catalog_unavailable.hide()
+        self._catalog_layout.addWidget(self.catalog_unavailable, 0, Qt.AlignmentFlag.AlignTop)
+        self.views.addWidget(self.catalog_page)
+        outer.addWidget(self.views, 1)
         self.setCentralWidget(root)
 
     def _build_library(self) -> QWidget:
@@ -252,8 +287,73 @@ class MainWindow(QMainWindow):
         return page
 
     def _bind_shortcuts(self) -> None:
-        QShortcut(QKeySequence.StandardKey.Find, self, self.search_input.setFocus)
+        QShortcut(QKeySequence.StandardKey.Find, self, self._focus_search)
         QShortcut(QKeySequence.StandardKey.New, self, self.open_add)
+
+    def _focus_search(self) -> None:
+        if self.views.currentWidget() is self.catalog_page and self.catalog_panel is not None:
+            self.catalog_panel.search_input.setFocus()
+        else:
+            self.search_input.setFocus()
+
+    # --- views -------------------------------------------------------------------------
+
+    def _set_library_controls(self, shown: bool) -> None:
+        for widget in (self.count_label, self.search_input, self.platform_filter,
+                       self.add_button):
+            widget.setVisible(shown)
+
+    def show_library(self) -> None:
+        self.library_nav.setChecked(True)
+        self.views.setCurrentWidget(self.pages)
+        self._set_library_controls(True)
+
+    def show_catalog(self) -> None:
+        self.catalog_nav.setChecked(True)
+        self.views.setCurrentWidget(self.catalog_page)
+        self._set_library_controls(False)
+        self._ensure_catalog()
+        if self.catalog_panel is not None:
+            self.catalog_panel.search_input.setFocus()
+
+    def _default_catalog_service(self) -> Any:
+        data_dir = getattr(self.service, "data_dir", None)
+        if not data_dir:
+            raise RuntimeError(self.catalog_text("catalog.no_data_dir"))
+        from gamedock.catalog import CatalogService  # lazy: no catalog work at startup
+
+        return CatalogService(data_dir)
+
+    def _ensure_catalog(self) -> None:
+        if self.catalog_panel is not None or self._closing:
+            return
+        try:
+            catalog_service = self.catalog_service_factory()
+        except Exception as exc:  # noqa: BLE001 - shown in place; the library stays usable
+            text = self.catalog_text("catalog.unavailable", message=str(exc) or type(exc).__name__)
+            self.catalog_unavailable.setText(text)
+            self.catalog_unavailable.setAccessibleName(text)
+            _repolish(self.catalog_unavailable)
+            self.catalog_unavailable.show()
+            return
+        from gamedock.ui.catalog import CatalogPanel
+
+        self.catalog_unavailable.hide()
+        panel = CatalogPanel(catalog_service, self.service, self.tr_.language, self.catalog_page)
+        panel.game_added.connect(self._on_catalog_game_added)
+        panel.idle.connect(self._on_idle)
+        self._catalog_layout.insertWidget(1, panel, 1)
+        self.catalog_panel = panel
+
+    def _on_catalog_game_added(self, game_id: str) -> None:
+        """A catalog download was registered: show it in the library with its actions."""
+        if self._closing:
+            return
+        self.search_input.clear()
+        self.platform_filter.setCurrentIndex(0)
+        self.reload(select_id=game_id)
+        self.show_library()
+        self.game_list.setFocus()
 
     # --- library state -----------------------------------------------------------------
 
@@ -696,7 +796,11 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt override
         """Never kill games; let running service calls finish before the window goes."""
         self._poll.stop()
-        if self._runner.active_count:
+        catalog_busy = self.catalog_panel is not None and self.catalog_panel.is_busy()
+        if catalog_busy:
+            # Ask owned catalog threads to stop; close again when they have finished.
+            self.catalog_panel.cancel_all()
+        if self._runner.active_count or catalog_busy:
             self._closing = True
             self._sync_actions()
             self._show_message(self.tr_("op.closing"))

@@ -73,6 +73,7 @@ class FakeCatalog:
         self.entries = {e["id"]: e for e in entries}
         self.order = [e["id"] for e in entries]
         self.indexed = len(entries) if indexed is None else indexed
+        self.complete = True
         self.jobs: list[dict] = []
         self.calls: list[tuple] = []
         self.details_gates: dict[str, threading.Event] = {}
@@ -94,7 +95,8 @@ class FakeCatalog:
 
     def stats(self) -> dict:
         self._call("stats")
-        return {"indexed": self.indexed, "last_sync": "2026-11-02T10:00:00", "complete": True}
+        return {"indexed": self.indexed, "last_sync": "2026-11-02T10:00:00",
+                "complete": self.complete}
 
     def sync_index(self, progress=None, cancel=None) -> dict:
         self._call("sync_index")
@@ -107,6 +109,7 @@ class FakeCatalog:
                 time.sleep(0.01)
         if cancel is not None and cancel.is_set():
             self.scan_cancelled = True
+            self.complete = False
             return {"indexed": self.indexed, "sitemaps_done": 3, "sitemaps_total": total,
                     "complete": False, "errors": []}
         return {"indexed": self.indexed, "sitemaps_done": total, "sitemaps_total": total,
@@ -254,29 +257,36 @@ def _settle(qtbot, panel: CatalogPanel, catalog: FakeCatalog) -> None:
     qtbot.waitUntil(lambda: not panel.is_busy(), timeout=5000)
 
 
+def own(qtbot, widget, catalog: FakeCatalog) -> None:
+    """Register for cleanup; settle owned threads first even when the test failed."""
+
+    def settle(target) -> None:
+        found = (target if isinstance(target, CatalogPanel)
+                 else target.findChild(QWidget, "catalogPanel"))
+        if found is not None:
+            _settle(qtbot, found, catalog)
+
+    qtbot.addWidget(widget, before_close_func=settle)
+
+
 @pytest.fixture
 def panel(qtbot, catalog, library):
     widget = CatalogPanel(catalog, library)
-    qtbot.addWidget(widget)
+    own(qtbot, widget, catalog)
     widget.resize(1100, 700)
     widget.show()
     qtbot.waitUntil(lambda: result_list(widget).count() > 0, timeout=3000)
-    yield widget
-    _settle(qtbot, widget, catalog)
+    return widget
 
 
 @pytest.fixture
 def window(qtbot, library, catalog):
     win = create_window(library)
     win.catalog_service_factory = lambda: catalog
-    qtbot.addWidget(win)
+    own(qtbot, win, catalog)
     win.show()
     qtbot.waitExposed(win)
-    yield win
-    found = win.findChild(QWidget, "catalogPanel")
-    if found is not None:
-        _settle(qtbot, found, catalog)
-    win.close()
+    return win
 
 
 def child(parent, cls, name):
@@ -410,7 +420,7 @@ def test_search_is_cached_server_side_and_paginates(qtbot, catalog, library):
     entries = [make_entry(f"game-{n:03d}-free-download") for n in range(85)]
     big = FakeCatalog(entries, indexed=85)
     widget = CatalogPanel(big, library)
-    qtbot.addWidget(widget)
+    own(qtbot, widget, big)
     widget.show()
     listing = result_list(widget)
     qtbot.waitUntil(lambda: listing.count() == 80, timeout=3000)
@@ -591,7 +601,7 @@ def test_persisted_jobs_load_with_truthful_states(qtbot, catalog, library):
                  executables=["/owned/x/Game.exe"], bytes_done=10, bytes_total=10),
     ]
     widget = CatalogPanel(catalog, library)
-    qtbot.addWidget(widget)
+    own(qtbot, widget, catalog)
     widget.show()
     jobs = child(widget, QListWidget, "downloadJobList")
     qtbot.waitUntil(lambda: jobs.count() == 2, timeout=3000)
@@ -631,7 +641,7 @@ def test_register_emits_game_added_and_library_selects_it(qtbot, window, catalog
 def test_window_close_cancels_catalog_work_and_waits_for_threads(qtbot, library, catalog):
     win = create_window(library)
     win.catalog_service_factory = lambda: catalog
-    qtbot.addWidget(win)
+    own(qtbot, win, catalog)
     win.show()
     panel = open_catalog(qtbot, win)
     catalog.scan_gate = threading.Event()  # never released: only cancel ends it
