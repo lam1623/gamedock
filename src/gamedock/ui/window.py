@@ -119,6 +119,9 @@ class MainWindow(QMainWindow):
         self.library_nav.setChecked(True)
         self.library_nav.clicked.connect(self.show_library)
         self.catalog_nav.clicked.connect(self.show_catalog)
+        # Native accessibility toggles checked state without emitting clicked.
+        self.library_nav.toggled.connect(lambda checked: self.show_library() if checked else None)
+        self.catalog_nav.toggled.connect(lambda checked: self.show_catalog() if checked else None)
         top.addStretch(1)
         self.search_input = QLineEdit()
         self.search_input.setObjectName("searchInput")

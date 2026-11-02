@@ -64,7 +64,7 @@ import json,sys,traceback
 from pathlib import Path
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import QApplication, QListWidget, QPushButton
 from gamedock import catalog_http
 from gamedock.catalog import CatalogService
 from gamedock.service import GameService
@@ -90,6 +90,9 @@ def tick():
             state["phase"] = "details"
         elif phase == "details":
             panel = window.catalog_panel
+            rows = panel.findChild(QListWidget, "catalogResultList") if panel else None
+            if rows and rows.count() and rows.currentRow() < 0:
+                rows.setCurrentRow(0)
             download = panel.findChild(QPushButton, "catalogDownloadButton") if panel else None
             if download and download.isEnabled():
                 QTest.mouseClick(download, Qt.MouseButton.LeftButton)
