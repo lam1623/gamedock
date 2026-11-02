@@ -548,3 +548,112 @@ def test_gd05_run_without_timeout_keeps_session_and_waits(tmp_path):
     )
     assert code == 0
     assert int(log.read_text().split()[0]) == os.getsid(0)
+
+
+# ---- Follow-up: variants reproduced by the parent after ce7ee60 -----------------------------
+
+
+def test_gd05_silent_leader_closing_stdout_is_bounded_and_owned_group_killed(tmp_path):
+    """EOF before the leader exits must not turn the timeout into an unbounded wait."""
+    log = tmp_path / "setup.log"
+    unrelated = subprocess.Popen(["/bin/sleep", "20"])
+    try:
+        t0 = time.monotonic()
+        code = runner.run_captured(
+            [sys.executable, "-c", "import os,time; os.close(1); os.close(2); time.sleep(3)"],
+            env=dict(os.environ), cwd=str(tmp_path), log_path=log, timeout=0.2,
+        )
+        elapsed = time.monotonic() - t0
+        assert code == -signal.SIGKILL, code
+        assert elapsed < 0.2 + runner.DRAIN_GRACE, elapsed
+        assert unrelated.poll() is None, "an unrelated process was killed"
+    finally:
+        unrelated.kill()
+        unrelated.wait()
+
+
+def test_gd05_silent_leader_finishing_in_time_keeps_its_exit_code(tmp_path):
+    code = runner.run_captured(
+        [sys.executable, "-c", "import os,sys,time; os.close(1); os.close(2); time.sleep(0.2); "
+         "sys.exit(7)"],
+        env=dict(os.environ), cwd=str(tmp_path), log_path=tmp_path / "s.log", timeout=5,
+    )
+    assert code == 7
+
+
+def test_gd02_native_userdata_equal_to_install_root_is_rejected_before_launch(env):
+    svc = GameService(env["tmp"] / "data")
+    install = env["tmp"] / "install" / "owned ro"
+    exe = script(install / "game.sh", "#!/bin/sh\nprintf changed > original-marker\n")
+    game = svc.add_game({
+        "name": "Owned RO fixture", "exe": str(exe), "userdata_path": str(install),
+        "writable_game_dir": False,
+    })
+    with pytest.raises(GameDockError, match="solo lectura"):
+        svc.run_game(game["id"])
+    res = svc.launch_game(game["id"])
+    assert res["status"] == "failed" and "solo lectura" in res["message"]
+    assert not (install / "original-marker").exists()
+
+
+def test_gd02_native_writable_subdirectory_inside_root_still_works(env):
+    svc = GameService(env["tmp"] / "data")
+    install = env["tmp"] / "install" / "sub ok"
+    exe = script(
+        install / "game.sh",
+        '#!/bin/sh\nprintf changed > "$(dirname "$0")/original-marker"\n'
+        'printf ok > "$(dirname "$0")/saves/inside"\n',
+    )
+    game = svc.add_game({
+        "name": "Sub", "exe": str(exe), "userdata_path": str(install / "saves"),
+    })
+    assert svc.run_game(game["id"]) == 0
+    assert not (install / "original-marker").exists()
+    assert (install / "saves" / "inside").read_text() == "ok"
+
+
+def _windows_game(tmp_path: Path, writable: bool, **paths) -> tuple[dict, Path]:
+    root = tmp_path / "Win Game"
+    game = {
+        "id": "g", "name": "W", "exe": str(root / "Game.exe"), "platform": "windows",
+        "working_dir": str(root), "args": [], "engine": "generic", "fullscreen": False,
+        "renderer": "auto", "runtime_id": "auto", "app_id": "", "writable_game_dir": writable,
+        "prefix_path": str(tmp_path / "prefix"), "userdata_path": str(tmp_path / "userdata"),
+    }
+    game.update({k: str(v) for k, v in paths.items()})
+    return game, root
+
+
+@pytest.mark.parametrize("field", ["prefix_path", "userdata_path", "state_dir", "ancestor"])
+def test_gd02_windows_readonly_root_cannot_be_overridden_by_mutable_paths(tmp_path, field):
+    root = tmp_path / "Win Game"
+    state = tmp_path / "state"
+    if field == "state_dir":
+        game, root = _windows_game(tmp_path, False)
+        state = root
+    elif field == "ancestor":
+        game, root = _windows_game(tmp_path, False, userdata_path=tmp_path)
+    else:
+        game, root = _windows_game(tmp_path, False, **{field: root})
+    with pytest.raises(GameDockError, match="solo lectura"):
+        runner.build_command(
+            game, _runtime(tmp_path), state, home=tmp_path, base_env={}, nvidia=False,
+            flatpak_bin="/usr/bin/flatpak",
+        )
+
+
+def test_gd02_windows_writable_subdirectory_and_opt_in_keep_existing_behavior(tmp_path):
+    root = tmp_path / "Win Game"
+    game, _ = _windows_game(tmp_path, False, prefix_path=root / "pfx")
+    cmd = runner.build_command(
+        game, _runtime(tmp_path), tmp_path / "state", home=tmp_path, base_env={}, nvidia=False,
+        flatpak_bin="/usr/bin/flatpak",
+    )
+    assert f"--filesystem={root}:ro" in cmd.argv
+    assert f"--filesystem={root / 'pfx'}:rw" in cmd.argv
+    game, _ = _windows_game(tmp_path, True, userdata_path=root)
+    cmd = runner.build_command(
+        game, _runtime(tmp_path), tmp_path / "state", home=tmp_path, base_env={}, nvidia=False,
+        flatpak_bin="/usr/bin/flatpak",
+    )
+    assert f"--filesystem={root}:rw" in cmd.argv
