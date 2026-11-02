@@ -26,7 +26,7 @@ None in the public API. Additions that the contract does not forbid:
 ```
 PYTHONPATH=src /home/lino/.venv/bin/python -m pytest tests/test_service.py tests/test_storage.py tests/test_runtimes.py tests/test_runner.py tests/test_desktop.py -q
 ```
-Result: **88 passed**. Branch coverage of backend modules measured with `coverage` (line): 93 percent total.
+Result: **88 passed**. Line coverage of the backend modules, measured with `coverage`: 93 percent total.
 
 ```
 /home/lino/.venv/bin/ruff check src/gamedock --exclude ui --exclude cli.py tests/test_service.py tests/test_storage.py tests/test_runtimes.py tests/test_runner.py tests/test_desktop.py
