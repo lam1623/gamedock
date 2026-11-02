@@ -1,3 +1,4 @@
+# ruff: noqa: F811  (fixtures re-exported from test_catalog are used as arguments)
 """Download pipeline: real HTTP transfer, hostile responses, cancel, space, recovery."""
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ def article(*links: str) -> str:
 def prepared(tmp_path, site_factory, *links, routes=None):
     """Index one page whose article links to `links`; return (service, site, entry_id)."""
     svc, site = indexed_service(tmp_path, site_factory, ["test-game-free-download"])
-    site.routes["/test-game-free-download/"] = article(*[l.format(base=site.base) for l in links])
+    site.routes["/test-game-free-download/"] = article(*[u.format(base=site.base) for u in links])
     site.routes.update(routes or {})
     entry = svc.search("test game")["items"][0]
     svc.details(entry["id"])

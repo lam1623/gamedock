@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import shutil
 import threading
 import time
+import uuid
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,8 +18,8 @@ from urllib.robotparser import RobotFileParser
 
 from bs4 import BeautifulSoup
 
-from . import catalog_http
-from .catalog_store import CatalogStore, entry_dict
+from . import catalog_http, downloads
+from .catalog_store import CatalogStore, entry_dict, job_dict, redact
 from .downloads import classify
 from .errors import GameDockError
 
@@ -308,3 +311,117 @@ class CatalogService:
                     "UPDATE entries SET details_loaded=1, links=? WHERE id=?", (json.dumps(links), entry["id"])
                 )
         return self.get_entry(entry["id"])
+
+    # ---- download jobs ------------------------------------------------------------------
+
+    def _job_dir(self, job_id: str) -> Path:
+        return self.root / "jobs" / job_id
+
+    def _update_job(self, job_id: str, **fields) -> None:
+        columns = ", ".join(f"{name}=?" for name in fields)
+        with self.store.write() as conn:
+            conn.execute(f"UPDATE jobs SET {columns}, updated=? WHERE id=?", [*fields.values(), time.time(), job_id])
+
+    def get_job(self, job_id: str) -> dict:
+        self._reconcile()
+        with self.store.connect() as conn:
+            row = conn.execute("SELECT * FROM jobs WHERE id=?", (str(job_id),)).fetchone()
+        if row is None:
+            raise GameDockError("Descarga no encontrada")
+        return job_dict(row)
+
+    def list_jobs(self) -> list[dict]:
+        self._reconcile()
+        with self.store.connect() as conn:
+            rows = conn.execute("SELECT * FROM jobs ORDER BY created DESC, rowid DESC").fetchall()
+        return [job_dict(r) for r in rows]
+
+    def _reconcile(self) -> None:
+        """Fail active jobs whose owning process is gone, so they are never 'active' forever.
+
+        Ownership is PID plus kernel start time: a live process keeps its jobs, a recycled PID does not.
+        """
+
+        def abandoned(conn) -> list[str]:
+            rows = conn.execute(
+                "SELECT id, owner_pid, owner_start FROM jobs WHERE status IN ('downloading', 'extracting')"
+            ).fetchall()
+            return [
+                r["id"]
+                for r in rows
+                if not r["owner_start"] or downloads.process_start(r["owner_pid"]) != r["owner_start"]
+            ]
+
+        with self.store.connect() as conn:
+            if not abandoned(conn):
+                return
+        with self.store.write() as conn:
+            stale = abandoned(conn)
+            for job_id in stale:
+                conn.execute(
+                    "UPDATE jobs SET status='failed', error=?, updated=? WHERE id=?",
+                    ("Interrumpido: la aplicación se cerró antes de terminar", time.time(), job_id),
+                )
+        for job_id in stale:
+            job_dir = self._job_dir(job_id)
+            if not job_dir.is_dir() or job_dir.is_symlink():
+                continue
+            for child in job_dir.iterdir():
+                if child.is_symlink():
+                    continue
+                if child.is_file() and child.name.endswith(".part"):
+                    child.unlink(missing_ok=True)
+                elif child.is_dir() and child.name.startswith(".staging-"):
+                    shutil.rmtree(child, ignore_errors=True)
+
+    def download(self, entry_id: str, link_url: str, progress=None, cancel=None) -> dict:
+        entry = self.get_entry(entry_id)
+        if not entry["details_loaded"]:
+            raise GameDockError("Carga los detalles de la página antes de descargar")
+        if link_url not in {link["url"] for link in entry["links"]}:
+            raise GameDockError("El enlace no pertenece a los enlaces de esta página")
+        if classify(link_url)["kind"] == "manual":
+            raise GameDockError(f"{catalog_http.host_of(link_url)} es un enlace manual: ábrelo en el navegador")
+        job_id = uuid.uuid4().hex
+        job_dir = self._job_dir(job_id)
+        job_dir.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        job_dir.mkdir(mode=0o700)
+        now = time.time()
+        with self.store.write() as conn:
+            conn.execute(
+                "INSERT INTO jobs (id, entry_id, title, source_url, mirror_url, status, owner_pid, owner_start,"
+                " created, updated) VALUES (?, ?, ?, ?, ?, 'downloading', ?, ?, ?, ?)",
+                (job_id, entry["id"], entry["title"], entry["url"], redact(link_url), os.getpid(),
+                 downloads.process_start(os.getpid()), now, now),
+            )
+
+        def report(done: int, total: int | None, message: str) -> None:
+            if progress:
+                progress({"phase": "download", "done": done, "total": total, "message": message})
+
+        saved = [0.0]
+
+        def on_progress(done: int, total: int | None) -> None:
+            if time.monotonic() - saved[0] >= 1.0 or done == total:
+                saved[0] = time.monotonic()
+                self._update_job(job_id, bytes_done=done, bytes_total=total)
+            report(done, total, "Descargando")
+
+        try:
+            source = downloads.resolve(link_url)
+            report(0, source.size, "Enlace resuelto")
+            path, digest, size = downloads.transfer(source, job_dir, on_progress, cancel)
+        except downloads.Cancelled:
+            self._update_job(job_id, status="cancelled", error="Cancelado por el usuario")
+            return self.get_job(job_id)
+        except GameDockError as exc:
+            self._update_job(job_id, status="failed", error=str(exc))
+            raise
+        except BaseException as exc:
+            self._update_job(job_id, status="failed", error=f"Error inesperado: {type(exc).__name__}")
+            raise
+        self._update_job(
+            job_id, status="downloaded", bytes_done=size, bytes_total=size, archive_path=str(path), sha256=digest,
+            error="",
+        )
+        return self.get_job(job_id)

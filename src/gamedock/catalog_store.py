@@ -96,3 +96,29 @@ def entry_dict(row: sqlite3.Row) -> dict:
         "details_loaded": bool(row["details_loaded"]),
         "links": json.loads(row["links"]),
     }
+
+
+def redact(url: str) -> str:
+    """URL without query or fragment: those may carry tokens and must never reach the UI or logs."""
+    from urllib.parse import urlsplit
+
+    return urlsplit(url)._replace(query="", fragment="").geturl()
+
+
+def job_dict(row: sqlite3.Row) -> dict:
+    return {
+        "id": row["id"],
+        "entry_id": row["entry_id"],
+        "title": row["title"],
+        "source_url": row["source_url"],
+        "mirror_url": row["mirror_url"],
+        "status": row["status"],
+        "bytes_done": row["bytes_done"],
+        "bytes_total": row["bytes_total"],
+        "archive_path": row["archive_path"],
+        "extracted_dir": row["extracted_dir"],
+        "executables": json.loads(row["executables"]),
+        "game_id": row["game_id"],
+        "sha256": row["sha256"],
+        "error": row["error"],
+    }
