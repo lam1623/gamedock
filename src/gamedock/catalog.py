@@ -18,7 +18,7 @@ from urllib.robotparser import RobotFileParser
 
 from bs4 import BeautifulSoup
 
-from . import catalog_http, downloads
+from . import archives, catalog_http, downloads
 from .catalog_store import CatalogStore, entry_dict, job_dict, redact
 from .downloads import classify
 from .errors import GameDockError
@@ -425,3 +425,91 @@ class CatalogService:
             error="",
         )
         return self.get_job(job_id)
+
+    # ---- extraction and registration ----------------------------------------------------
+
+    def _owned_archive(self, job: dict) -> Path:
+        job_dir = self._job_dir(job["id"])
+        path = Path(job["archive_path"]) if job["archive_path"] else None
+        if path is None or path.is_symlink() or not path.is_file():
+            raise GameDockError("Esta descarga no tiene un archivo para extraer")
+        if os.path.realpath(path.parent) != os.path.realpath(job_dir):
+            raise GameDockError("El archivo no pertenece a esta descarga")
+        return path
+
+    def extract(self, job_id: str, progress=None, cancel=None) -> dict:
+        job = self.get_job(job_id)
+        if job["status"] in ("ready", "registered") and job["extracted_dir"]:
+            return job
+        if job["status"] in ("downloading", "extracting"):
+            raise GameDockError("La descarga sigue en curso")
+        archive = self._owned_archive(job)
+        with self.store.write() as conn:  # claim the job atomically
+            status = conn.execute("SELECT status FROM jobs WHERE id=?", (job_id,)).fetchone()["status"]
+            if status in ("downloading", "extracting"):
+                raise GameDockError("La extracción ya está en curso")
+            conn.execute(
+                "UPDATE jobs SET status='extracting', error='', owner_pid=?, owner_start=?, updated=? WHERE id=?",
+                (os.getpid(), downloads.process_start(os.getpid()), time.time(), job_id),
+            )
+        try:
+            final = archives.extract_archive(archive, self._job_dir(job_id), progress, cancel)
+            executables = archives.find_executables(final)
+        except downloads.Cancelled:
+            self._update_job(job_id, status="cancelled", error="Extracción cancelada")
+            return self.get_job(job_id)
+        except GameDockError as exc:
+            self._update_job(job_id, status="failed", error=str(exc))
+            raise
+        except OSError as exc:
+            message = f"Error de disco al extraer: {exc.strerror or exc}"
+            self._update_job(job_id, status="failed", error=message)
+            raise GameDockError(message) from exc
+        except BaseException as exc:
+            self._update_job(job_id, status="failed", error=f"Error inesperado: {type(exc).__name__}")
+            raise
+        self._update_job(
+            job_id, status="ready", extracted_dir=str(final), executables=json.dumps(executables), error=""
+        )
+        return self.get_job(job_id)
+
+    def _owned_exe(self, job: dict, exe: str) -> Path:
+        if job["status"] not in ("ready", "registered") or not job["extracted_dir"]:
+            raise GameDockError("Extrae la descarga antes de agregarla a la biblioteca")
+        root = os.path.realpath(self._job_dir(job["id"]) / "extracted")
+        path = os.path.abspath(exe) if exe else ""
+        if (
+            exe not in job["executables"]
+            or os.path.realpath(path) != path
+            or not path.startswith(root + os.sep)
+            or os.path.islink(path)
+            or not os.path.isfile(path)
+        ):
+            raise GameDockError("El ejecutable no es uno de los descubiertos en esta descarga")
+        return Path(path)
+
+    def register(self, job_id: str, exe: str, library) -> dict:
+        job = self.get_job(job_id)
+        path = self._owned_exe(job, str(exe))
+        title = re.sub(r"\s*free download.*$", "", job["title"], flags=re.IGNORECASE).strip() or job["title"]
+        name = title[:80] + (" (instalador)" if archives.is_installer(str(path)) else "")
+        with self.store.write() as conn:
+            row = conn.execute(
+                "SELECT game_id FROM registrations WHERE job_id=? AND exe=?", (job_id, str(path))
+            ).fetchone()
+            if row is not None:
+                try:
+                    return library.get_game(row["game_id"])
+                except GameDockError:
+                    pass  # the registration was removed from the library: add it again
+            game = library.add_game({"name": name, "exe": str(path)})
+            conn.execute(
+                "INSERT INTO registrations (job_id, exe, game_id) VALUES (?, ?, ?) "
+                "ON CONFLICT(job_id, exe) DO UPDATE SET game_id=excluded.game_id",
+                (job_id, str(path), game["id"]),
+            )
+            conn.execute(
+                "UPDATE jobs SET status='registered', game_id=?, updated=? WHERE id=?",
+                (game["id"], time.time(), job_id),
+            )
+        return game

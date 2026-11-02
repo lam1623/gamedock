@@ -35,11 +35,16 @@ CREATE TABLE IF NOT EXISTS jobs (
     game_id TEXT NOT NULL DEFAULT '',
     sha256 TEXT NOT NULL DEFAULT '',
     error TEXT NOT NULL DEFAULT '',
-    registered_exe TEXT NOT NULL DEFAULT '',
     owner_pid INTEGER NOT NULL DEFAULT 0,
     owner_start TEXT NOT NULL DEFAULT '',
     created REAL NOT NULL,
     updated REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS registrations (
+    job_id TEXT NOT NULL,
+    exe TEXT NOT NULL,
+    game_id TEXT NOT NULL,
+    PRIMARY KEY (job_id, exe)
 );
 """
 

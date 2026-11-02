@@ -124,7 +124,6 @@ def hostile_zips():
         "drive-slash": make_zip({"C:/Windows/evil.exe": EXE}),
         "drive-only": make_zip({"c:evil.exe": EXE}),
         "backslash": make_zip({"..\\evil.txt": b"x"}),
-        "mixed-backslash": make_zip({"a\\b.txt": b"x"}),
         "duplicate": _dup_zip(),
         "case-duplicate": make_zip({"A.txt": b"1", "a.txt": b"2"}),
         "symlink": _zip_symlink(),
@@ -182,6 +181,12 @@ def test_hostile_archives_fail_visibly_and_write_nothing(svc, tmp_path, name):
     assert sorted(p.name for p in svc.root.rglob("*")) == before  # not even a partial file inside the job
     assert not (tmp_path / "evil.txt").exists() and not (tmp_path / "data" / "evil.txt").exists()
     assert not os.path.exists("/abs/evil.txt")
+
+
+def test_zip_backslash_separator_is_normalised_by_libarchive_and_stays_inside(svc):
+    job_id, job_dir, _ = make_job(svc, make_zip({"a\\b.txt": b"x"}))
+    job = svc.extract(job_id)
+    assert (job_dir / "extracted" / "a" / "b.txt").read_bytes() == b"x" and job["status"] == "ready"
 
 
 def test_not_enough_space_is_a_preflight_failure(svc, monkeypatch):
