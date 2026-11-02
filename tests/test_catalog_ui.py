@@ -412,7 +412,7 @@ def test_status_line_uses_returned_counts_and_source_host(panel, catalog):
     assert listing.count() == 6
     first = listing.item(0)
     assert first.text().startswith("Pentacore Free Download Vi1")
-    assert "Sin verificar" in first.text()
+    assert "Solo índice" in first.text()
     assert all(not call[-1] for call in catalog.calls)  # every backend call off the GUI thread
 
 

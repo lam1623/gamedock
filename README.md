@@ -1,14 +1,14 @@
 # GameDock
 
-A local Linux desktop game library with isolated Proton setup, runtime diagnostics and desktop launchers.
+A native Linux game library with a searchable public catalog, selected downloads, archive extraction, isolated Proton preparation and persistent desktop launchers.
 
-Delivery surface: a standalone native desktop window, not a web service or a technical dashboard.
+Delivery surface: a standalone PySide6/Qt Widgets desktop window, not a web service or a technical dashboard.
 
-Visual direction: a compact dark game library with neutral surfaces, one warm gold accent and Spanish-first controls.
+Visual direction: a compact dark library and catalog with neutral surfaces, one warm gold accent and Spanish-first controls (English is also available).
 
 Game executables, commercial assets, user libraries, credentials, prefixes and save files stay outside this repository.
 
-## Run locally
+## Install and open
 
 Use the shared Python environment and install from the stable checkout:
 
@@ -16,38 +16,65 @@ Use the shared Python environment and install from the stable checkout:
 /home/lino/.venv/bin/python scripts/install_app.py
 ```
 
-On Ubuntu/X11, Qt also needs the native libraries `libxcb-cursor0`, `libxcb-icccm4` and `libxcb-keysyms1` (their image/render dependencies are pulled in automatically). If Qt reports a platform-plugin failure, inspect `libqxcb.so` with `ldd` instead of treating an offscreen test as desktop readiness.
+The installer installs this package and its Python dependencies into the shared environment, then writes a GameDock entry to the applications menu and the user's configured Desktop. It refuses to replace an unrelated application's entry. Open that entry or run `/home/lino/.venv/bin/gamedock`.
 
-This installs the package into the shared environment and writes a GameDock entry in the applications menu and the user's configured Desktop. It does not replace another application's existing entry. Open GameDock from that entry or run `/home/lino/.venv/bin/gamedock`.
+On Ubuntu/X11, Qt needs `libxcb-cursor0`, `libxcb-icccm4` and `libxcb-keysyms1` (their render/image dependencies are installed automatically). Archive support also needs the native `libarchive.so.13` library. Native games with a read-only installation folder require working `bubblewrap`/`bwrap` and unprivileged user namespaces; missing or unusable enforcement is an actionable error, never a silent writable fallback. Windows games need an installed Proton build and its matching runtime, currently reused from Steam Flatpak.
 
-## Workflows
+If Qt reports a display-plugin failure, inspect `libqxcb.so` with `ldd` and test a real desktop window. An offscreen test does not prove desktop readiness.
 
-- Add a local Windows `.exe` or executable native Linux game. The library stores registrations, not copies of game files.
-- Prepare a Windows game using an installed Proton build and its actual matching runtime. Bundled Visual C++ x64 prerequisites use that same private prefix.
-- Launch, inspect real process state and view bounded diagnostics. A prepared environment or a spawned process is not proof of gameplay compatibility.
-- Create trusted menu/Desktop shortcuts pointing to the stable game ID, not a transient feature worktree.
-- Use the Unreal profile for fullscreen and renderer arguments. Generic executables receive only their explicit arguments.
-- Remove a registration without deleting game data, prefixes or saves.
+## Library
 
-Satisfactory's existing local setup can be registered without moving its prefix or saves:
+- Add a local Windows `.exe` or executable native Linux game. A registration references the existing game; it does not copy it.
+- Prepare Windows games using an installed Proton build and its actual matching runtime. Bundled Visual C++ x64 prerequisites use that same private prefix. A newer installed VC++ version is not a preparation failure.
+- Launch and inspect actual process state, exit code and bounded/redacted logs. Cross-process reservations prevent overlapping GUI/CLI/desktop requests from starting the same registered game twice.
+- Close the app without closing its detached game worker. Reopening the app reconciles the recorded process identity, not just a reused PID.
+- Create trusted menu/Desktop shortcuts that target the installed module and stable game ID, not a feature worktree.
+- Use Unreal-specific fullscreen/renderer options only for Unreal profiles; generic executables receive their own explicit arguments.
+- Remove a registration without deleting game binaries, prefixes or saved data.
+
+Satisfactory's existing verified local setup can be imported without moving its prefix or saves:
 
 ```bash
 /home/lino/.venv/bin/gamedock import-satisfactory --workspace /home/lino/AI/personal/games
 ```
 
-## State and limits
+The imported setup's historical single-player/menu/world evidence is separate from the app's harmless runner fixtures and from any newly downloaded title. Preparation and process startup are not gameplay certification.
 
-The default library is under `$XDG_DATA_HOME/gamedock` or `~/.local/share/gamedock`. Prefixes, game user data, caches and logs are separate from the original game directory. Imported external prefix/userdata paths remain where they are. Keep prefixes and user data when cleaning caches: they may contain installed prerequisites and save files.
+## Catalog and selected downloads
 
-The first release uses already installed Proton/runtime components. It is a local registration, preparation and diagnostic tool, not a universal compatibility guarantee or a game-store replacement. Games that write beside their executable require the explicit writable-directory option. Online/store authentication remains separate from offline startup; no entitlement mechanism is patched or emulated. Logs and state are personal data and never belong in Git.
+Open **Catálogo** and **Escanear** to index the public `https://repack-games.com/` post sitemaps. Search and pagination read the local cache. The protected WordPress REST API and disallowed site-search routes are not used.
 
-## Development
+A count is **indexed pages**, not unique games, verified compatible builds or downloaded payloads. Labels initially come from URL slugs. Selecting a page reads its actual heading and published mirror buttons; **Ficha consultada / Page loaded** means only that metadata was read. It does not authenticate the payload or verify Linux compatibility.
+
+1. Choose an actual mirror. Supported automatic attempts currently include direct public binary HTTP(S), Pixeldrain's public read/download API and MediaFire's download button when accessible. Gofile, Datanodes, MEGA and other unsupported/gated hosts are labeled manual and open in the browser only on an explicit click. Dead links, captchas, HTTP blocks and premium/account requirements remain real limitations, not successful downloads.
+2. **Descargar** transfers only the selected supported mirror into an owned job directory with progress, cancellation, available-space and length checks. HTML returned by a hosted page is not saved as a fake archive. The SHA256 records the bytes received; it is not a publisher signature or malware clearance. There is no mass game download and no resume in this release.
+3. **Extraer** validates paths, entry types, declared sizes and disk space, then expands into a new private staging directory. Traversal, absolute paths, links, device entries and unrelated overwrites are rejected. ZIP, 7z, TAR and ISO were exercised with real fixtures; RAR5 was also exercised with an official libarchive fixture. Encrypted and multipart archives are rejected actionably. A large solid archive is read twice and can take time.
+4. Choose an actual discovered executable and **Agregar a biblioteca**, then use the existing Prepare/Play/Shortcut workflow. Nothing downloaded or extracted runs automatically. A detected setup program is labeled as an installer, not as an installed or compatible game. Installing it does not by itself identify the final game executable; edit/add that executable in the existing library workflow afterward.
+
+Most mirrors on this source are external hosted pages. The catalog is usable even when a particular mirror needs manual browser interaction; automatic downloading is not promised for every source link. A browser-downloaded archive can be extracted with an external archive manager and its real executable added through **Añadir juego**. No store entitlement or DRM mechanism is patched or emulated.
+
+## State and preservation
+
+Default root: `$XDG_DATA_HOME/gamedock` or `~/.local/share/gamedock`.
+
+- Library records and process identities are independent of the catalog database.
+- Catalog index and download queue: `<data-root>/catalog/catalog.sqlite3`.
+- Download archives and extracted payloads: `<data-root>/catalog/jobs/<job-id>/`.
+- Private per-game prefixes, user data, caches and logs: `<data-root>/games/<game-id>/`, unless an imported profile explicitly retains external paths.
+
+Original installation folders are read-only by default through the actual Windows/native runner boundary. A game that genuinely needs beside-executable writes requires the explicit writable-directory option. A mutable prefix/userdata/state path cannot alias or contain the protected installation root and silently undo that choice. This protects that directory's normal writes; it is not a malware sandbox for arbitrary native programs.
+
+Keep prefixes and userdata when cleaning caches: they can contain prerequisites and saves. Logs and state can be personal data and never belong in Git. Game compatibility, online play, external host availability and store authentication remain separate questions.
+
+## Development and verification
 
 ```bash
 QT_QPA_PLATFORM=offscreen PYTHONPATH=src /home/lino/.venv/bin/python -m pytest tests -q
 /home/lino/.venv/bin/ruff check src scripts tests
 ```
 
-Read [the integration contract](docs/contract.md) for the Service and native UI boundaries. The canonical cross-project game context is `/home/lino/AI/obsidian/vault/01 Projects/Personal/MEMORY.md`.
+The parent integration includes a real controlled HTTP ZIP, compiled ELF fixture, native Qt UI actions, validated extraction, explicit registration, read-only bwrap execution, process survival after the entire Qt app exits, trusted desktop launch and duplicate-instance refusal. Separate private Wine `cmd.exe` tests exercise the real installed Steam Flatpak/Proton chain, VC++ preparation and actual read-only versus explicit-writable permissions. These are integration fixtures, not commercial-game compatibility results.
 
-Implementation and verification are tracked in [issue 1](https://gitlab.arclightcraft.com/lino/gamedock/-/work_items/1).
+Read the [library contract](docs/contract.md), [catalog contract](docs/catalog-contract.md), [review fixes](docs/review-fixes.md) and final release evidence under `docs/evidence/`. The broader game workspace context is `/home/lino/AI/obsidian/vault/01 Projects/Personal/MEMORY.md`.
+
+Implementation and live release verification: [issue 1](https://gitlab.arclightcraft.com/lino/gamedock/-/work_items/1). Pre-release correctness fixes: [issue 2](https://gitlab.arclightcraft.com/lino/gamedock/-/work_items/2).
