@@ -347,7 +347,7 @@ def test_details_rejects_oversized_pages_and_missing_h1_keeps_unverified(tmp_pat
     site.routes["/plain-free-download/"] = "<article><p>no heading</p><a class='gp-download-buttons' href='https://x.example/a.zip'>d</a></article>"
     plain = svc.details(svc.search("plain")["items"][0]["id"])
     assert plain["title_verified"] is False and plain["title"] == "Plain"
-    assert [l["url"] for l in plain["links"]] == ["https://x.example/a.zip"]
+    assert [link["url"] for link in plain["links"]] == ["https://x.example/a.zip"]
 
 
 def test_entry_is_json_serializable(tmp_path, site_factory):
