@@ -67,7 +67,8 @@ def copy_feedback(widget: QPushButton, tr: Translator) -> None:
     """Show Copiado on the button for 1.5 s; the accessible name keeps the action."""
     original = widget.text()
     widget.setText(tr("action.copied"))
-    QTimer.singleShot(1500, lambda: widget.setText(original) if widget.text() else None)
+    # Bound to the button: if its dialog closes first, the timer dies with it.
+    QTimer.singleShot(1500, widget, lambda: widget.setText(original))
 
 
 class BaseDialog(QDialog):
@@ -207,7 +208,7 @@ class GameDialog(BaseDialog):
 
         self.runtime_input = self._combo("runtimeInput", tr("field.runtime"))
         self.runtime_input.setToolTip(tr("help.proton.body"))
-        self._fill_runtimes(runtimes)
+        self.set_runtimes(runtimes)
         form.addRow(self._form_label(tr("field.runtime"), self.runtime_input), self.runtime_input)
 
         self.workdir_input = self._line("workdirInput", tr("field.workdir"))
@@ -313,6 +314,18 @@ class GameDialog(BaseDialog):
         row.addWidget(action)
         return row
 
+    def set_runtimes(self, runtimes: list[dict]) -> None:
+        """Refill the runtime choices (they arrive from a background scan)."""
+        self._runtimes = list(runtimes)
+        selected = self.runtime_input.currentData() or self._game.get("runtime_id", "auto")
+        self.runtime_input.clear()
+        self._fill_runtimes(runtimes)
+        if self.runtime_input.findData(selected) < 0:
+            # A configured runtime that is no longer detected stays visible, never replaced.
+            self.runtime_input.addItem(f"{selected} ({self.tr_('runtime.unavailable')})",
+                                       selected)
+        self._select(self.runtime_input, selected)
+
     def _fill_runtimes(self, runtimes: list[dict]) -> None:
         tr = self.tr_
         self.runtime_input.addItem(tr("runtime.auto"), "auto")
@@ -337,12 +350,6 @@ class GameDialog(BaseDialog):
         self._select(self.engine_input, game.get("engine", "generic"))
         self.fullscreen_input.setChecked(bool(game.get("fullscreen", False)))
         self._select(self.renderer_input, game.get("renderer", "auto"))
-        runtime_id = game.get("runtime_id", "auto")
-        if self.runtime_input.findData(runtime_id) < 0:
-            # A configured runtime that is no longer detected stays visible, never replaced.
-            self.runtime_input.addItem(f"{runtime_id} ({self.tr_('runtime.unavailable')})",
-                                       runtime_id)
-        self._select(self.runtime_input, runtime_id)
         self.workdir_input.setText(game.get("working_dir", ""))
         self.args_input.setText(shlex.join(game.get("args", [])))
         self.cover_input.setText(game.get("cover_path", ""))

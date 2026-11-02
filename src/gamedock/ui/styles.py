@@ -78,6 +78,8 @@ QLineEdit, QComboBox, QPlainTextEdit {{
     padding: 6px 10px; selection-background-color: {GOLD}; selection-color: {ON_GOLD};
 }}
 QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {{ border: 2px solid {GOLD}; }}
+QComboBox::drop-down {{ border: none; width: 28px; }}
+QLineEdit:disabled, QComboBox:disabled {{ color: #6f6b65; background: {SURFACE}; }}
 QComboBox QAbstractItemView {{
     background: {RAISED}; color: {TEXT}; border: 1px solid {LINE};
     selection-background-color: {LINE}; selection-color: {TEXT};

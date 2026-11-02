@@ -11,8 +11,6 @@ import uuid
 from pathlib import Path
 
 import pytest
-from gamedock.ui import create_window
-from gamedock.ui import strings as ui_strings
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -26,6 +24,9 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
 )
+
+from gamedock.ui import create_window
+from gamedock.ui import strings as ui_strings
 
 
 class FakeError(Exception):
@@ -323,7 +324,9 @@ def test_add_game_with_file_picker_and_inference(window, qtbot, service, monkeyp
     assert child(dialog, QComboBox, "engineInput").currentData() == "unreal"
     assert child(dialog, QCheckBox, "fullscreenInput").isEnabled()
     runtime = child(dialog, QComboBox, "runtimeInput")
-    assert runtime.findData("proton-11") >= 0
+    qtbot.waitUntil(lambda: runtime.findData("proton-11") >= 0, timeout=3000)
+    unavailable = runtime.model().item(runtime.findData("proton-9"))
+    assert not unavailable.isEnabled()
     child(dialog, QLineEdit, "nameInput").setText("Mi juego")
     child(dialog, QLineEdit, "argsInput").setText('-log "-dx 12"')
     qtbot.mouseClick(child(dialog, QPushButton, "saveGameButton"), _left())

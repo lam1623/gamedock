@@ -59,11 +59,24 @@ def monogram(name: str, width: int, height: int) -> QPixmap:
     return pixmap
 
 
-def _draw_controller(painter: QPainter, width: int, height: int) -> None:
-    pad_w = width * 0.46
+def controller_mark(width: int, height: int) -> QPixmap:
+    """The controller outline alone, on a transparent background (empty library)."""
+    pixmap = QPixmap(width, height)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    _draw_controller(painter, width, height, scale=0.92, top_ratio=0.04)
+    painter.end()
+    return pixmap
+
+
+def _draw_controller(
+    painter: QPainter, width: int, height: int, scale: float = 0.46, top_ratio: float = 0.66
+) -> None:
+    pad_w = width * scale
     pad_h = pad_w * 0.5
     left = (width - pad_w) / 2
-    top = height * 0.66
+    top = height * top_ratio
     body = QPainterPath()
     body.addRoundedRect(QRectF(left, top, pad_w, pad_h), pad_h * 0.45, pad_h * 0.45)
     stroke = max(1.5, width / 90)

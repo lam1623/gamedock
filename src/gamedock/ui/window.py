@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import shiboken6
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
@@ -59,6 +60,7 @@ class MainWindow(QMainWindow):
         self.tr_ = Translator(language)
         self._games: dict[str, dict] = {}
         self._runtimes: list[dict] = []
+        self._runtimes_loaded = False
         self._closing = False
         self._remove_box: QMessageBox | None = None
         self._runner = TaskRunner(self)
@@ -76,6 +78,7 @@ class MainWindow(QMainWindow):
         self._bind_shortcuts()
         self.reload()
         self._fetch_runtimes(self._store_runtimes, lambda _message: None)
+        (self.game_list if self._games else self.add_button).setFocus()
 
     # --- layout ------------------------------------------------------------------------
 
@@ -235,13 +238,13 @@ class MainWindow(QMainWindow):
         column.setSpacing(16)
         column.addStretch(1)
         mark = QLabel()
-        mark.setPixmap(art.monogram("GameDock", 120, 160))
+        mark.setPixmap(art.controller_mark(96, 52))
         mark.setAccessibleName(tr("art.monogram"))
         column.addWidget(mark, 0, Qt.AlignmentFlag.AlignHCenter)
         self.empty_label = label(tr("library.empty"))
         self.empty_label.setObjectName("emptyStateLabel")
         self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        column.addWidget(self.empty_label, 0, Qt.AlignmentFlag.AlignHCenter)
+        column.addWidget(self.empty_label)
         empty_add = button(tr("action.add"), "emptyAddButton", role="primary")
         empty_add.clicked.connect(self.open_add)
         column.addWidget(empty_add, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -270,6 +273,8 @@ class MainWindow(QMainWindow):
         self.game_list.blockSignals(False)
         self.count_label.setText(self.tr_.count(len(games)))
         self.pages.setCurrentIndex(0 if games else 1)
+        self.search_input.setEnabled(bool(games))
+        self.platform_filter.setEnabled(bool(games))
         self._apply_filter()
         self._select(current)
 
@@ -284,7 +289,9 @@ class MainWindow(QMainWindow):
         item.setText(f"{game['name']}\n{state}")
         item.setData(Qt.ItemDataRole.AccessibleTextRole, f"{game['name']}, {state}")
         pixmap, _ = art.cover_pixmap(game, THUMB_SIZE.width(), THUMB_SIZE.height())
-        item.setIcon(QIcon(pixmap))
+        icon = QIcon(pixmap)
+        icon.addPixmap(pixmap, QIcon.Mode.Selected)  # no selection tint over the art
+        item.setIcon(icon)
         item.setSizeHint(QSize(0, THUMB_SIZE.height() + 18))
 
     def _select(self, game_id: str | None) -> None:
@@ -590,11 +597,12 @@ class MainWindow(QMainWindow):
     ) -> None:
         def done(runtimes: list[dict]) -> None:
             self._runtimes = list(runtimes)
+            self._runtimes_loaded = True
             on_done(self._runtimes)
 
         if not self._runner.start("runtimes", self.service.list_runtimes, done, on_error):
             # A scan is already running: answer with the cached list when it lands.
-            QTimer.singleShot(300, lambda: self._fetch_runtimes(on_done, on_error))
+            QTimer.singleShot(300, self, lambda: self._fetch_runtimes(on_done, on_error))
 
     # --- dialogs -----------------------------------------------------------------------
 
@@ -608,7 +616,7 @@ class MainWindow(QMainWindow):
             self.platform_filter.setCurrentIndex(0)
             self.reload(select_id=game["id"])
 
-        GameDialog(self.tr_, self._runtimes, submit, parent=self).open()
+        self._open_game_dialog(GameDialog(self.tr_, self._runtimes, submit, parent=self))
 
     def open_edit(self) -> None:
         game = self.selected_game()
@@ -620,7 +628,18 @@ class MainWindow(QMainWindow):
             updated = self.service.update_game(game_id, values)
             self.reload(select_id=updated.get("id", game_id))
 
-        GameDialog(self.tr_, self._runtimes, submit, game=dict(game), parent=self).open()
+        self._open_game_dialog(
+            GameDialog(self.tr_, self._runtimes, submit, game=dict(game), parent=self))
+
+    def _open_game_dialog(self, dialog: GameDialog) -> None:
+        dialog.open()
+        if not self._runtimes_loaded:
+
+            def fill(runtimes: list[dict]) -> None:
+                if shiboken6.isValid(dialog):
+                    dialog.set_runtimes(runtimes)
+
+            self._fetch_runtimes(fill, lambda _message: None)
 
     def confirm_remove(self) -> None:
         game = self.selected_game()
@@ -659,8 +678,15 @@ class MainWindow(QMainWindow):
         self.reload()
 
     def open_settings(self) -> None:
-        SettingsDialog(self.tr_, str(getattr(self.service, "data_dir", "")),
-                       self._fetch_runtimes, self).open()
+        def load(on_done: Callable[[list[dict]], None], on_error: Callable[[str], None]) -> None:
+            # The dialog may close before the scan returns; drop late answers then.
+            self._fetch_runtimes(
+                lambda runtimes: on_done(runtimes) if shiboken6.isValid(dialog) else None,
+                lambda message: on_error(message) if shiboken6.isValid(dialog) else None,
+            )
+
+        dialog = SettingsDialog(self.tr_, str(getattr(self.service, "data_dir", "")), load, self)
+        dialog.open()
 
     def open_help(self) -> None:
         HelpDialog(self.tr_, self).open()
