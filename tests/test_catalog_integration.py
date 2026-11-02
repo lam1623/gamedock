@@ -17,10 +17,13 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import pytest
+
 from gamedock import catalog_http
 from gamedock.catalog import CatalogService
 from gamedock.service import GameService
 from gamedock.ui import create_window
+from gamedock.ui.catalog_strings import CatalogText
 
 
 def test_accessible_checked_navigation_changes_the_actual_workspace(qtbot, tmp_path, monkeypatch):
@@ -248,3 +251,13 @@ def test_controlled_catalog_download_to_real_ui_worker_and_desktop(tmp_path, mon
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+@pytest.mark.parametrize("language,loaded,indexed", [
+    ("es", "Ficha consultada", "Solo índice"),
+    ("en", "Page loaded", "Index only"),
+])
+def test_catalog_metadata_labels_do_not_claim_game_verification(language, loaded, indexed):
+    text = CatalogText(language)
+    assert text("catalog.verified") == loaded
+    assert text("catalog.unverified") == indexed
