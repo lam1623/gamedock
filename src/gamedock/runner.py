@@ -139,6 +139,33 @@ def _win(path: str) -> str:
     return "Z:" + path
 
 
+def _overrides_readonly(path: str, root: str) -> bool:
+    """True when a writable ``path`` equals or contains the protected install ``root``."""
+    real, root = os.path.realpath(path), os.path.realpath(root)
+    return real == root or root.startswith(real.rstrip(os.sep) + os.sep)
+
+
+def _check_readonly_paths(game: dict, state_dir: Path) -> None:
+    """With ``writable_game_dir=false`` no mutable path may re-grant the whole install root.
+
+    Explicit subdirectories of the root keep working; equal or containing paths are refused
+    instead of silently undoing the read-only protection.
+    """
+    if game.get("writable_game_dir"):
+        return
+    root = str(install_root(Path(game["exe"])))
+    paths = [("userdata_path", game["userdata_path"]), ("estado", str(state_dir))]
+    if game["platform"] == "windows":
+        paths.insert(0, ("prefix_path", game["prefix_path"]))
+    for name, path in paths:
+        if _overrides_readonly(path, root):
+            raise GameDockError(
+                f"La carpeta del juego es de solo lectura, pero «{name}» ({path}) es esa carpeta "
+                "o la contiene. Elija una ruta fuera de ella o una subcarpeta, o active "
+                "«escribir en la carpeta del juego»."
+            )
+
+
 def _proton_env(game: dict, runtime: dict, state_dir: Path, home: Path, nvidia: bool) -> dict[str, str]:
     flatpak = runtime["backend"] == "flatpak"
     steam_root = to_sandbox_path(runtime["steam_root"], home) if flatpak else runtime["steam_root"]
@@ -285,6 +312,7 @@ def build_command(
     nvidia: bool | None = None, flatpak_bin: str | None = None, bwrap: str | None = None,
 ) -> Command:
     state_dir = Path(state_dir)
+    _check_readonly_paths(game, state_dir)
     if game["platform"] == "linux":
         argv = [game["exe"], *_game_args(game, state_dir, windows=False)]
         if not game.get("writable_game_dir"):
@@ -304,6 +332,7 @@ def build_redist_command(
     base_env: Mapping[str, str], nvidia: bool | None = None, flatpak_bin: str | None = None,
 ) -> Command:
     state_dir = Path(state_dir)
+    _check_readonly_paths(game, state_dir)
     log = _win(str(state_dir / "logs" / "vc-redist-install.log"))
     tail = [str(redist), "/install", "/quiet", "/norestart", "/log", log]
     nvidia = nvidia_present() if nvidia is None else nvidia
@@ -455,6 +484,15 @@ def run_captured(
         if pending:
             emit(pending)
     proc.stdout.close()
+    if killed_at is None and deadline is not None:
+        # Output ended (or was closed) before the leader exited: the deadline still applies.
+        try:
+            return proc.wait(timeout=max(0.0, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            _kill_owned_group(proc)
+            killed_at = time.monotonic()
+            with open(log_path, "a", encoding="utf-8") as out:
+                out.write(f"\n[tiempo de espera agotado tras {timeout:g} s]\n")
     if killed_at is None:
         return proc.wait()
     try:
