@@ -16,6 +16,8 @@ Use the shared Python environment and install from the stable checkout:
 /home/lino/.venv/bin/python scripts/install_app.py
 ```
 
+On Ubuntu/X11, Qt also needs the native libraries `libxcb-cursor0`, `libxcb-icccm4` and `libxcb-keysyms1` (their image/render dependencies are pulled in automatically). If Qt reports a platform-plugin failure, inspect `libqxcb.so` with `ldd` instead of treating an offscreen test as desktop readiness.
+
 This installs the package into the shared environment and writes a GameDock entry in the applications menu and the user's configured Desktop. It does not replace another application's existing entry. Open GameDock from that entry or run `/home/lino/.venv/bin/gamedock`.
 
 ## Workflows

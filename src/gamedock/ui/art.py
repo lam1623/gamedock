@@ -20,7 +20,7 @@ def initials(name: str) -> str:
 
 
 def load_cover(path: str, width: int, height: int) -> QPixmap | None:
-    """Return the image at ``path`` cropped to fill ``width`` x ``height``, or None."""
+    """Fit the whole local image in the cover slot without cropping wide game logos."""
     if not path or not Path(path).is_file():
         return None
     source = QPixmap(path)
@@ -29,12 +29,15 @@ def load_cover(path: str, width: int, height: int) -> QPixmap | None:
     scaled = source.scaled(
         width,
         height,
-        Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+        Qt.AspectRatioMode.KeepAspectRatio,
         Qt.TransformationMode.SmoothTransformation,
     )
-    x = (scaled.width() - width) // 2
-    y = (scaled.height() - height) // 2
-    return scaled.copy(x, y, width, height)
+    canvas = QPixmap(width, height)
+    canvas.fill(QColor(styles.RAISED))
+    painter = QPainter(canvas)
+    painter.drawPixmap((width - scaled.width()) // 2, (height - scaled.height()) // 2, scaled)
+    painter.end()
+    return canvas
 
 
 def monogram(name: str, width: int, height: int) -> QPixmap:
