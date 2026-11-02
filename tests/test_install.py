@@ -1,0 +1,75 @@
+"""Installer checks avoid installing packages or modifying the real desktop."""
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import subprocess
+
+import pytest
+
+
+def installer():
+    path = Path(__file__).parents[1] / "scripts" / "install_app.py"
+    spec = importlib.util.spec_from_file_location("gamedock_installer", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_desktop_exec_has_a_stable_module_target(tmp_path):
+    module = installer()
+    content = module.desktop_content(Path("/opt/shared python/bin/python"), Path("/opt/icons/game.svg"))
+    path = tmp_path / "gamedock.desktop"
+    path.write_text(content)
+    assert "-m" in content and "gamedock" in content
+    assert "worktrees" not in content
+    assert "Terminal=false" in content
+    completed = subprocess.run(["desktop-file-validate", str(path)], capture_output=True, text=True)
+    assert completed.returncode == 0, completed.stderr
+
+
+def test_desktop_argument_literals_cannot_become_field_codes():
+    module = installer()
+    quoted = module.exec_argument('/opt/a %f "quoted" $value`literal`/python')
+    assert "%%f" in quoted
+    assert quoted.startswith('"') and quoted.endswith('"')
+    assert "\\\\\"" in quoted
+
+
+def test_desktop_arguments_reject_control_characters():
+    module = installer()
+    with pytest.raises(ValueError):
+        module.exec_argument("/opt/python\nExec=not-python")
+
+
+def test_xdg_desktop_location_is_respected(tmp_path):
+    module = installer()
+    config = tmp_path / ".config"
+    config.mkdir()
+    (config / "user-dirs.dirs").write_text('XDG_DESKTOP_DIR="$HOME/Escritorio"\n')
+    assert module.desktop_directory(tmp_path, config) == tmp_path / "Escritorio"
+
+
+def test_missing_xdg_config_falls_back_without_shell_evaluation(tmp_path):
+    module = installer()
+    assert module.desktop_directory(tmp_path, tmp_path / ".config") == tmp_path / "Desktop"
+
+
+def test_unrelated_existing_entry_is_preserved(tmp_path):
+    module = installer()
+    path = tmp_path / "gamedock.desktop"
+    path.write_text("[Desktop Entry]\nName=Unrelated\n")
+    with pytest.raises(FileExistsError):
+        module.write_entry(path, "[Desktop Entry]\nName=GameDock\n")
+    assert "Unrelated" in path.read_text()
+
+
+def test_identical_entry_is_idempotent_and_executable(tmp_path):
+    module = installer()
+    path = tmp_path / "gamedock.desktop"
+    text = "[Desktop Entry]\nName=GameDock\n"
+    module.write_entry(path, text)
+    module.write_entry(path, text)
+    assert path.read_text() == text
+    assert path.stat().st_mode & 0o111
