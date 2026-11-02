@@ -25,7 +25,7 @@ def open_gui(service: GameService) -> int:
     application.setApplicationDisplayName("GameDock")
     application.setApplicationVersion(__version__)
     application.setDesktopFileName("gamedock")
-    icon = Path(__file__).parent / "ui" / "assets" / "gamedock.svg"
+    icon = Path(__file__).parent / "assets" / "gamedock.svg"
     if icon.is_file():
         application.setWindowIcon(QIcon(str(icon)))
     window = create_window(service, language="es")
