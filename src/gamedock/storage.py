@@ -65,6 +65,7 @@ class Storage:
 
     def update_game(self, game_id: str, values: dict[str, Any]) -> dict[str, Any]:
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute("SELECT data FROM games WHERE id = ?", (game_id,)).fetchone()
             if row is None:
                 raise GameDockError(f"El juego {game_id} no existe")
@@ -85,7 +86,7 @@ class Storage:
     def set_run(self, game_id: str, values: dict[str, Any]) -> dict[str, Any]:
         """Merge ``values`` into the run record, creating it when absent."""
         with self._connect() as conn:
-            conn.execute("BEGIN IMMEDIATE") if not conn.in_transaction else None
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute("SELECT data FROM runs WHERE game_id = ?", (game_id,)).fetchone()
             data = {**(json.loads(row[0]) if row else {}), **values}
             conn.execute(
