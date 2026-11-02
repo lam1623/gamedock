@@ -34,7 +34,9 @@ def local_fixture(tmp_path: Path, monkeypatch):
     data = home / "Library with % literal"
     service = GameService(data)
     receipt = tmp_path / "actual-argv.json"
-    exe = tmp_path / "native % fixture.py"
+    install = tmp_path / "install dir"
+    install.mkdir()
+    exe = install / "native % fixture.py"
     exe.write_text(
         f"#!{sys.executable}\n"
         "import json,sys,time\nfrom pathlib import Path\n"
