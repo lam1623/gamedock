@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-import pytest
-
 from gamedock import runtimes
 
 VDF_LIBS = '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n'

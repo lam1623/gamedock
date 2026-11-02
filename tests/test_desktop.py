@@ -73,7 +73,7 @@ def test_write_entries_menu_and_desktop(tmp_path):
     desk.mkdir()
     out = desktop.write_entries(
         game_id="abc-123",
-        content="[Desktop Entry]\nType=Application\n",
+        content="[Desktop Entry]\nX-GameDock-Id=abc-123\n",
         applications_dir=apps,
         desktop_dir=desk,
         trust=False,
