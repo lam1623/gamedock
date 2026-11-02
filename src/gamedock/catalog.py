@@ -155,7 +155,7 @@ class CatalogService:
                 and not parts.query
                 and not parts.fragment
                 and parts.path.strip("/")
-                and not parts.path.startswith("/search")
+                and not parts.path.startswith("/search/")
                 and len(loc) <= 500
             ):
                 records.setdefault(loc, _clean(_child_text(node, "lastmod"), 40))
@@ -263,7 +263,7 @@ class CatalogService:
         if article is None:
             raise GameDockError("La página no contiene un artículo")
         title = ""
-        heading = article.find("h1")
+        heading = article.find("h1") or soup.find("h1")  # live pages put the h1 before <article>
         if heading is not None:
             for junk in heading(["script", "style"]):
                 junk.decompose()
