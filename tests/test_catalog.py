@@ -353,3 +353,22 @@ def test_details_rejects_oversized_pages_and_missing_h1_keeps_unverified(tmp_pat
 def test_entry_is_json_serializable(tmp_path, site_factory):
     svc, _ = indexed_service(tmp_path, site_factory, ["a-free-download"])
     json.dumps(svc.search("a"))
+
+
+def test_search_route_is_skipped_but_a_game_slug_starting_with_search_is_kept(tmp_path, site_factory):
+    # Real regression: the live sitemap lists the game page /search-free-download-vi1/
+    svc, _ = indexed_service(tmp_path, site_factory, ["search-free-download-vi1", "search/zelda", "search"])
+    assert [i["title"] for i in svc.search("")["items"]] == ["Search"]
+
+
+def test_details_uses_the_real_h1_that_sits_outside_the_article_element(tmp_path, site_factory):
+    # Real regression: on the live pages the h1 is in div.entry-top, a sibling before <article>
+    svc, site = indexed_service(tmp_path, site_factory, ["pentacore-free-download-vi1"])
+    site.routes["/pentacore-free-download-vi1/"] = (
+        '<body><div class="entry-top"><h1>Pentacore Free Download</h1></div>'
+        '<article><a class="enjoy-css gp-download-buttons" href="https://datanodes.to/x/P.zip">Download Here</a>'
+        '<h2>Recommended</h2></article><footer><h1>Ad banner</h1></footer></body>'
+    )
+    details = svc.details(svc.search("pentacore")["items"][0]["id"])
+    assert details["title"] == "Pentacore Free Download" and details["title_verified"] is True
+    assert [link["host"] for link in details["links"]] == ["datanodes.to"]
