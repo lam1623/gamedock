@@ -30,6 +30,10 @@ User request: "mira que escanee este catalogo lo descargue y se puedan jugar"; s
 
 Do not change another owner's files, core public GameService contract, dependencies or CLI. No push/merge/amend/rebase by children. Commit explicit owned paths and the handoff, never game bytes, raw page dumps, user state or credentials.
 
+### Final review ownership exception (issue #3)
+
+The single final-review fix owner owns the catalog backend and catalog UI paths above, their focused tests, a new `tests/test_catalog_review_regressions.py`, any narrowly necessary `catalog_*.py` network helper and `docs/catalog-review-fixes.md`. This explicitly joins the network/cancellation caller path in one worktree. Parent owns this contract, dependency declaration, README, final integration test, install/CLI, evidence and release. Core GameService/storage/runner/desktop files remain out of scope. An optional `cancel` on `details` and cancellation/deadline options on internal HTTP helpers are approved backwards-compatible exceptions. Metadata/connect phases need short wall-clock bounds; legitimate bulk transfers must retain an explicit long-transfer budget instead of expiring universally after 20 or 30 seconds. Recovery must distinguish an owned publication from an unrelated existing directory. All new checks use isolated temporary roots and finite servers/processes, never real user game state.
+
 ## Backend public API (frozen)
 
 `from gamedock.catalog import CatalogService`; errors use existing `GameDockError`.
@@ -42,7 +46,7 @@ Methods (plain JSON-serializable dictionaries; synchronous I/O, always called of
 - `sync_index(progress=None, cancel=None) -> {indexed: int, sitemaps_done: int, sitemaps_total: int, complete: bool, errors: list[str]}`. `cancel` is threading.Event or None. Read public index and every advertised post sitemap, dedupe exact canonical URL strings and save each batch durably; retries/partial failures never lose an earlier successful index. Polite sequential or bounded low-concurrency fetches, timeout and cancellation. No hidden thousand-article crawl.
 - `search(query: str = '', limit: int = 80, offset: int = 0) -> {items: list[Entry], matched: int, indexed: int, next_offset: int | None}`. Counts from SQL, bounded result set, deterministic ordering; filter search literally rather than treating user % or _ as wildcards.
 - `get_entry(entry_id: str) -> Entry` reads cached metadata only.
-- `details(entry_id: str) -> Entry` fetches exact selected source page, updates actual h1 and only its download anchors; cache the result. No remote image loading is required in this release.
+- `details(entry_id: str, cancel=None) -> Entry` fetches exact selected source page, updates actual h1 and only its download anchors; cache the result. The optional threading.Event is a backwards-compatible review exception approved for issue #3, so native close can cancel actual metadata I/O. No remote image loading is required in this release.
 - `download(entry_id: str, link_url: str, progress=None, cancel=None) -> Job` resolves and downloads ONE selected mirror payload into a unique owned job directory. Require the mirror to belong to that selected page's actual discovered links. Unsupported/manual hosts fail actionably without saving HTML as an archive. Persist the job before long work; mark failures/cancellation honestly. A new retry may use a new job; resume is not required. Verify Content-Length when present, available disk, safe filename, and compute SHA256 over actual bytes. This calculated digest is not a publisher authenticity guarantee. Never overwrite unrelated files or follow download-target symlinks.
 - `list_jobs() -> list[Job]`, newest first.
 - `get_job(job_id: str) -> Job`.
@@ -55,7 +59,7 @@ Job keys: `{id: str, entry_id: str, title: str, source_url: str, mirror_url: str
 
 Progress callback receives `{phase: index|download|extract, done: int, total: int|null, message: str}`. Callback is worker-thread code: UI bridges it through Qt signals, never touches widgets directly. `message` is short real state; indexed done/total count sitemaps, download counts bytes, extract counts entries. Cancel checks at each bounded network/chunk/entry boundary.
 
-Use BeautifulSoup4 4.15.0 (html.parser) for real HTML, ElementTree for bounded XML, urllib/httpx as appropriate and libarchive-c for validated archive iteration. Parent declares/installs dependencies. Validate public HTTP(S) URLs and redirects, reject private/loopback/link-local targets and dangerous schemes. No shell=True, eval, sudo or browser credential collection. Tests may inject/patch a transport; production does not expose a GUI security-bypass toggle.
+Use BeautifulSoup4 4.15.0 (html.parser) for real HTML, defusedxml ElementTree with DTD/entity/external rejection for bounded XML regardless of input encoding, urllib/httpx as appropriate and libarchive-c for validated archive iteration. Parent declares/installs dependencies. Validate public HTTP(S) URLs and redirects, reject private/loopback/link-local targets and dangerous schemes. No shell=True, eval, sudo or browser credential collection. Tests may inject/patch a transport; production does not expose a GUI security-bypass toggle.
 
 ## UI contract
 
