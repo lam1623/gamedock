@@ -17,6 +17,7 @@ import time
 import pytest
 from PySide6.QtCore import QBuffer, QIODevice
 from PySide6.QtGui import QImage, QImageReader
+from test_archives import good_zip, make_job
 from test_catalog import (  # noqa: F401  (fixtures are re-exported on purpose)
     allow_loopback,
     indexed_service,
@@ -28,6 +29,7 @@ from gamedock import catalog_media
 from gamedock.catalog import CatalogService
 from gamedock.catalog_http import Cancelled
 from gamedock.errors import GameDockError
+from gamedock.service import GameService
 
 SLUG = "pentacore-free-download-vi1"
 KEYS = ("description", "image_urls", "cover_path", "screenshot_paths")
@@ -477,3 +479,43 @@ def test_cancel_between_images_stops_the_remaining_screenshots(tmp_path, site_fa
     with pytest.raises(GameDockError):
         svc.artwork(entry_id, screenshots=True, cancel=cancel)
     assert [h for h in wp_hits(site) if "shot" in h] == []
+
+
+# ---- registration keeps the downloaded cover ----------------------------------------------------
+
+
+def registered_job(svc, entry_id):
+    """A downloaded, extracted job that belongs to `entry_id` (no network, nothing is executed)."""
+    job_id, _dir, _archive = make_job(svc, good_zip())
+    with svc.store.write() as conn:
+        conn.execute("UPDATE jobs SET entry_id=? WHERE id=?", (entry_id, job_id))
+    job = svc.extract(job_id)
+    return job, next(p for p in job["executables"] if p.endswith("Game/Game.exe"))
+
+
+def test_registration_retains_the_validated_cached_cover_without_network(tmp_path, site_factory):
+    svc, site, entry_id = standard(tmp_path, site_factory, count=1)
+    cover = svc.artwork(entry_id)["cover_path"]
+    original = tmp_path / "original.exe"
+    original.write_bytes(b"MZ untouched local original")
+    library = GameService(tmp_path / "library")
+    existing = library.add_game({"name": "Existing local fixture", "exe": str(original)})
+    job, exe = registered_job(svc, entry_id)
+    hits = list(site.hits)
+    game = svc.register(job["id"], exe, library)
+    assert game["cover_path"] == cover and library.get_game(game["id"])["cover_path"] == cover
+    assert os.path.isfile(cover) and site.hits == hits  # registration fetched nothing
+    assert svc.register(job["id"], exe, library)["id"] == game["id"]  # idempotent
+    assert len(library.list_games()) == 2
+    assert library.get_game(existing["id"])["cover_path"] == ""  # no blanket update of other games
+    assert original.read_bytes() == b"MZ untouched local original"
+
+
+def test_registration_without_cached_art_or_with_an_unknown_entry_has_no_cover(tmp_path, site_factory):
+    svc, _site, entry_id = standard(tmp_path, site_factory, count=1)  # art never downloaded
+    library = GameService(tmp_path / "library")
+    job, exe = registered_job(svc, entry_id)
+    assert svc.register(job["id"], exe, library)["cover_path"] == ""
+    orphan, orphan_exe = registered_job(svc, "no-such-entry")
+    assert svc.register(orphan["id"], orphan_exe, library)["cover_path"] == ""
+    assert len(library.list_games()) == 2
