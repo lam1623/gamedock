@@ -51,6 +51,7 @@ GAME_ID_ROLE = Qt.ItemDataRole.UserRole
 HERO_PAD = 16  # inner margin of the selected-game strip
 HERO_GAP = 22  # between the art and the text column
 INFO_MIN = 420  # the text/actions column never gets narrower than this
+INFO_PREF = 600  # room for labelled secondary actions when the window allows it
 HERO_MIN = 240
 PAGE_GAP = 16
 TONES = {"running": "accent", "prepared": "accent", "failed": "error"}
@@ -441,15 +442,18 @@ class MainWindow(QMainWindow):
         inner_w = panel.width() - 2 * HERO_PAD
         if inner_h <= 0 or inner_w <= 0:
             return
-        art_w = min(round(inner_h * 16 / 9), inner_w - INFO_MIN - HERO_GAP)
+        info_target = max(INFO_MIN, min(INFO_PREF, round(inner_w * 0.42)))
+        art_w = min(round(inner_h * 16 / 9), inner_w - info_target - HERO_GAP)
         art_w = max(200, art_w)
         art_h = min(inner_h, round(art_w * 9 / 16))
         if self.cover.size() != QSize(art_w, art_h):
             self.cover.setFixedSize(art_w, art_h)
         self._render_cover()
         info_w = inner_w - art_w - HERO_GAP
-        needed = sum(w.sizeHint().width() for w in self._secondary_text) + 8 * 4
-        compact = info_w < needed + 40
+        metrics = self.desktop_button.fontMetrics()
+        needed = sum(metrics.horizontalAdvance(text) + icons.ICON_SIZE.width() + 44
+                     for text in self._secondary_text.values()) + 8 * 4
+        compact = info_w < needed
         for widget, text in self._secondary_text.items():
             widget.setText("" if compact else text)
 
@@ -459,6 +463,8 @@ class MainWindow(QMainWindow):
 
     def _focus_search(self) -> None:
         if self.views.currentWidget() is self.catalog_page and self.catalog_panel is not None:
+            if self.catalog_panel.downloads_shown():
+                self.show_catalog()  # Descargas has no search: Ctrl+F goes to Catálogo
             self.catalog_panel.search_input.setFocus()
         else:
             self.search_input.setFocus()

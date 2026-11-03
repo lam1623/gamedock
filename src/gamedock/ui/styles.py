@@ -140,6 +140,7 @@ QLabel#catalogDescription {{ color: {TEXT_DIM}; font-size: 15px; }}
 QFrame#detailPanel, QFrame#catalogDetail {{
     background: {SURFACE}; border: 1px solid {LINE}; border-radius: 14px;
 }}
+QWidget#heroInfo, QWidget#catalogGallery {{ background: transparent; }}
 QLabel#detailCover, QLabel#catalogCover, QLabel[role="shot"] {{
     background: {RAISED}; border: none; border-radius: 10px;
 }}

@@ -256,8 +256,10 @@ def test_composition_at_1100x740_shows_readable_cards_and_large_art(qtbot, tmp_p
     settle_layout()
     cover = child(win, QLabel, "detailCover")
     assert cover.width() * cover.height() >= 300 * 160
+    from gamedock.ui import cards
+
     card = listing.visualItemRect(listing.item(0))
-    assert card.width() >= 200 and card.height() >= 150
+    assert card.width() >= cards.CardGrid.MIN_W and card.height() >= 150
     assert fully_visible_cards(listing) >= 3
 
 

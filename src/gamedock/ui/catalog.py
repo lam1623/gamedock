@@ -316,7 +316,7 @@ class CatalogPanel(QWidget):
         self.search_input.setAccessibleName(tr("catalog.search.name"))
         self.search_input.setClearButtonEnabled(True)
         self.search_input.setMinimumSize(240, styles.CONTROL_H)
-        self.search_input.setMaximumWidth(460)
+        self.search_input.setMaximumWidth(380)
         self.search_input.textChanged.connect(self._on_query_changed)
         self.status_label = label("", "secondary", wrap=False)
         self.status_label.setObjectName("catalogStatusLabel")
@@ -326,8 +326,8 @@ class CatalogPanel(QWidget):
         self.scan_button.setIcon(icons.icon("scan"))
         self.scan_button.setIconSize(icons.ICON_SIZE)
         self.scan_button.clicked.connect(self._on_scan_clicked)
-        head.addWidget(self.search_input, 3)
-        head.addWidget(self.status_label, 2)
+        head.addWidget(self.search_input, 1)
+        head.addWidget(self.status_label, 1)
         head.addWidget(self.scan_button)
         column.addLayout(head)
 
@@ -415,6 +415,7 @@ class CatalogPanel(QWidget):
         self.mirror_combo.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.mirror_combo.setMinimumContentsLength(18)
+        self.mirror_combo.setMaximumWidth(560)
         self.mirror_combo.currentIndexChanged.connect(self._sync_detail_actions)
         actions = QHBoxLayout()
         actions.setSpacing(10)
@@ -441,9 +442,10 @@ class CatalogPanel(QWidget):
         info.addWidget(self.title_label)
         info.addLayout(meta)
         info.addWidget(self.description)
-        info.addStretch(1)
+        info.addSpacing(4)
         info.addWidget(self.mirror_combo)
         info.addLayout(actions)
+        info.addStretch(1)  # mirrors and Descargar stay under the title on wide windows
         row.addLayout(info, 1)
         self.detail_panel = panel
         panel.installEventFilter(self)
@@ -550,11 +552,12 @@ class CatalogPanel(QWidget):
         box.addSpacing(6)
         box.addWidget(self.exe_combo)
         box.addWidget(self.installer_notice)
-        box.addStretch(1)
-        box.addWidget(self.extract_button)
+        box.addSpacing(6)
         box.addWidget(self.register_button)
+        box.addWidget(self.extract_button)
         box.addWidget(self.cancel_button)
-        row.addWidget(side)
+        box.addStretch(1)  # the actions stay next to the selected download's title
+        row.addWidget(side, 0, Qt.AlignmentFlag.AlignTop)
         return page
 
     # --- pages ---------------------------------------------------------------------------

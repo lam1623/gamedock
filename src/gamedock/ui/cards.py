@@ -272,7 +272,10 @@ class CardGrid(QListWidget):
         return rows * self.cell_height() + 2 * self.frameWidth() + 8
 
     def _relayout(self, force: bool = False) -> None:
-        usable = max(self.MIN_W, self.viewport().width() - 2)
+        # IconMode wraps early by about a scroll bar's width; measured slack keeps the
+        # computed column count equal to the one Qt actually lays out.
+        slack = self.verticalScrollBar().sizeHint().width() + 10
+        usable = max(self.MIN_W, self.viewport().width() - slack)
         columns = max(1, (usable + self.GAP) // (self.MIN_W + self.GAP))
         cell_w = usable // columns
         width = max(self.MIN_W - 20, min(self.MAX_W, cell_w - self.GAP))
