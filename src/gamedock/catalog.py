@@ -10,6 +10,7 @@ import shutil
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -19,7 +20,7 @@ import defusedxml.ElementTree as SafeET
 from bs4 import BeautifulSoup
 from defusedxml import DefusedXmlException
 
-from . import archives, catalog_http, downloads
+from . import archives, catalog_http, catalog_media, downloads
 from .catalog_http import Cancelled
 from .catalog_store import CatalogStore, entry_dict, job_dict, redact
 from .downloads import classify
@@ -101,6 +102,8 @@ class CatalogService:
         self.allowed_hosts = set(SOURCE_HOSTS)
         self._robots: dict[str, tuple[float, RobotFileParser | None]] = {}
         self._robots_lock = threading.Lock()
+        self._art_locks: dict[str, threading.Lock] = {}
+        self._art_guard = threading.Lock()
 
     # ---- robots -------------------------------------------------------------------------
 
@@ -258,7 +261,7 @@ class CatalogService:
             indexed = conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0]
         nxt = offset + len(rows)
         return {
-            "items": [entry_dict(r) for r in rows],
+            "items": [entry_dict(r, self.root) for r in rows],
             "matched": matched,
             "indexed": indexed,
             "next_offset": nxt if nxt < matched else None,
@@ -269,10 +272,18 @@ class CatalogService:
             row = conn.execute("SELECT * FROM entries WHERE id=?", (str(entry_id),)).fetchone()
         if row is None:
             raise GameDockError("Entrada del catálogo no encontrada")
-        return entry_dict(row)
+        return entry_dict(row, self.root)
 
     @staticmethod
     def _parse_article(data: bytes) -> tuple[str, list[dict]]:
+        title, links, _description, _images = CatalogService._parse_page(data)
+        return title, links
+
+    @staticmethod
+    def _parse_page(
+        data: bytes, base_url: str = "", allowed_hosts=frozenset()
+    ) -> tuple[str, list[dict], str, list[str]]:
+        """(title, mirror links, description, image URLs) of one article page."""
         soup = BeautifulSoup(data.decode("utf-8", "replace"), "html.parser")
         article = soup.find("article")
         if article is None:
@@ -307,28 +318,120 @@ class CatalogService:
             )
             if len(links) >= MAX_LINKS:
                 break
-        return title, links
+        description, images = catalog_media.parse_media(soup, article, base_url, allowed_hosts)
+        return title, links, description, images
 
     def details(self, entry_id: str, cancel=None) -> dict:
         entry = self.get_entry(entry_id)
         if catalog_http.host_of(entry["url"]) not in self.allowed_hosts:
             raise GameDockError("La entrada no pertenece al sitio de origen")
         try:
-            data, _ = self._fetch_checked(entry["url"], MAX_ARTICLE_BYTES, cancel=cancel)
+            data, final = self._fetch_checked(entry["url"], MAX_ARTICLE_BYTES, cancel=cancel)
         except Cancelled as exc:
             raise GameDockError("Cancelado") from exc
-        title, links = self._parse_article(data)
+        title, links, description, images = self._parse_page(data, final, self.allowed_hosts)
+        changed = images != entry["image_urls"]
         with self.store.write() as conn:
+            fields = {"details_loaded": 1, "links": json.dumps(links), "description": description,
+                      "image_urls": json.dumps(images), "media_loaded": 1}
             if title:
-                conn.execute(
-                    "UPDATE entries SET title=?, title_verified=1, details_loaded=1, links=?, search=? WHERE id=?",
-                    (title, json.dumps(links), _search_key(title, _slug(entry["url"])), entry["id"]),
-                )
-            else:
-                conn.execute(
-                    "UPDATE entries SET details_loaded=1, links=? WHERE id=?", (json.dumps(links), entry["id"])
-                )
+                fields.update(title=title, title_verified=1, search=_search_key(title, _slug(entry["url"])))
+            if changed:  # other pictures than the cached ones: the cache no longer describes this page
+                fields.update(cover_path="", screenshot_paths="[]", cover_tried=0, shots_tried=0)
+            columns = ", ".join(f"{name}=?" for name in fields)
+            conn.execute(f"UPDATE entries SET {columns} WHERE id=?", [*fields.values(), entry["id"]])
+        if changed:
+            catalog_media.remove_cache(self.root, entry["id"])
         return self.get_entry(entry["id"])
+
+    # ---- artwork ------------------------------------------------------------------------------
+
+    @contextmanager
+    def _art_lock(self, entry_id: str, cancel):
+        """One artwork operation per entry at a time; waiting for it stays cancellable."""
+        with self._art_guard:
+            lock = self._art_locks.setdefault(entry_id, threading.Lock())
+        while not lock.acquire(timeout=0.1):
+            self._art_check(cancel)
+        try:
+            yield
+        finally:
+            lock.release()
+
+    @staticmethod
+    def _art_check(cancel) -> None:
+        if cancel is not None and cancel.is_set():
+            raise catalog_media.ArtworkCancelled("Cancelado")
+
+    def _fetch_image(self, url: str, stem: str, entry_id: str, cancel) -> str:
+        """Download, validate and cache one image; returns its path relative to the catalog root."""
+        if not catalog_media.usable_url(url, self.allowed_hosts):
+            raise catalog_media.MediaError("La URL de la imagen no está permitida")
+        self._art_check(cancel)
+        data, _final = self._fetch_checked(url, catalog_media.MAX_BYTES, cancel=cancel)
+        self._art_check(cancel)
+        image, kind = catalog_media.decode_bounded(data)
+        encoded, ext = catalog_media.encode(image, kind)
+        return catalog_media.store(self.root, entry_id, stem, encoded, ext)
+
+    def _try_image(self, url: str, stem: str, entry_id: str, cancel) -> str:
+        """`_fetch_image`, but a missing or refused image is '' (cancellation always propagates)."""
+        try:
+            return self._fetch_image(url, stem, entry_id, cancel)
+        except Cancelled as exc:
+            raise catalog_media.ArtworkCancelled("Cancelado") from exc
+        except (GameDockError, OSError):
+            self._art_check(cancel)
+            return ""
+
+    def _media_row(self, entry_id: str):
+        with self.store.connect() as conn:
+            return conn.execute(
+                "SELECT media_loaded, cover_path, cover_tried, screenshot_paths, shots_tried FROM entries WHERE id=?",
+                (entry_id,),
+            ).fetchone()
+
+    def artwork(self, entry_id: str, *, screenshots: bool = False, cancel=None) -> dict:
+        """Entry with a locally cached cover (and up to three screenshots on request).
+
+        Loads the page details first only when needed. Missing, refused or oversized images are not an
+        error: the paths stay empty and title/mirrors already stored are kept. Cached art is reused
+        without any request. Only cancellation raises (ArtworkCancelled: a GameDockError and a Cancelled).
+        """
+        self._art_check(cancel)
+        entry_id = self.get_entry(entry_id)["id"]
+        with self._art_lock(entry_id, cancel):
+            entry = self.get_entry(entry_id)
+            if not entry["details_loaded"] or not self._media_row(entry_id)["media_loaded"]:
+                try:
+                    entry = self.details(entry_id, cancel)
+                except GameDockError:
+                    self._art_check(cancel)  # a cancelled details call is a cancellation, not a failure
+                    raise
+            urls = entry["image_urls"]
+            row = self._media_row(entry_id)
+            now = time.time()
+            if urls and not entry["cover_path"] and now - row["cover_tried"] >= catalog_media.RETRY_SECONDS:
+                relative = self._try_image(urls[0], "cover", entry_id, cancel)
+                with self.store.write() as conn:
+                    conn.execute("UPDATE entries SET cover_path=?, cover_tried=? WHERE id=?",
+                                 (relative, 0 if relative else now, entry_id))
+            shots = urls[1 : 1 + catalog_media.MAX_SHOTS]
+            if (
+                screenshots
+                and shots
+                and not entry["screenshot_paths"]
+                and now - row["shots_tried"] >= catalog_media.RETRY_SECONDS
+            ):
+                saved: list[str] = []
+                for index, url in enumerate(shots, 1):
+                    relative = self._try_image(url, f"shot{index}", entry_id, cancel)
+                    if relative:
+                        saved.append(relative)
+                with self.store.write() as conn:  # a cancelled run saves nothing and is simply redone
+                    conn.execute("UPDATE entries SET screenshot_paths=?, shots_tried=? WHERE id=?",
+                                 (json.dumps(saved), 0 if saved else now, entry_id))
+            return self.get_entry(entry_id)
 
     # ---- download jobs ------------------------------------------------------------------
 

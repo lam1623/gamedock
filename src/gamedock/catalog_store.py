@@ -16,7 +16,14 @@ CREATE TABLE IF NOT EXISTS entries (
     lastmod TEXT NOT NULL DEFAULT '',
     details_loaded INTEGER NOT NULL DEFAULT 0,
     links TEXT NOT NULL DEFAULT '[]',
-    search TEXT NOT NULL
+    search TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    image_urls TEXT NOT NULL DEFAULT '[]',
+    media_loaded INTEGER NOT NULL DEFAULT 0,
+    cover_path TEXT NOT NULL DEFAULT '',
+    cover_tried REAL NOT NULL DEFAULT 0,
+    screenshot_paths TEXT NOT NULL DEFAULT '[]',
+    shots_tried REAL NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS entries_order ON entries (title COLLATE NOCASE, id);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -48,6 +55,18 @@ CREATE TABLE IF NOT EXISTS registrations (
 );
 """
 
+# Columns added after the first release. A database created by an older build lacks them; they are
+# added in place with defaults, so indexed pages, details and download jobs are never rebuilt.
+MEDIA_COLUMNS = {
+    "description": "TEXT NOT NULL DEFAULT ''",
+    "image_urls": "TEXT NOT NULL DEFAULT '[]'",
+    "media_loaded": "INTEGER NOT NULL DEFAULT 0",
+    "cover_path": "TEXT NOT NULL DEFAULT ''",
+    "cover_tried": "REAL NOT NULL DEFAULT 0",
+    "screenshot_paths": "TEXT NOT NULL DEFAULT '[]'",
+    "shots_tried": "REAL NOT NULL DEFAULT 0",
+}
+
 
 class CatalogStore:
     def __init__(self, root: Path):
@@ -56,6 +75,20 @@ class CatalogStore:
         self.path = self.root / "catalog.sqlite3"
         with self.connect() as conn:
             conn.executescript(SCHEMA)
+            self._migrate(conn)
+
+    @staticmethod
+    def _migrate(conn) -> None:
+        """Add the media columns an older database lacks. Idempotent and safe across processes."""
+        have = {row["name"] for row in conn.execute("PRAGMA table_info(entries)")}
+        for name, definition in MEDIA_COLUMNS.items():
+            if name in have:
+                continue
+            try:
+                conn.execute(f"ALTER TABLE entries ADD COLUMN {name} {definition}")
+            except sqlite3.OperationalError as exc:
+                if "duplicate column" not in str(exc):  # another process migrated first
+                    raise
 
     @contextmanager
     def connect(self):
@@ -91,7 +124,35 @@ class CatalogStore:
         )
 
 
-def entry_dict(row: sqlite3.Row) -> dict:
+def _json_list(text: str) -> list:
+    try:
+        value = json.loads(text)
+    except (TypeError, ValueError):
+        return []
+    return value if isinstance(value, list) else []
+
+
+def owned_art(root: Path | None, relative: str) -> str:
+    """Absolute path of a cached image, or "" unless it is a real, regular, non-link file under art/.
+
+    The database stores paths relative to the catalog root; a tampered row (absolute path, `..`,
+    another folder) or a deleted/replaced file simply reads as "no cached art".
+    """
+    if root is None or not relative or not isinstance(relative, str):
+        return ""
+    parts = Path(relative).parts
+    if Path(relative).is_absolute() or len(parts) != 3 or parts[0] != "art" or ".." in parts:
+        return ""
+    path = Path(root) / relative
+    try:
+        if path.is_symlink() or not path.is_file() or path.parent.is_symlink():
+            return ""
+    except OSError:
+        return ""
+    return str(path)
+
+
+def entry_dict(row: sqlite3.Row, root: Path | None = None) -> dict:
     return {
         "id": row["id"],
         "url": row["url"],
@@ -100,6 +161,12 @@ def entry_dict(row: sqlite3.Row) -> dict:
         "lastmod": row["lastmod"],
         "details_loaded": bool(row["details_loaded"]),
         "links": json.loads(row["links"]),
+        "description": row["description"],
+        "image_urls": [u for u in _json_list(row["image_urls"]) if isinstance(u, str)],
+        "cover_path": owned_art(root, row["cover_path"]),
+        "screenshot_paths": [
+            p for p in (owned_art(root, r) for r in _json_list(row["screenshot_paths"])) if p
+        ],
     }
 
 

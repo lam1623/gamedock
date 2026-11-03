@@ -379,6 +379,7 @@ def test_a_tampered_stored_url_to_a_private_target_is_refused(tmp_path, site_fac
 def test_robots_disallowed_images_are_not_fetched(tmp_path, site_factory):
     svc, site, entry_id = standard(tmp_path, site_factory, count=1)
     site.routes["/robots.txt"] = "User-agent: *\nDisallow: /wp-content/\n"
+    svc._robots.clear()  # the sync already cached "no robots.txt"; this is the cache expiring
     entry = svc.artwork(entry_id)
     assert entry["cover_path"] == "" and entry["title_verified"] is True
     assert wp_hits(site) == []
