@@ -18,6 +18,11 @@ def test_precancelled_dns_does_not_start_any_lookup(monkeypatch):
         raise socket.gaierror(socket.EAI_NONAME, "owned fixture")
 
     monkeypatch.setattr(socket, "getaddrinfo", held_lookup)
+
+    def forbidden_start(*args):
+        pytest.fail("pre-cancelled operation started a resolver process")
+
+    monkeypatch.setattr(catalog_http, "_start_resolver", forbidden_start)
     cancel = threading.Event()
     cancel.set()
     existing = set(threading.enumerate())
