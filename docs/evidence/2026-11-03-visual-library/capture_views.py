@@ -57,6 +57,7 @@ report={'pid':os.getpid(),'size':[window.width(),window.height()],
 window.close()
 end=time.monotonic()+8
 while window.isVisible() and time.monotonic()<end:
-    app.processEvents(); time.sleep(.01)
+    app.processEvents()
+    time.sleep(.01)
 assert not window.isVisible(), 'owned work did not close promptly'
 print(json.dumps({'capture':str(path),'geometry':str(args.output/'geometry.json')}))
