@@ -659,7 +659,7 @@ def test_cancel_all_sets_every_owned_operation(qtbot, panel, catalog):
     _ready_details(qtbot, panel)
     click(qtbot, child(panel, QPushButton, "catalogDownloadButton"))
     click(qtbot, child(panel, QPushButton, "catalogScanButton"))
-    qtbot.waitUntil(lambda: catalog.jobs and panel.is_busy(), timeout=3000)
+    qtbot.waitUntil(lambda: bool(catalog.jobs) and panel.is_busy(), timeout=3000)
     panel.cancel_all()
     qtbot.waitUntil(lambda: not panel.is_busy(), timeout=3000)
     assert catalog.scan_cancelled

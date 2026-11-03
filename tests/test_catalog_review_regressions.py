@@ -752,3 +752,74 @@ def test_verified_tls_reads_are_bounded_and_cancellable(tmp_path, allow_loopback
         outcome.join(5)
         assert outcome.finished is not None and outcome.finished - cancelled_at < 1.0
         assert isinstance(outcome.error, GameDockError)
+
+
+# --- follow-ups from the independent review of the fix ---------------------------------------
+
+
+def test_redirect_bodies_are_not_read_into_memory(tmp_path, site_factory, stop):
+    sent: list[int] = []
+    finished = threading.Event()
+    svc, site = indexed_service(tmp_path, site_factory, ["hop-free-download"])
+
+    def huge_redirect(handler):
+        handler.send_response(302)
+        handler.send_header("Location", f"{site.base}/target/")
+        handler.send_header("Content-Length", str(64 * 2**20))
+        handler.end_headers()
+        chunk = b"r" * 65536
+        try:
+            for _ in range(1024):  # at most 64 MiB: finite
+                if stop.is_set():
+                    break
+                handler.wfile.write(chunk)
+                sent.append(len(chunk))
+        except OSError:
+            pass  # the client closed the hop without reading it
+        finally:
+            finished.set()
+
+    site.routes["/hop-free-download/"] = huge_redirect
+    site.routes["/target/"] = ARTICLE
+    entry = svc.details(svc.search("hop")["items"][0]["id"])
+    assert entry["title"] == "Slow Fixture Free Download"
+    assert finished.wait(10)
+    assert sum(sent) <= 16 * 2**20  # socket buffers only, never the whole 64 MiB body
+
+
+def test_connect_falls_through_to_the_next_validated_address(tmp_path, site_factory, monkeypatch):
+    site = site_factory({"/two-free-download/": ARTICLE})
+    site_port = site.server.server_address[1]
+    real = socket.getaddrinfo
+    with full_backlog_listener() as dead_port:
+        def two_addresses(host, port, *args, **kwargs):
+            if host == "two.test":
+                return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", dead_port)),
+                        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", site_port))]
+            return real(host, port, *args, **kwargs)
+
+        monkeypatch.setattr(socket, "getaddrinfo", two_addresses)
+        monkeypatch.setattr(catalog_http, "METADATA_BUDGET", 5.0, raising=False)
+        monkeypatch.setattr(catalog_http, "ADDRESS_CONNECT_LIMIT", 0.5, raising=False)
+        svc = CatalogService(tmp_path / "data")
+        svc.allowed_hosts = {"two.test"}
+        entry_id = entry_for(svc, f"http://two.test:{site_port}/two-free-download/")
+        started = time.monotonic()
+        assert svc.details(entry_id)["title_verified"] is True
+        assert time.monotonic() - started < 3.0
+
+
+def test_idle_limit_counts_only_time_spent_waiting_for_the_host(tmp_path, site_factory, monkeypatch):
+    monkeypatch.setattr(downloads, "IDLE_LIMIT", 0.3, raising=False)
+    body = b"PK" + os.urandom(300_000)
+    route = (200, {"Content-Type": "application/zip"}, body)
+    svc, site, entry_id = prepared(tmp_path, site_factory, "{base}/burst.zip", routes={"/burst.zip": route})
+    paused: list[bool] = []
+
+    def slow_consumer(event):  # the app, not the host, is slow for longer than the idle limit
+        if event["phase"] == "download" and event["done"] and not paused:
+            paused.append(True)
+            time.sleep(0.8)
+
+    job = svc.download(entry_id, f"{site.base}/burst.zip", progress=slow_consumer)
+    assert paused and job["status"] == "downloaded" and Path(job["archive_path"]).read_bytes() == body
