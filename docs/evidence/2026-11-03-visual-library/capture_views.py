@@ -19,6 +19,7 @@ parser.add_argument('--source', type=Path, default=Path.home()/'.local/share/gam
 parser.add_argument('--width', type=int, default=1440)
 parser.add_argument('--height', type=int, default=900)
 parser.add_argument('--catalog', action='store_true')
+parser.add_argument('--query', default='')
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 state = args.output/'state'
@@ -37,6 +38,8 @@ window.resize(args.width, args.height)
 window.show()
 if args.catalog:
     window.catalog_nav.click()
+    if args.query:
+        window.catalog_panel.search_input.setText(args.query)
 end = time.monotonic()+2
 while time.monotonic()<end:
     app.processEvents()

@@ -964,6 +964,7 @@ class CatalogPanel(QWidget):
 
     def _show_entry(self, entry: dict | None) -> None:
         tr = self.tr_
+        selected_url = (self._selected_link() or {}).get("url")
         self.mirror_combo.blockSignals(True)
         self.mirror_combo.clear()
         if entry is None:
@@ -986,6 +987,12 @@ class CatalogPanel(QWidget):
                 self.mirror_combo.addItem(
                     tr(key, label=link.get("label") or link.get("host", ""),
                        host=link.get("host", "")), dict(link))
+            preferred = next((index for index, link in enumerate(links)
+                              if link.get("url") == selected_url), None)
+            if preferred is None:
+                preferred = next((index for index, link in enumerate(links)
+                                  if link.get("automatic")), 0)
+            self.mirror_combo.setCurrentIndex(preferred)
             if entry.get("details_loaded"):
                 state = tr("catalog.verified") if links else tr("catalog.no_links")
             else:

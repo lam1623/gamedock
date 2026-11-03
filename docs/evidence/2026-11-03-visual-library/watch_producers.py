@@ -27,7 +27,10 @@ while len(seen) < len(units):
             path = Path('/home/lino')/f'.hermes/cache/scratch/gamedock-visual-{role}-result.json'
             if path.is_file() and path.stat().st_size:
                 try:
-                    data = json.loads(path.read_text())
+                    raw = json.loads(path.read_text())
+                    rows = raw if isinstance(raw, list) else [raw]
+                    data = next((row for row in reversed(rows) if isinstance(row, dict)
+                                 and row.get('type') == 'result'), rows[-1])
                     print(json.dumps({'role': role, 'session_id': data.get('session_id'),
                                       'is_error': data.get('is_error'), 'result_file': str(path)}), flush=True)
                 except ValueError:
