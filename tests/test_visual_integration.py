@@ -74,6 +74,7 @@ def visual_source(tmp_path, monkeypatch):
                              f'<body><article><h1>Visual integration fixture</h1>'
                              f'<p>A controlled source image and selected download.</p>'
                              f'<img src="{base}/cover.png" alt="Fixture art">'
+                             '<a class="gp-download-buttons" href="https://gofile.io/d/manual-fixture">Manual fixture</a>'
                              f'<a class="gp-download-buttons" href="{base}/game.zip">Direct fixture</a>'
                              '</article></body></html>').encode(), 'text/html'),
         '/cover.png': (picture, 'image/png'),
@@ -139,7 +140,8 @@ def test_registered_download_retains_its_source_cover_without_moving_originals(t
     entry = catalog.search()['items'][0]
     entry = catalog.artwork(entry['id'])
     assert Path(entry['cover_path']).is_file()
-    job = catalog.download(entry['id'], entry['links'][0]['url'])
+    mirror = next(link for link in entry['links'] if link['automatic'])
+    job = catalog.download(entry['id'], mirror['url'])
     job = catalog.extract(job['id'])
     registered = catalog.register(job['id'], job['executables'][0], library)
     assert registered['cover_path'] == entry['cover_path'], 'Registration discarded downloaded artwork'
