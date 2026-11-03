@@ -161,6 +161,16 @@ def _guarded(sock, call, *args):
             continue
 
 
+def _sendall(sock, send, data, flags=0) -> None:
+    """Bound each partial write, including TLS retries, by the same cancel/deadline checks."""
+    remaining = memoryview(data)
+    while remaining:
+        count = _guarded(sock, send, remaining[:64 * 1024], flags)
+        if count <= 0:
+            raise OSError(errno.EPIPE, os.strerror(errno.EPIPE))
+        remaining = remaining[count:]
+
+
 class _GuardedSocket(socket.socket):
     budget: Budget
 
@@ -171,8 +181,7 @@ class _GuardedSocket(socket.socket):
         return _guarded(self, super().recv, bufsize, flags)
 
     def sendall(self, data, flags=0):
-        self.settimeout(self.budget.left())  # a request line and headers: one bounded send
-        return super().sendall(data, flags)
+        return _sendall(self, super().send, data, flags)
 
 
 class _GuardedSSLSocket(ssl.SSLSocket):
@@ -185,8 +194,7 @@ class _GuardedSSLSocket(ssl.SSLSocket):
         return _guarded(self, super().recv, buflen, flags)
 
     def sendall(self, data, flags=0):
-        self.settimeout(self.budget.left())
-        return super().sendall(data, flags)
+        return _sendall(self, super().send, data, flags)
 
 
 def _connect(sock: socket.socket, sockaddr, budget: Budget) -> None:
