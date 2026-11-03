@@ -823,3 +823,38 @@ def test_idle_limit_counts_only_time_spent_waiting_for_the_host(tmp_path, site_f
 
     job = svc.download(entry_id, f"{site.base}/burst.zip", progress=slow_consumer)
     assert paused and job["status"] == "downloaded" and Path(job["archive_path"]).read_bytes() == body
+
+
+def test_cancel_interrupts_backpressured_request_headers():
+    """A large GET/header write must observe cancel, not its whole metadata timeout."""
+    left, peer = socket.socketpair()
+    sender = catalog_http._GuardedSocket(fileno=left.detach())
+    sender.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
+    cancel = threading.Event()
+    sender.budget = catalog_http.Budget(3.0, cancel)
+    began, done = threading.Event(), threading.Event()
+    errors: list[BaseException] = []
+
+    def write():
+        began.set()
+        try:
+            sender.sendall(b"x" * 1_048_576)
+        except BaseException as exc:
+            errors.append(exc)
+        finally:
+            done.set()
+
+    thread = threading.Thread(target=write)
+    thread.start()
+    try:
+        assert began.wait(1.0)
+        time.sleep(0.05)
+        cancel.set()
+        assert done.wait(0.8), "request headers ignored cancellation while backpressured"
+        assert len(errors) == 1 and isinstance(errors[0], catalog_http.Cancelled)
+    finally:
+        peer.close()
+        thread.join(4.0)
+        sender.close()
+        assert not thread.is_alive()
+
