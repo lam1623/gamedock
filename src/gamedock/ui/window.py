@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import shiboken6
-from PySide6.QtCore import QSize, Qt, QTimer
-from PySide6.QtGui import QCloseEvent, QIcon, QKeySequence, QShortcut
+from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer
+from PySide6.QtGui import QCloseEvent, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
@@ -17,16 +17,17 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
     QListWidgetItem,
     QMainWindow,
     QMessageBox,
+    QPushButton,
+    QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
-from gamedock.ui import art, styles
+from gamedock.ui import art, cards, icons, styles
 from gamedock.ui.catalog_strings import CatalogText
 from gamedock.ui.dialogs import (
     DesktopResultDialog,
@@ -46,9 +47,13 @@ if TYPE_CHECKING:
 
 STATES = ("new", "prepared", "running", "exited", "failed")
 POLL_MS = 2000
-COVER_SIZE = QSize(220, 330)
-THUMB_SIZE = QSize(40, 60)
 GAME_ID_ROLE = Qt.ItemDataRole.UserRole
+HERO_PAD = 16  # inner margin of the selected-game strip
+HERO_GAP = 22  # between the art and the text column
+INFO_MIN = 420  # the text/actions column never gets narrower than this
+HERO_MIN = 240
+PAGE_GAP = 16
+TONES = {"running": "accent", "prepared": "accent", "failed": "error"}
 
 
 def _repolish(widget: QWidget) -> None:
@@ -81,6 +86,9 @@ class MainWindow(QMainWindow):
         self.setStyleSheet(styles.STYLE_SHEET)
         self.resize(1200, 780)
         self.setMinimumSize(980, 640)
+        self._art_cache: dict[tuple[str, str], tuple[QPixmap, str]] = {}
+        self._cover_key: tuple | None = None
+        self._secondary_text: dict[QPushButton, str] = {}
         self._build()
         self._bind_shortcuts()
         self.reload()
@@ -90,66 +98,18 @@ class MainWindow(QMainWindow):
     # --- layout ------------------------------------------------------------------------
 
     def _build(self) -> None:
-        tr = self.tr_
         root = QWidget()
         root.setObjectName("root")
-        outer = QVBoxLayout(root)
-        outer.setContentsMargins(24, 18, 24, 20)
-        outer.setSpacing(16)
+        shell = QHBoxLayout(root)
+        shell.setContentsMargins(0, 0, 0, 0)
+        shell.setSpacing(0)
+        shell.addWidget(self._build_sidebar())
 
-        top = QHBoxLayout()
-        top.setSpacing(10)
-        title = label(tr("app.title"), "heading", wrap=False)
-        title.setAccessibleName(tr("app.title"))
-        self.count_label = label("", "secondary", wrap=False)
-        self.count_label.setObjectName("libraryCount")
-        top.addWidget(title)
-        top.addSpacing(6)
-        top.addWidget(self.count_label, 0, Qt.AlignmentFlag.AlignBottom)
-        top.addSpacing(14)
-        ctext = self.catalog_text
-        self.library_nav = button(ctext("nav.library"), "libraryNavButton", role="quiet")
-        self.catalog_nav = button(ctext("nav.catalog"), "catalogNavButton", role="quiet")
-        self._nav_group = QButtonGroup(self)
-        self._nav_group.setExclusive(True)
-        for nav in (self.library_nav, self.catalog_nav):
-            nav.setCheckable(True)
-            self._nav_group.addButton(nav)
-            top.addWidget(nav)
-        self.library_nav.setChecked(True)
-        self.library_nav.clicked.connect(self.show_library)
-        self.catalog_nav.clicked.connect(self.show_catalog)
-        # Native accessibility toggles checked state without emitting clicked.
-        self.library_nav.toggled.connect(lambda checked: self.show_library() if checked else None)
-        self.catalog_nav.toggled.connect(lambda checked: self.show_catalog() if checked else None)
-        top.addStretch(1)
-        self.search_input = QLineEdit()
-        self.search_input.setObjectName("searchInput")
-        self.search_input.setPlaceholderText(tr("library.search"))
-        self.search_input.setAccessibleName(tr("library.search.name"))
-        self.search_input.setClearButtonEnabled(True)
-        self.search_input.setMinimumSize(280, styles.CONTROL_H)
-        self.search_input.textChanged.connect(self._apply_filter)
-        self.platform_filter = QComboBox()
-        self.platform_filter.setObjectName("platformFilter")
-        self.platform_filter.setAccessibleName(tr("library.filter.name"))
-        self.platform_filter.setMinimumHeight(styles.CONTROL_H)
-        for key, value in (("filter.all", None), ("filter.windows", "windows"),
-                           ("filter.linux", "linux")):
-            self.platform_filter.addItem(tr(key), value)
-        self.platform_filter.currentIndexChanged.connect(self._apply_filter)
-        self.help_button = button(tr("action.help"), "helpButton", role="quiet",
-                                  tip=tr("tip.help"))
-        self.help_button.clicked.connect(self.open_help)
-        self.settings_button = button(tr("action.settings"), "settingsButton", role="quiet",
-                                      tip=tr("tip.settings"))
-        self.settings_button.clicked.connect(self.open_settings)
-        self.add_button = button(tr("action.add"), "addGameButton", role="primary")
-        self.add_button.clicked.connect(self.open_add)
-        for widget in (self.search_input, self.platform_filter, self.help_button,
-                       self.settings_button, self.add_button):
-            top.addWidget(widget)
-        outer.addLayout(top)
+        main = QWidget()
+        column = QVBoxLayout(main)
+        column.setContentsMargins(24, 0, 24, 20)
+        column.setSpacing(PAGE_GAP)
+        column.addWidget(self._build_context_bar())
 
         self.pages = QStackedWidget()
         self.pages.addWidget(self._build_library())
@@ -169,52 +129,170 @@ class MainWindow(QMainWindow):
         self.catalog_unavailable.hide()
         self._catalog_layout.addWidget(self.catalog_unavailable, 0, Qt.AlignmentFlag.AlignTop)
         self.views.addWidget(self.catalog_page)
-        outer.addWidget(self.views, 1)
+        column.addWidget(self.views, 1)
+        shell.addWidget(main, 1)
         self.setCentralWidget(root)
+
+    def _nav_button(self, text: str, name: str, icon_name: str) -> QPushButton:
+        nav = button(text, name, role="nav", height=42)
+        nav.setIcon(icons.icon(icon_name, styles.TEXT_DIM, checked=styles.GOLD))
+        nav.setIconSize(icons.ICON_SIZE)
+        nav.setCheckable(True)
+        nav.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        return nav
+
+    def _build_sidebar(self) -> QFrame:
+        tr, ctext = self.tr_, self.catalog_text
+        rail = QFrame()
+        rail.setObjectName("sideNav")
+        rail.setFixedWidth(styles.SIDEBAR_W)
+        box = QVBoxLayout(rail)
+        box.setContentsMargins(12, 20, 12, 16)
+        box.setSpacing(4)
+        brand = QHBoxLayout()
+        brand.setContentsMargins(8, 0, 0, 0)
+        brand.setSpacing(10)
+        mark = QLabel()
+        mark.setPixmap(art.controller_mark(30, 18))
+        mark.setAccessibleName(tr("art.monogram"))
+        title = QLabel(tr("app.title"))
+        title.setObjectName("brandName")
+        title.setAccessibleName(tr("app.title"))
+        brand.addWidget(mark)
+        brand.addWidget(title, 1)
+        box.addLayout(brand)
+        box.addSpacing(22)
+
+        self.library_nav = self._nav_button(ctext("nav.library"), "libraryNavButton", "library")
+        self.catalog_nav = self._nav_button(ctext("nav.catalog"), "catalogNavButton", "catalog")
+        self.downloads_nav = self._nav_button(ctext("nav.downloads"), "downloadsNavButton",
+                                              "downloads")
+        badge_row = QHBoxLayout(self.downloads_nav)
+        badge_row.setContentsMargins(0, 0, 10, 0)
+        badge_row.addStretch(1)
+        self.downloads_badge = QLabel("")
+        self.downloads_badge.setObjectName("downloadsBadge")
+        self.downloads_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.downloads_badge.setMinimumSize(22, 20)
+        self.downloads_badge.hide()
+        badge_row.addWidget(self.downloads_badge, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._nav_group = QButtonGroup(self)
+        self._nav_group.setExclusive(True)
+        for nav in (self.library_nav, self.catalog_nav, self.downloads_nav):
+            self._nav_group.addButton(nav)
+            box.addWidget(nav)
+        self.library_nav.setChecked(True)
+        self.library_nav.clicked.connect(self.show_library)
+        self.catalog_nav.clicked.connect(self.show_catalog)
+        self.downloads_nav.clicked.connect(self.show_downloads)
+        # Native accessibility toggles checked state without emitting clicked.
+        self.library_nav.toggled.connect(lambda checked: self.show_library() if checked else None)
+        self.catalog_nav.toggled.connect(lambda checked: self.show_catalog() if checked else None)
+        self.downloads_nav.toggled.connect(
+            lambda checked: self.show_downloads() if checked else None)
+        box.addStretch(1)
+
+        self.help_button = button(tr("action.help"), "helpButton", role="navQuiet",
+                                  tip=tr("tip.help"))
+        self.help_button.setIcon(icons.icon("help", styles.TEXT_DIM))
+        self.help_button.clicked.connect(self.open_help)
+        self.settings_button = button(tr("action.settings"), "settingsButton", role="navQuiet",
+                                      tip=tr("tip.settings"))
+        self.settings_button.setIcon(icons.icon("settings", styles.TEXT_DIM))
+        self.settings_button.clicked.connect(self.open_settings)
+        for widget in (self.help_button, self.settings_button):
+            widget.setIconSize(icons.ICON_SIZE)
+            box.addWidget(widget)
+        return rail
+
+    def _build_context_bar(self) -> QFrame:
+        tr = self.tr_
+        bar = QFrame()
+        bar.setObjectName("contextBar")
+        bar.setFixedHeight(styles.CONTEXT_H)
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(0, 12, 0, 12)
+        row.setSpacing(10)
+        self.view_title = QLabel(self.catalog_text("nav.library"))
+        self.view_title.setObjectName("viewTitle")
+        self.count_label = label("", "secondary", wrap=False)
+        self.count_label.setObjectName("libraryCount")
+        row.addWidget(self.view_title)
+        row.addSpacing(4)
+        row.addWidget(self.count_label, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addStretch(1)
+        self.search_input = QLineEdit()
+        self.search_input.setObjectName("searchInput")
+        self.search_input.setPlaceholderText(tr("library.search"))
+        self.search_input.setAccessibleName(tr("library.search.name"))
+        self.search_input.setClearButtonEnabled(True)
+        self.search_input.setMinimumSize(220, styles.CONTROL_H)
+        self.search_input.setMaximumWidth(360)
+        self.search_input.textChanged.connect(self._apply_filter)
+        self.platform_filter = QComboBox()
+        self.platform_filter.setObjectName("platformFilter")
+        self.platform_filter.setAccessibleName(tr("library.filter.name"))
+        self.platform_filter.setMinimumHeight(styles.CONTROL_H)
+        for key, value in (("filter.all", None), ("filter.windows", "windows"),
+                           ("filter.linux", "linux")):
+            self.platform_filter.addItem(tr(key), value)
+        self.platform_filter.currentIndexChanged.connect(self._apply_filter)
+        self.add_button = button(tr("action.add"), "addGameButton", role="primary",
+                                 height=styles.CONTROL_H)
+        self.add_button.setIcon(icons.icon("add", styles.ON_GOLD))
+        self.add_button.setIconSize(QSize(18, 18))
+        self.add_button.clicked.connect(self.open_add)
+        for widget in (self.search_input, self.platform_filter, self.add_button):
+            row.addWidget(widget)
+        return bar
 
     def _build_library(self) -> QWidget:
         tr = self.tr_
         page = QWidget()
-        row = QHBoxLayout(page)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(16)
-
-        left = QVBoxLayout()
-        left.setSpacing(8)
-        self.game_list = QListWidget()
-        self.game_list.setObjectName("gameList")
-        self.game_list.setAccessibleName(tr("library.list.name"))
-        self.game_list.setIconSize(THUMB_SIZE)
-        self.game_list.setSpacing(2)
-        self.game_list.setUniformItemSizes(True)
-        self.game_list.setWordWrap(True)
-        self.game_list.setMinimumWidth(340)
-        self.game_list.currentItemChanged.connect(self._on_selection)
+        page.setObjectName("libraryPage")
+        column = QVBoxLayout(page)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(PAGE_GAP)
+        column.addWidget(self._build_hero())
         self.no_match = label(tr("library.no_match"), "secondary")
         self.no_match.setObjectName("noMatchLabel")
         self.no_match.hide()
-        left.addWidget(self.no_match)
-        left.addWidget(self.game_list, 1)
-        row.addLayout(left, 2)
+        column.addWidget(self.no_match)
+        self.game_list = cards.CardGrid("gameList", tr("library.list.name"))
+        self.game_list.currentItemChanged.connect(self._on_selection)
+        column.addWidget(self.game_list, 1)
+        column.addStretch(0)
+        self.library_page = page
+        page.installEventFilter(self)
+        return page
 
+    def _build_hero(self) -> QFrame:
+        tr = self.tr_
         panel = QFrame()
         panel.setObjectName("detailPanel")
-        panel.setProperty("role", "panel")
-        detail = QHBoxLayout(panel)
-        detail.setContentsMargins(22, 22, 22, 22)
-        detail.setSpacing(24)
+        self.detail_panel = panel
+        row = QHBoxLayout(panel)
+        row.setContentsMargins(HERO_PAD, HERO_PAD, HERO_PAD, HERO_PAD)
+        row.setSpacing(HERO_GAP)
         self.cover = QLabel()
         self.cover.setObjectName("detailCover")
-        self.cover.setFixedSize(COVER_SIZE)
-        detail.addWidget(self.cover, 0, Qt.AlignmentFlag.AlignTop)
+        self.cover.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.cover.setFixedSize(QSize(400, 225))
+        row.addWidget(self.cover, 0, Qt.AlignmentFlag.AlignTop)
 
-        info = QVBoxLayout()
-        info.setSpacing(12)
-        self.name_label = label("", "heading")
+        info_box = QWidget()
+        info_box.setObjectName("heroInfo")
+        info_box.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self._hero_info = info_box
+        info = QVBoxLayout(info_box)
+        info.setContentsMargins(0, 0, 0, 0)
+        info.setSpacing(10)
+        self.name_label = cards.ElidedLabel(lines=2)
         self.name_label.setObjectName("detailName")
         self.status_label = label("", "pill", wrap=False)
         self.status_label.setObjectName("detailStatus")
         status_row = QHBoxLayout()
+        status_row.setSpacing(8)
         status_row.addWidget(self.status_label)
         status_row.addStretch(1)
         self.facts = QLabel()
@@ -225,7 +303,6 @@ class MainWindow(QMainWindow):
         info.addWidget(self.name_label)
         info.addLayout(status_row)
         info.addWidget(self.facts)
-        info.addStretch(1)
 
         self.message = label("", "message", selectable=True)
         self.message.setObjectName("operationMessage")
@@ -236,10 +313,12 @@ class MainWindow(QMainWindow):
         actions.setSpacing(10)
         self.play_button = button(tr("action.play"), "playButton", role="primary",
                                   tip=tr("tip.play"))
-        self.play_button.setMinimumWidth(170)
+        self.play_button.setIcon(icons.icon("play", styles.ON_GOLD))
+        self.play_button.setMinimumWidth(150)
         self.play_button.clicked.connect(self.play_selected)
         self.prepare_button = button(tr("action.prepare"), "prepareButton",
                                      tip=tr("tip.prepare"), height=styles.PRIMARY_H)
+        self.prepare_button.setIcon(icons.icon("prepare"))
         self.prepare_button.clicked.connect(self.prepare_selected)
         actions.addWidget(self.play_button)
         actions.addWidget(self.prepare_button)
@@ -259,35 +338,120 @@ class MainWindow(QMainWindow):
         self.remove_button = button(tr("action.remove"), "removeButton", role="quiet",
                                     tip=tr("tip.remove"))
         self.remove_button.clicked.connect(self.confirm_remove)
+        for widget, icon_name in ((self.play_button, ""), (self.prepare_button, ""),
+                                  (self.desktop_button, "desktop"),
+                                  (self.diagnostics_button, "diagnostics"),
+                                  (self.edit_button, "edit"), (self.remove_button, "remove")):
+            if icon_name:
+                widget.setIcon(icons.icon(icon_name))
+                self._secondary_text[widget] = widget.text()
+            widget.setIconSize(icons.ICON_SIZE)
         for widget in (self.desktop_button, self.diagnostics_button, self.edit_button):
             more.addWidget(widget)
         more.addStretch(1)
         more.addWidget(self.remove_button)
         info.addLayout(more)
-        detail.addLayout(info, 1)
-        row.addWidget(panel, 3)
-        return page
+        info.addStretch(1)  # actions stay under the facts, never at the bottom of a tall strip
+        row.addWidget(info_box, 1)
+        panel.installEventFilter(self)
+        return panel
 
     def _build_empty(self) -> QWidget:
         tr = self.tr_
         page = QFrame()
+        page.setObjectName("emptyPage")
         page.setProperty("role", "panel")
         column = QVBoxLayout(page)
-        column.setSpacing(16)
+        column.setSpacing(18)
         column.addStretch(1)
         mark = QLabel()
-        mark.setPixmap(art.controller_mark(96, 52))
+        mark.setPixmap(art.controller_mark(120, 64))
         mark.setAccessibleName(tr("art.monogram"))
         column.addWidget(mark, 0, Qt.AlignmentFlag.AlignHCenter)
         self.empty_label = label(tr("library.empty"))
         self.empty_label.setObjectName("emptyStateLabel")
         self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         column.addWidget(self.empty_label)
+        row = QHBoxLayout()
+        row.setSpacing(12)
+        row.addStretch(1)
         empty_add = button(tr("action.add"), "emptyAddButton", role="primary")
+        empty_add.setIcon(icons.icon("add", styles.ON_GOLD))
         empty_add.clicked.connect(self.open_add)
-        column.addWidget(empty_add, 0, Qt.AlignmentFlag.AlignHCenter)
+        browse = button(self.catalog_text("nav.browse"), "emptyCatalogButton",
+                        height=styles.PRIMARY_H)
+        browse.setIcon(icons.icon("catalog"))
+        browse.clicked.connect(self.show_catalog)
+        row.addWidget(empty_add)
+        row.addWidget(browse)
+        row.addStretch(1)
+        column.addLayout(row)
         column.addStretch(2)
         return page
+
+    # --- measured layout ---------------------------------------------------------------
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Qt override
+        if event.type() == QEvent.Type.Resize:
+            if watched is self.library_page:
+                QTimer.singleShot(0, self, self._fit_library)
+            elif watched is self.detail_panel:
+                QTimer.singleShot(0, self, self._fit_hero)
+        return super().eventFilter(watched, event)
+
+    def _hero_min_height(self, width: int) -> int:
+        info_w = max(INFO_MIN, width - 2 * HERO_PAD - HERO_GAP - self.cover.width())
+        layout = self._hero_info.layout()
+        info_h = (layout.heightForWidth(info_w) if layout.hasHeightForWidth()
+                  else layout.sizeHint().height())
+        return max(HERO_MIN, info_h + 2 * HERO_PAD)
+
+    def _fit_library(self) -> None:
+        """Size the strip and the shelf from measured content: few games get a big feature."""
+        page = self.library_page
+        height, width = page.height(), page.width()
+        if height <= 0 or width <= 0:
+            return
+        grid = self.game_list
+        no_match = self.no_match.sizeHint().height() + PAGE_GAP if self.no_match.isVisible() else 0
+        rows = max(1, grid.rows_needed(width))
+        one_row = grid.height_for_rows(1)
+        hero_min = self._hero_min_height(width)
+        room = height - PAGE_GAP - no_match
+        shelf = grid.height_for_rows(rows)
+        # The art can grow up to a 16:9 box as wide as the text column allows.
+        inner_w = width - 2 * HERO_PAD
+        art_w = max(240, inner_w - INFO_MIN - HERO_GAP)
+        art_cap = round(art_w * 9 / 16) + 2 * HERO_PAD
+        hero = room - shelf
+        hero = min(hero, room - one_row, max(hero_min, art_cap))
+        hero = max(hero_min, hero)
+        self.detail_panel.setFixedHeight(hero)
+        grid_room = room - hero
+        if shelf < grid_room:
+            grid.setFixedHeight(shelf)
+        else:
+            grid.setMinimumHeight(0)
+            grid.setMaximumHeight(16777215)
+        self._fit_hero()
+
+    def _fit_hero(self) -> None:
+        panel = self.detail_panel
+        inner_h = panel.height() - 2 * HERO_PAD
+        inner_w = panel.width() - 2 * HERO_PAD
+        if inner_h <= 0 or inner_w <= 0:
+            return
+        art_w = min(round(inner_h * 16 / 9), inner_w - INFO_MIN - HERO_GAP)
+        art_w = max(200, art_w)
+        art_h = min(inner_h, round(art_w * 9 / 16))
+        if self.cover.size() != QSize(art_w, art_h):
+            self.cover.setFixedSize(art_w, art_h)
+        self._render_cover()
+        info_w = inner_w - art_w - HERO_GAP
+        needed = sum(w.sizeHint().width() for w in self._secondary_text) + 8 * 4
+        compact = info_w < needed + 40
+        for widget, text in self._secondary_text.items():
+            widget.setText("" if compact else text)
 
     def _bind_shortcuts(self) -> None:
         QShortcut(QKeySequence.StandardKey.Find, self, self._focus_search)
@@ -306,18 +470,52 @@ class MainWindow(QMainWindow):
                        self.add_button):
             widget.setVisible(shown)
 
+    def _set_title(self, key: str) -> None:
+        text = self.catalog_text(f"nav.{key}")
+        self.view_title.setText(text)
+        self.view_title.setAccessibleName(text)
+
     def show_library(self) -> None:
         self.library_nav.setChecked(True)
         self.views.setCurrentWidget(self.pages)
         self._set_library_controls(True)
+        self._set_title("library")
 
     def show_catalog(self) -> None:
         self.catalog_nav.setChecked(True)
         self.views.setCurrentWidget(self.catalog_page)
         self._set_library_controls(False)
+        self._set_title("catalog")
         self._ensure_catalog()
         if self.catalog_panel is not None:
+            self.catalog_panel.show_browse()
             self.catalog_panel.search_input.setFocus()
+
+    def show_downloads(self) -> None:
+        """The Descargas destination: the same CatalogPanel, on its downloads page."""
+        self.downloads_nav.setChecked(True)
+        self.views.setCurrentWidget(self.catalog_page)
+        self._set_library_controls(False)
+        self._set_title("downloads")
+        self._ensure_catalog()
+        if self.catalog_panel is not None:
+            self.catalog_panel.show_downloads()
+            self.catalog_panel.job_list.setFocus()
+
+    def _on_panel_page(self, page: str) -> None:
+        if self.views.currentWidget() is not self.catalog_page:
+            return
+        if page == "downloads":
+            self.show_downloads()
+        else:
+            self.show_catalog()
+
+    def _on_activity(self, count: int) -> None:
+        self.downloads_badge.setText(str(count) if count else "")
+        self.downloads_badge.setVisible(count > 0)
+        name = self.catalog_text("nav.downloads")
+        self.downloads_nav.setAccessibleName(
+            self.catalog_text("downloads.active", name=name, count=count) if count else name)
 
     def _default_catalog_service(self) -> Any:
         data_dir = getattr(self.service, "data_dir", None)
@@ -345,6 +543,8 @@ class MainWindow(QMainWindow):
         panel = CatalogPanel(catalog_service, self.service, self.tr_.language, self.catalog_page)
         panel.game_added.connect(self._on_catalog_game_added)
         panel.idle.connect(self._on_idle)
+        panel.page_changed.connect(self._on_panel_page)
+        panel.activity_changed.connect(self._on_activity)
         self._catalog_layout.insertWidget(1, panel, 1)
         self.catalog_panel = panel
 
@@ -380,6 +580,7 @@ class MainWindow(QMainWindow):
         self.platform_filter.setEnabled(bool(games))
         self._apply_filter()
         self._select(current)
+        self._fit_library()
 
     def _make_item(self, game: dict) -> QListWidgetItem:
         item = QListWidgetItem()
@@ -387,15 +588,21 @@ class MainWindow(QMainWindow):
         self._fill_item(item, game)
         return item
 
+    def _art(self, game: dict) -> tuple[QPixmap, str]:
+        key = (game.get("cover_path", ""), game.get("name", ""))
+        if key not in self._art_cache:
+            self._art_cache[key] = cards.art_pixmap(key[0], key[1])
+        return self._art_cache[key]
+
     def _fill_item(self, item: QListWidgetItem, game: dict) -> None:
         state = self._state_text(game)
         item.setText(f"{game['name']}\n{state}")
         item.setData(Qt.ItemDataRole.AccessibleTextRole, f"{game['name']}, {state}")
-        pixmap, _ = art.cover_pixmap(game, THUMB_SIZE.width(), THUMB_SIZE.height())
-        icon = QIcon(pixmap)
-        icon.addPixmap(pixmap, QIcon.Mode.Selected)  # no selection tint over the art
-        item.setIcon(icon)
-        item.setSizeHint(QSize(0, THUMB_SIZE.height() + 18))
+        item.setToolTip(game["name"])
+        pixmap, source = self._art(game)
+        item.setData(cards.ART_ROLE, pixmap)
+        item.setData(cards.SOURCE_ROLE, source)
+        item.setData(cards.TONE_ROLE, TONES.get(game.get("status", ""), ""))
 
     def _select(self, game_id: str | None) -> None:
         target = None
@@ -426,6 +633,7 @@ class MainWindow(QMainWindow):
         current = self.game_list.currentItem()
         if current is None or current.isHidden():
             self._select(None)
+        self._fit_library()
 
     def selected_id(self) -> str | None:
         item = self.game_list.currentItem()
@@ -492,41 +700,67 @@ class MainWindow(QMainWindow):
             rows.append((tr("fact.screen"), tr("screen.default")))
         if game.get("last_error"):
             rows.append((tr("fact.error"), game["last_error"]))
-        cells = "".join(
-            f"<tr><td style='color:{styles.TEXT_DIM}; padding:4px 18px 4px 0;'>"
-            f"{html.escape(key)}</td><td style='padding:4px 0;'>{html.escape(value)}</td></tr>"
-            for key, value in rows
-        )
-        return f"<table cellspacing='0'>{cells}</table>"
+        dim = f"color:{styles.TEXT_DIM}; padding:3px 12px 3px 0;"
+        value = "padding:3px 22px 3px 0;"
+
+        def cell(key: str, text: str, span: int = 1) -> str:
+            extra = f" colspan='{span}'" if span > 1 else ""
+            return (f"<td style='{dim}'>{html.escape(key)}</td>"
+                    f"<td style='{value}'{extra}>{html.escape(text)}</td>")
+
+        head, *pairs = rows
+        error = pairs.pop() if game.get("last_error") else None
+        lines = [f"<tr>{cell(*head, span=3)}</tr>"]
+        for index in range(0, len(pairs), 2):
+            lines.append("<tr>" + "".join(cell(*pair) for pair in pairs[index:index + 2])
+                         + "</tr>")
+        if error is not None:
+            lines.append(f"<tr><td style='{dim}'>{html.escape(error[0])}</td>"
+                         f"<td colspan='3' style='color:{styles.ERROR}; padding:3px 0;'>"
+                         f"{html.escape(error[1])}</td></tr>")
+        return f"<table cellspacing='0'>{''.join(lines)}</table>"
 
     def _show_details(self) -> None:
         game = self.selected_game()
         has_game = game is not None
         if game is None:
-            self.name_label.setText("")
+            self.name_label.set_full_text("")
             self.status_label.hide()
             self.facts.setText("")
-            self.cover.clear()
             self.cover.setProperty("coverSource", "")
+            self._cover_key = None
+            self.cover.clear()
         else:
-            self.name_label.setText(game["name"])
+            self.name_label.set_full_text(game["name"])
             self.status_label.setText(self._state_text(game))
             self.status_label.setProperty("state", game.get("status", "new"))
             self.status_label.show()
             _repolish(self.status_label)
             self.facts.setText(self._facts_html(game))
             self.facts.setToolTip(game.get("exe", ""))
-            pixmap, source = art.cover_pixmap(game, COVER_SIZE.width(), COVER_SIZE.height())
-            self.cover.setPixmap(pixmap)
-            self.cover.setProperty("coverSource", source)
-            self.cover.setAccessibleName(
-                self.tr_("art.cover", name=game["name"]) if source else self.tr_("art.monogram"))
+        self._render_cover()
         self._sync_actions(has_game)
         running = has_game and game.get("status") == "running"
         if running and not self._poll.isActive():
             self._poll.start()
         elif not running:
             self._poll.stop()
+
+    def _render_cover(self) -> None:
+        """Contain-fit the selected game's own image in the landscape slot (or a monogram)."""
+        game = self.selected_game()
+        if game is None:
+            return
+        size = self.cover.size()
+        key = (game.get("cover_path", ""), game.get("name", ""), size.width(), size.height())
+        if key == self._cover_key:
+            return
+        self._cover_key = key
+        pixmap, source = art.cover_pixmap(game, size.width(), size.height())
+        self.cover.setPixmap(pixmap)
+        self.cover.setProperty("coverSource", source)
+        self.cover.setAccessibleName(
+            self.tr_("art.cover", name=game["name"]) if source else self.tr_("art.monogram"))
 
     def _sync_actions(self, has_game: bool | None = None) -> None:
         if has_game is None:

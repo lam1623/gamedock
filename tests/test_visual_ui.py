@@ -385,6 +385,21 @@ def test_no_artwork_before_catalog_opens(qtbot, tmp_path, library, art_catalog):
     assert built == [] and art_catalog.art_calls == []
 
 
+def visible_ids(listing: QListWidget) -> set[str]:
+    view = listing.viewport().rect()
+    return {listing.item(r).data(catalog_module.ROW_ROLE)["id"] for r in range(listing.count())
+            if listing.visualItemRect(listing.item(r)).intersects(view)}
+
+
+def settle_art(qtbot, panel: CatalogPanel, catalog: ArtCatalog) -> None:
+    """Wait until image work is idle and stays idle (batches are chosen after a short delay)."""
+    last = -1
+    while len(catalog.art_calls) != last:
+        last = len(catalog.art_calls)
+        qtbot.waitUntil(lambda: not panel.is_busy(), timeout=5000)
+        qtbot.wait(catalog_module.ART_DELAY_MS * 3)
+
+
 def test_visible_cards_get_cover_art_in_bounded_batches(qtbot, tmp_path, library):
     folder = tmp_path / "art"
     folder.mkdir()
@@ -393,27 +408,30 @@ def test_visible_cards_get_cover_art_in_bounded_batches(qtbot, tmp_path, library
     listing = result_list(panel)
     assert listing.viewMode() == QListView.ViewMode.IconMode
     qtbot.waitUntil(lambda: len(catalog.art_calls) > 0, timeout=3000)
-    qtbot.waitUntil(lambda: not panel.is_busy(), timeout=5000)
-    first_batch = {call[0] for call in catalog.art_calls}
-    assert 0 < len(first_batch) <= catalog_module.ART_BATCH == 8
-    assert catalog.max_in_flight <= catalog_module.ART_PARALLEL == 2
+    settle_art(qtbot, panel, catalog)
+    on_screen = visible_ids(listing)
+    first = {call[0] for call in catalog.art_calls}
+    assert first and first <= on_screen  # only cards the reader can see
+    assert catalog_module.ART_BATCH == 8 and catalog_module.ART_PARALLEL == 2
+    assert 0 < panel.art_peak <= 8
+    assert catalog.max_in_flight <= 2
     assert not any(call[2] for call in catalog.art_calls)  # never on the GUI thread
     from gamedock.ui import cards
 
-    loaded = [listing.item(r) for r in range(listing.count())
-              if listing.item(r).data(cards.SOURCE_ROLE)]
-    assert loaded and all(i.data(catalog_module.ROW_ROLE)["id"] in first_batch
-                          for i in loaded)
-    # Scrolling schedules only the newly visible batch; it is not a crawler.
+    loaded = {listing.item(r).data(catalog_module.ROW_ROLE)["id"]
+              for r in range(listing.count()) if listing.item(r).data(cards.SOURCE_ROLE)}
+    assert loaded == first
+    # Scrolling schedules only the newly visible cards; it is not a crawler.
     listing.scrollToBottom()
-    qtbot.waitUntil(lambda: len({c[0] for c in catalog.art_calls}) > len(first_batch),
-                    timeout=3000)
-    qtbot.waitUntil(lambda: not panel.is_busy(), timeout=5000)
+    qtbot.waitUntil(lambda: len({c[0] for c in catalog.art_calls}) > len(first), timeout=3000)
+    settle_art(qtbot, panel, catalog)
+    later = {call[0] for call in catalog.art_calls} - first
+    assert later <= visible_ids(listing)
     seen = len(catalog.art_calls)
     qtbot.wait(400)
     assert len(catalog.art_calls) == seen
     assert len({c[0] for c in catalog.art_calls}) < 40
-    assert catalog.max_in_flight <= 2
+    assert panel.art_peak <= 8 and catalog.max_in_flight <= 2
 
 
 def test_selected_entry_shows_cover_gallery_and_description(qtbot, library, art_catalog):

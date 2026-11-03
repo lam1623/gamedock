@@ -17,21 +17,53 @@ from pathlib import PurePath
 from typing import Any
 from urllib.parse import urlparse
 
-from PySide6.QtCore import Qt, QThread, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtCore import (
+    QEvent,
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    QThread,
+    QTimer,
+    QUrl,
+    Signal,
+    Slot,
+)
+from PySide6.QtGui import (
+    QColor,
+    QDesktopServices,
+    QFont,
+    QFontMetrics,
+    QImage,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+)
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QComboBox,
     QFrame,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
     QProgressBar,
+    QSizePolicy,
+    QStackedWidget,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QVBoxLayout,
     QWidget,
 )
 
-from gamedock.ui import styles
+from gamedock.ui import art, cards, icons, styles
+from gamedock.ui.art import fit_image
 from gamedock.ui.catalog_strings import CatalogText
 from gamedock.ui.dialogs import button, label
 
@@ -40,7 +72,19 @@ SOURCE_HOST = urlparse(SOURCE_URL).hostname or SOURCE_URL
 PAGE_SIZE = 80
 SEARCH_DELAY_MS = 250
 ROW_ROLE = Qt.ItemDataRole.UserRole
+JOB_STATE_ROLE = Qt.ItemDataRole.UserRole + 20  # status key of the row ('downloading', ...)
+JOB_FRACTION_ROLE = Qt.ItemDataRole.UserRole + 21  # 0..1 real progress, or None when unknown
 INSTALLER_NAME = re.compile(r"(setup|install)", re.IGNORECASE)
+ART_BATCH = 8  # at most this many visible entries waiting or loading art at a time
+ART_PARALLEL = 2  # at most this many artwork operations in flight
+ART_DELAY_MS = 150  # settle time after scrolling before the visible batch is chosen
+ART_KINDS = ("art", "gallery")
+MEDIA_KEYS = ("cover_path", "screenshot_paths", "image_urls", "description")
+HERO_COVER = QSize(480, 270)  # decoded size of the selected cover; labels scale it down
+SHOT_SIZE = QSize(240, 135)
+SHOTS = 3
+JOB_TONES = {"failed": "error", "downloading": "accent", "extracting": "accent",
+             "ready": "accent", "cancelling": "", "starting": "accent"}
 
 Work = Callable[[Callable[[dict], None], threading.Event], Any]
 
@@ -53,27 +97,84 @@ def _extractable(job: dict | None) -> bool:
 
 
 CATALOG_STYLE = f"""
-QListWidget#catalogResultList, QListWidget#downloadJobList {{
-    background: {styles.SURFACE}; border: 1px solid {styles.LINE}; border-radius: 10px;
-    padding: 4px; outline: none;
+QListWidget#downloadJobList {{
+    background: transparent; border: none; padding: 0; outline: none;
 }}
-QListWidget#catalogResultList::item, QListWidget#downloadJobList::item {{
-    border-radius: 6px; padding: 6px 8px; margin: 1px 0; color: {styles.TEXT};
-}}
-QListWidget#catalogResultList::item:hover, QListWidget#downloadJobList::item:hover {{
-    background: {styles.RAISED};
-}}
-QListWidget#catalogResultList::item:selected, QListWidget#downloadJobList::item:selected {{
-    background: {styles.RAISED}; color: {styles.TEXT}; border-left: 3px solid {styles.GOLD};
-}}
-QListWidget#catalogResultList:focus, QListWidget#downloadJobList:focus {{
-    border: 2px solid {styles.GOLD};
-}}
+QListWidget#downloadJobList:focus {{ border: none; }}
 QProgressBar#catalogProgressBar {{
     background: {styles.RAISED}; border: none; border-radius: 3px;
 }}
 QProgressBar#catalogProgressBar::chunk {{ background: {styles.GOLD}; border-radius: 3px; }}
 """
+
+
+class JobDelegate(QStyledItemDelegate):
+    """One download row: title, state with real bytes, and a thin bar only for known totals."""
+
+    ROW_H = 78
+
+    def __init__(self, parent: QListWidget) -> None:
+        super().__init__(parent)
+        self._list = parent
+        self._title = QFont()
+        self._title.setPixelSize(16)
+        self._title.setWeight(QFont.Weight.DemiBold)
+        self._meta = QFont()
+        self._meta.setPixelSize(14)
+
+    def sizeHint(self, option: QStyleOptionViewItem,  # noqa: N802 - Qt override
+                 _index: QModelIndex | QPersistentModelIndex) -> QSize:
+        return QSize(max(200, option.rect.width()), self.ROW_H)
+
+    def paint(self, painter: QPainter, option: QStyleOptionViewItem,
+              index: QModelIndex | QPersistentModelIndex) -> None:
+        rect = QRect(option.rect).adjusted(0, 3, 0, -3)
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        shape = QPainterPath()
+        shape.addRoundedRect(QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5), 10, 10)
+        painter.fillPath(shape, QColor(styles.RAISED if selected else styles.SURFACE))
+        edge = styles.GOLD if selected and self._list.hasFocus() else (
+            styles.TEXT_DIM if hovered else styles.LINE)
+        painter.setPen(QPen(QColor(edge), 2 if selected and self._list.hasFocus() else 1))
+        painter.drawPath(shape)
+        if selected:
+            painter.fillRect(QRect(rect.left() + 1, rect.top() + 12, 3, rect.height() - 24),
+                             QColor(styles.GOLD))
+        title, _, meta = str(index.data(Qt.ItemDataRole.DisplayRole) or "").partition("\n")
+        pad = 16
+        width = rect.width() - pad * 2
+        title_metrics = QFontMetrics(self._title)
+        painter.setFont(self._title)
+        painter.setPen(QColor(styles.TEXT))
+        painter.drawText(QRect(rect.left() + pad, rect.top() + 10, width,
+                               title_metrics.lineSpacing()),
+                         Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                         title_metrics.elidedText(title, Qt.TextElideMode.ElideRight, width))
+        meta_metrics = QFontMetrics(self._meta)
+        painter.setFont(self._meta)
+        state = str(index.data(JOB_STATE_ROLE) or "")
+        tone = JOB_TONES.get(state, "")
+        painter.setPen(QColor({"accent": styles.GOLD, "error": styles.ERROR}.get(
+            tone, styles.TEXT_DIM)))
+        meta_top = rect.top() + 12 + title_metrics.lineSpacing()
+        painter.drawText(QRect(rect.left() + pad, meta_top, width, meta_metrics.lineSpacing()),
+                         Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                         meta_metrics.elidedText(meta, Qt.TextElideMode.ElideRight, width))
+        fraction = index.data(JOB_FRACTION_ROLE)
+        if isinstance(fraction, float):
+            track = QRectF(rect.left() + pad, rect.bottom() - 12, width, 4)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(styles.LINE))
+            painter.drawRoundedRect(track, 2, 2)
+            filled = QRectF(track)
+            filled.setWidth(max(0.0, min(1.0, fraction)) * track.width())
+            painter.setBrush(QColor(styles.GOLD if state != "failed" else styles.ERROR))
+            if filled.width() > 0:
+                painter.drawRoundedRect(filled, 2, 2)
+        painter.restore()
 
 
 class _Operation(QThread):
@@ -119,6 +220,8 @@ class CatalogPanel(QWidget):
 
     game_added = Signal(str)
     idle = Signal()
+    page_changed = Signal(str)  # 'browse' or 'downloads'
+    activity_changed = Signal(int)  # transfers, extractions and registrations in flight
 
     def __init__(
         self,
@@ -147,6 +250,24 @@ class CatalogPanel(QWidget):
         self._jobs: list[dict] = []
         self._select_key: str | None = None
         self._exe_fill: tuple | None = None
+        # Artwork: only for visible cards, in bounded batches, never at application start.
+        self._art_capable = callable(getattr(catalog_service, "artwork", None))
+        self._art_gen = 0
+        self._art_queue: list[str] = []
+        self._art_tried: set[str] = set()
+        self.art_peak = 0  # most entries ever waiting or loading at once (measured by tests)
+        self._gallery_seq = 0
+        self._gallery_wanted: str | None = None
+        self._hero_id: str | None = None
+        self._hero_cover: QImage | None = None
+        self._hero_source = ""
+        self._hero_shots: list[QImage] = []
+        self._placeholders: dict[str, QPixmap] = {}
+        self._activity = 0
+        self._art_timer = QTimer(self)
+        self._art_timer.setSingleShot(True)
+        self._art_timer.setInterval(ART_DELAY_MS)
+        self._art_timer.timeout.connect(self._schedule_art)
         self._search_timer = QTimer(self)
         self._search_timer.setSingleShot(True)
         self._search_timer.setInterval(SEARCH_DELAY_MS)
@@ -164,18 +285,49 @@ class CatalogPanel(QWidget):
     # --- layout ------------------------------------------------------------------------
 
     def _build(self) -> None:
-        tr = self.tr_
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(10)
+        column.setSpacing(12)
+        self.message = label("", "message", selectable=True)
+        self.message.setObjectName("catalogMessage")
+        self.message.hide()
+        column.addWidget(self.message)
+        self.catalog_views = QStackedWidget()
+        self.catalog_views.setObjectName("catalogViews")
+        self.browse_page = self._build_browse()
+        self.downloads_page = self._build_downloads()
+        self.catalog_views.addWidget(self.browse_page)
+        self.catalog_views.addWidget(self.downloads_page)
+        column.addWidget(self.catalog_views, 1)
+
+    def _build_browse(self) -> QWidget:
+        tr = self.tr_
+        page = QWidget()
+        page.setObjectName("catalogBrowsePage")
+        column = QVBoxLayout(page)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(12)
 
         head = QHBoxLayout()
-        head.setSpacing(10)
+        head.setSpacing(12)
+        self.search_input = QLineEdit()
+        self.search_input.setObjectName("catalogSearchInput")
+        self.search_input.setPlaceholderText(tr("catalog.search"))
+        self.search_input.setAccessibleName(tr("catalog.search.name"))
+        self.search_input.setClearButtonEnabled(True)
+        self.search_input.setMinimumSize(240, styles.CONTROL_H)
+        self.search_input.setMaximumWidth(460)
+        self.search_input.textChanged.connect(self._on_query_changed)
         self.status_label = label("", "secondary", wrap=False)
         self.status_label.setObjectName("catalogStatusLabel")
+        self.status_label.setSizePolicy(QSizePolicy.Policy.Ignored,
+                                        QSizePolicy.Policy.Preferred)
         self.scan_button = button(tr("catalog.scan"), "catalogScanButton", tip=tr("tip.scan"))
+        self.scan_button.setIcon(icons.icon("scan"))
+        self.scan_button.setIconSize(icons.ICON_SIZE)
         self.scan_button.clicked.connect(self._on_scan_clicked)
-        head.addWidget(self.status_label, 1)
+        head.addWidget(self.search_input, 3)
+        head.addWidget(self.status_label, 2)
         head.addWidget(self.scan_button)
         column.addLayout(head)
 
@@ -185,135 +337,253 @@ class CatalogPanel(QWidget):
         self.progress_bar.setFixedHeight(6)
         self.progress_bar.hide()
         column.addWidget(self.progress_bar)
+        column.addWidget(self._build_detail())
 
-        self.message = label("", "message", selectable=True)
-        self.message.setObjectName("catalogMessage")
-        self.message.hide()
-        column.addWidget(self.message)
-
-        body = QHBoxLayout()
-        body.setSpacing(16)
-        column.addLayout(body, 1)
-
-        left = QVBoxLayout()
-        left.setSpacing(8)
-        self.search_input = QLineEdit()
-        self.search_input.setObjectName("catalogSearchInput")
-        self.search_input.setPlaceholderText(tr("catalog.search"))
-        self.search_input.setAccessibleName(tr("catalog.search.name"))
-        self.search_input.setClearButtonEnabled(True)
-        self.search_input.setMinimumHeight(styles.CONTROL_H)
-        self.search_input.textChanged.connect(self._on_query_changed)
-        self.result_list = QListWidget()
-        self.result_list.setObjectName("catalogResultList")
-        self.result_list.setAccessibleName(tr("catalog.list.name"))
-        self.result_list.setWordWrap(True)
-        self.result_list.setMinimumWidth(320)
-        self.result_list.currentItemChanged.connect(self._on_result_changed)
         self.empty_label = label("", "secondary")
         self.empty_label.setObjectName("catalogEmptyLabel")
         self.empty_label.hide()
+        self.result_list = cards.CardGrid("catalogResultList", tr("catalog.list.name"))
+        self.result_list.currentItemChanged.connect(self._on_result_changed)
+        self.result_list.verticalScrollBar().valueChanged.connect(
+            lambda _value: self._art_timer.start())
+        self.result_list.viewport().installEventFilter(self)
         self.more_button = button(tr("catalog.more"), "catalogMoreButton", role="quiet")
         self.more_button.clicked.connect(lambda: self._run_search(append=True))
         self.more_button.hide()
-        left.addWidget(self.search_input)
-        left.addWidget(self.empty_label)
-        left.addWidget(self.result_list, 1)
-        left.addWidget(self.more_button)
-        body.addLayout(left, 2)
-
-        right = QVBoxLayout()
-        right.setSpacing(16)
-        body.addLayout(right, 3)
-        right.addWidget(self._build_detail())
-        right.addWidget(self._build_downloads(), 1)
+        column.addWidget(self.empty_label)
+        column.addWidget(self.result_list, 1)
+        column.addWidget(self.more_button, 0, Qt.AlignmentFlag.AlignHCenter)
+        column.addWidget(self._build_downloads_bar())
+        return page
 
     def _build_detail(self) -> QFrame:
         tr = self.tr_
         panel = QFrame()
         panel.setObjectName("catalogDetail")
-        panel.setProperty("role", "panel")
-        box = QVBoxLayout(panel)
-        box.setContentsMargins(18, 16, 18, 16)
-        box.setSpacing(10)
-        self.title_label = label("", "title")
+        row = QHBoxLayout(panel)
+        row.setContentsMargins(16, 16, 16, 16)
+        row.setSpacing(22)
+
+        media = QVBoxLayout()
+        media.setSpacing(8)
+        self.cover_label = QLabel()
+        self.cover_label.setObjectName("catalogCover")
+        self.cover_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.cover_label.setProperty("coverSource", "")
+        self.cover_label.setFixedSize(320, 180)
+        media.addWidget(self.cover_label)
+        self.gallery = QWidget()
+        self.gallery.setObjectName("catalogGallery")
+        shots = QHBoxLayout(self.gallery)
+        shots.setContentsMargins(0, 0, 0, 0)
+        shots.setSpacing(8)
+        self.shot_labels: list[QLabel] = []
+        for number in range(SHOTS):
+            shot = QLabel()
+            shot.setObjectName(f"catalogShot{number}")
+            shot.setProperty("role", "shot")
+            shot.setProperty("imageSource", "")
+            shot.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            shot.hide()
+            shots.addWidget(shot)
+            self.shot_labels.append(shot)
+        shots.addStretch(1)
+        media.addWidget(self.gallery)
+        media.addStretch(1)
+        row.addLayout(media)
+
+        info = QVBoxLayout()
+        info.setSpacing(8)
+        self.title_label = cards.ElidedLabel("title", lines=2)
         self.title_label.setObjectName("catalogTitleLabel")
-        self.source_label = label("", "secondary", selectable=True)
+        meta = QHBoxLayout()
+        meta.setSpacing(12)
+        self.source_label = label("", "secondary", wrap=False, selectable=True)
         self.source_label.setObjectName("catalogSourceLabel")
-        self.detail_state = label("", "secondary")
+        self.source_label.setSizePolicy(QSizePolicy.Policy.Ignored,
+                                        QSizePolicy.Policy.Preferred)
+        self.detail_state = label("", "chip", wrap=False)
         self.detail_state.setObjectName("catalogDetailState")
+        meta.addWidget(self.detail_state)
+        meta.addWidget(self.source_label, 1)
+        self.description = cards.ElidedLabel(lines=3)
+        self.description.setObjectName("catalogDescription")
         self.mirror_combo = QComboBox()
         self.mirror_combo.setObjectName("catalogMirrorCombo")
         self.mirror_combo.setAccessibleName(tr("catalog.mirror.name"))
         self.mirror_combo.setMinimumHeight(styles.CONTROL_H)
+        self.mirror_combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.mirror_combo.setMinimumContentsLength(18)
         self.mirror_combo.currentIndexChanged.connect(self._sync_detail_actions)
         actions = QHBoxLayout()
         actions.setSpacing(10)
         self.download_button = button(tr("catalog.download"), "catalogDownloadButton",
                                       role="primary", tip=tr("tip.download"))
+        self.download_button.setIcon(icons.icon("downloads", styles.ON_GOLD))
+        self.download_button.setMinimumWidth(150)
         self.download_button.clicked.connect(self.download_selected)
         self.open_link_button = button(tr("catalog.open_link"), "catalogOpenLinkButton",
                                        tip=tr("tip.open_link"), height=styles.PRIMARY_H)
+        self.open_link_button.setIcon(icons.icon("external"))
         self.open_link_button.clicked.connect(self.open_selected_link)
-        self.retry_button = button(tr("catalog.retry"), "catalogRetryButton", role="quiet")
+        self.retry_button = button(tr("catalog.retry"), "catalogRetryButton", role="quiet",
+                                   height=styles.PRIMARY_H)
+        self.retry_button.setIcon(icons.icon("retry"))
         self.retry_button.clicked.connect(self._load_details)
         self.retry_button.hide()
+        for widget in (self.download_button, self.open_link_button, self.retry_button):
+            widget.setIconSize(icons.ICON_SIZE)
         actions.addWidget(self.download_button)
         actions.addWidget(self.open_link_button)
         actions.addWidget(self.retry_button)
         actions.addStretch(1)
-        for widget in (self.title_label, self.source_label, self.detail_state,
-                       self.mirror_combo):
-            box.addWidget(widget)
-        box.addLayout(actions)
+        info.addWidget(self.title_label)
+        info.addLayout(meta)
+        info.addWidget(self.description)
+        info.addStretch(1)
+        info.addWidget(self.mirror_combo)
+        info.addLayout(actions)
+        row.addLayout(info, 1)
+        self.detail_panel = panel
+        panel.installEventFilter(self)
         return panel
 
-    def _build_downloads(self) -> QFrame:
+    def _build_downloads_bar(self) -> QFrame:
         tr = self.tr_
-        panel = QFrame()
-        panel.setObjectName("downloadsPanel")
-        panel.setProperty("role", "panel")
-        box = QVBoxLayout(panel)
-        box.setContentsMargins(18, 16, 18, 16)
-        box.setSpacing(10)
-        box.addWidget(label(tr("downloads.title"), "section", wrap=False))
+        bar = QFrame()
+        bar.setObjectName("downloadsBar")
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(14, 8, 10, 8)
+        row.setSpacing(12)
+        mark = QLabel()
+        mark.setPixmap(icons.pixmap("downloads", styles.GOLD, 20))
+        self.bar_label = label("", wrap=False)
+        self.bar_label.setObjectName("downloadsBarLabel")
+        self.bar_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.bar_progress = QProgressBar()
+        self.bar_progress.setObjectName("downloadsBarProgress")
+        self.bar_progress.setProperty("role", "thin")
+        self.bar_progress.setTextVisible(False)
+        self.bar_progress.setFixedSize(160, 4)
+        self.show_downloads_button = button(tr("downloads.view"), "catalogShowDownloadsButton",
+                                            role="quiet")
+        self.show_downloads_button.clicked.connect(self.show_downloads)
+        row.addWidget(mark)
+        row.addWidget(self.bar_label, 1)
+        row.addWidget(self.bar_progress)
+        row.addWidget(self.show_downloads_button)
+        bar.hide()
+        self.downloads_bar = bar
+        return bar
+
+    def _build_downloads(self) -> QWidget:
+        tr = self.tr_
+        page = QWidget()
+        page.setObjectName("downloadsPanel")
+        row = QHBoxLayout(page)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(16)
+
+        left = QVBoxLayout()
+        left.setSpacing(10)
+        head = QHBoxLayout()
+        head.setSpacing(10)
+        self.jobs_count = label("", "secondary", wrap=False)
+        self.jobs_count.setObjectName("downloadCountLabel")
+        head.addWidget(self.jobs_count)
+        head.addStretch(1)
         self.job_list = QListWidget()
         self.job_list.setObjectName("downloadJobList")
         self.job_list.setAccessibleName(tr("downloads.list.name"))
         self.job_list.setWordWrap(True)
+        self.job_list.setUniformItemSizes(True)
+        self.job_list.setMouseTracking(True)
+        self.job_list.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.job_list.setItemDelegate(JobDelegate(self.job_list))
         self.job_list.currentItemChanged.connect(self._sync_job_actions)
         self.jobs_empty = label(tr("downloads.empty"), "secondary")
         self.jobs_empty.setObjectName("downloadEmptyLabel")
+        left.addLayout(head)
+        left.addWidget(self.jobs_empty)
+        left.addWidget(self.job_list, 1)
+        row.addLayout(left, 1)
+
+        side = QFrame()
+        side.setObjectName("downloadActions")
+        side.setFixedWidth(320)
+        box = QVBoxLayout(side)
+        box.setContentsMargins(18, 18, 18, 18)
+        box.setSpacing(10)
+        self.job_title = cards.ElidedLabel("title", lines=3)
+        self.job_title.setObjectName("downloadSelectedTitle")
+        self.job_state = label("", "secondary")
+        self.job_state.setObjectName("downloadSelectedState")
         self.exe_combo = QComboBox()
         self.exe_combo.setObjectName("downloadExeCombo")
         self.exe_combo.setAccessibleName(tr("downloads.exe.name"))
         self.exe_combo.setMinimumHeight(styles.CONTROL_H)
+        self.exe_combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.exe_combo.setMinimumContentsLength(12)
         self.exe_combo.currentIndexChanged.connect(self._sync_job_actions)
         self.installer_notice = label(tr("downloads.installer"), "secondary")
         self.installer_notice.setObjectName("downloadInstallerNotice")
         self.installer_notice.setToolTip(tr("tip.installer"))
         self.installer_notice.hide()
-        actions = QHBoxLayout()
-        actions.setSpacing(10)
-        self.cancel_button = button(tr("downloads.cancel"), "downloadCancelButton",
-                                    tip=tr("tip.cancel"))
-        self.cancel_button.clicked.connect(self.cancel_selected_job)
         self.extract_button = button(tr("downloads.extract"), "downloadExtractButton",
                                      tip=tr("tip.extract"))
+        self.extract_button.setIcon(icons.icon("extract"))
         self.extract_button.clicked.connect(self.extract_selected_job)
         self.register_button = button(tr("downloads.register"), "downloadRegisterButton",
                                       role="primary", tip=tr("tip.register"))
+        self.register_button.setIcon(icons.icon("register", styles.ON_GOLD))
         self.register_button.clicked.connect(self.register_selected_job)
-        actions.addWidget(self.cancel_button)
-        actions.addWidget(self.extract_button)
-        actions.addStretch(1)
-        actions.addWidget(self.register_button)
-        box.addWidget(self.jobs_empty)
-        box.addWidget(self.job_list, 1)
+        self.cancel_button = button(tr("downloads.cancel"), "downloadCancelButton",
+                                    tip=tr("tip.cancel"))
+        self.cancel_button.setIcon(icons.icon("cancel"))
+        self.cancel_button.clicked.connect(self.cancel_selected_job)
+        for widget in (self.extract_button, self.register_button, self.cancel_button):
+            widget.setIconSize(icons.ICON_SIZE)
+        box.addWidget(self.job_title)
+        box.addWidget(self.job_state)
+        box.addSpacing(6)
         box.addWidget(self.exe_combo)
         box.addWidget(self.installer_notice)
-        box.addLayout(actions)
-        return panel
+        box.addStretch(1)
+        box.addWidget(self.extract_button)
+        box.addWidget(self.register_button)
+        box.addWidget(self.cancel_button)
+        row.addWidget(side)
+        return page
+
+    # --- pages ---------------------------------------------------------------------------
+
+    def show_downloads(self) -> None:
+        """Show the Descargas page; the same panel keeps every operation running."""
+        self._set_page(self.downloads_page, "downloads")
+
+    def show_browse(self) -> None:
+        self._set_page(self.browse_page, "browse")
+
+    def downloads_shown(self) -> bool:
+        return self.catalog_views.currentWidget() is self.downloads_page
+
+    def _set_page(self, page: QWidget, key: str) -> None:
+        if self.catalog_views.currentWidget() is page:
+            return
+        self.catalog_views.setCurrentWidget(page)
+        if key == "browse":
+            self._art_timer.start()
+        self.page_changed.emit(key)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Qt override
+        if event.type() == QEvent.Type.Resize:
+            if watched is self.detail_panel:
+                QTimer.singleShot(0, self, self._fit_hero)
+            elif watched is self.result_list.viewport():
+                self._art_timer.start()
+        return super().eventFilter(watched, event)
 
     # --- operations --------------------------------------------------------------------
 
@@ -380,8 +650,10 @@ class CatalogPanel(QWidget):
         try:
             op.on_done(result)
         except Exception as exc:  # noqa: BLE001 - a malformed answer stays visible
-            self._show_message(self.tr_("catalog.error", message=str(exc)), error=True)
-        self._sync_all()
+            if op.kind not in ART_KINDS:  # a broken image never becomes an error banner
+                self._show_message(self.tr_("catalog.error", message=str(exc)), error=True)
+        if op.kind not in ART_KINDS:
+            self._sync_all()
 
     @Slot(int, str)
     def _on_failed(self, token: int, message: str) -> None:
@@ -390,7 +662,8 @@ class CatalogPanel(QWidget):
             return
         op.settled = True
         op.on_error(message)
-        self._sync_all()
+        if op.kind not in ART_KINDS:
+            self._sync_all()
 
     @Slot()
     def _on_thread_finished(self) -> None:
@@ -402,7 +675,10 @@ class CatalogPanel(QWidget):
         thread.deleteLater()
         if op is not None and not op.settled:  # defensive: a thread that emitted nothing
             op.settled = True
-        self._sync_all()
+        if op is not None and op.kind in ART_KINDS:
+            self._pump_art()
+        else:
+            self._sync_all()
         if not self._ops:
             self.idle.emit()
 
@@ -573,9 +849,17 @@ class CatalogPanel(QWidget):
         return f"{entry.get('title') or entry.get('url', '')}\n{state}" + (
             f" · {date}" if date else "")
 
+    def _placeholder(self, title: str) -> QPixmap:
+        key = art.initials(title)
+        if key not in self._placeholders:
+            self._placeholders[key] = art.monogram(title, cards.ART_W, cards.ART_H)
+        return self._placeholders[key]
+
     def _make_result(self, entry: dict) -> QListWidgetItem:
         item = QListWidgetItem(self._entry_text(entry))
         item.setData(ROW_ROLE, dict(entry))
+        item.setData(cards.ART_ROLE, self._placeholder(entry.get("title") or entry.get("id", "")))
+        item.setData(cards.SOURCE_ROLE, "")
         item.setToolTip(entry.get("url", "") if entry.get("title_verified")
                         else f"{entry.get('url', '')}\n{self.tr_('tip.unverified')}")
         item.setData(Qt.ItemDataRole.AccessibleTextRole,
@@ -588,6 +872,7 @@ class CatalogPanel(QWidget):
         listing.blockSignals(True)
         if not append:
             listing.clear()
+            self._reset_art()
         for entry in items:
             listing.addItem(self._make_result(entry))
         for row in range(listing.count()):
@@ -603,6 +888,7 @@ class CatalogPanel(QWidget):
         self.more_button.setVisible(self._next_offset is not None)
         self.more_button.setEnabled(True)
         self._sync_status()
+        self._art_timer.start()
 
     def _store_entry(self, entry: dict) -> None:
         for row in range(self.result_list.count()):
@@ -611,7 +897,12 @@ class CatalogPanel(QWidget):
                 fresh = self._make_result(entry)
                 item.setText(fresh.text())
                 item.setToolTip(fresh.toolTip())
-                item.setData(ROW_ROLE, dict(entry))
+                known = item.data(ROW_ROLE) or {}
+                merged = dict(entry)
+                for key in MEDIA_KEYS:  # details never erase art already found
+                    if known.get(key) and not merged.get(key):
+                        merged[key] = known[key]
+                item.setData(ROW_ROLE, merged)
                 item.setData(Qt.ItemDataRole.AccessibleTextRole,
                              fresh.data(Qt.ItemDataRole.AccessibleTextRole))
 
@@ -628,6 +919,8 @@ class CatalogPanel(QWidget):
         self._show_entry(self._selected)
         if not entry.get("details_loaded"):
             self._load_details()
+        else:
+            self._request_gallery()
 
     def _load_details(self) -> None:
         if self._selected is None:
@@ -648,8 +941,12 @@ class CatalogPanel(QWidget):
             entry = dict(entry or {})
             self._store_entry(entry)
             if current():
+                stored = self._result_item(entry_id)
+                if stored is not None:
+                    entry = dict(stored.data(ROW_ROLE))
                 self._selected = entry
                 self._show_entry(entry)
+                self._request_gallery()
 
         def failed(message: str) -> None:
             if not current():
@@ -667,14 +964,19 @@ class CatalogPanel(QWidget):
         self.mirror_combo.blockSignals(True)
         self.mirror_combo.clear()
         if entry is None:
-            self.title_label.setText(tr("catalog.pick"))
+            self.title_label.set_full_text(tr("catalog.pick"))
             self.source_label.setText("")
             self.detail_state.setText("")
+            self.detail_state.hide()
+            self.description.set_full_text("")
         else:
-            self.title_label.setText(entry.get("title") or entry.get("url", ""))
+            self.title_label.set_full_text(entry.get("title") or entry.get("url", ""))
             self.source_label.setText(entry.get("url", ""))
             verified = entry.get("title_verified")
-            self.title_label.setToolTip("" if verified else tr("tip.unverified"))
+            self.source_label.setToolTip(entry.get("url", "") if verified
+                                         else tr("tip.unverified"))
+            self.description.set_full_text(str(entry.get("description") or ""))
+            self.detail_state.show()
             links = list(entry.get("links") or [])
             for link in links:
                 key = "catalog.mirror.auto" if link.get("automatic") else "catalog.mirror.manual"
@@ -688,6 +990,7 @@ class CatalogPanel(QWidget):
             self.detail_state.setText(state)
         self.mirror_combo.blockSignals(False)
         self.mirror_combo.setEnabled(self.mirror_combo.count() > 0)
+        self._sync_hero_art(entry)
         self._sync_detail_actions()
 
     def _selected_link(self) -> dict | None:
@@ -716,6 +1019,243 @@ class CatalogPanel(QWidget):
         url = QUrl(link["url"])
         if url.scheme() in ("http", "https"):
             QDesktopServices.openUrl(url)
+
+    # --- artwork ------------------------------------------------------------------------
+
+    def _result_item(self, entry_id: str) -> QListWidgetItem | None:
+        for row in range(self.result_list.count()):
+            item = self.result_list.item(row)
+            if (item.data(ROW_ROLE) or {}).get("id") == entry_id:
+                return item
+        return None
+
+    def _reset_art(self) -> None:
+        """A new listing: forget the old batch and stop its now-obsolete image work."""
+        self._art_gen += 1
+        self._art_queue.clear()
+        self._art_tried.clear()
+        for _token, op in self._active("art"):
+            op.cancelling = True
+            op.thread.cancel.set()
+
+    def _art_running(self) -> int:
+        # Counts threads until they have really finished, cancelled ones included.
+        return sum(1 for op in self._ops.values() if op.kind in ART_KINDS)
+
+    def _visible_items(self) -> list[QListWidgetItem]:
+        listing = self.result_list
+        if not listing.isVisible():
+            return []
+        view = listing.viewport().rect()
+        return [listing.item(row) for row in range(listing.count())
+                if not listing.item(row).isHidden()
+                and listing.visualItemRect(listing.item(row)).intersects(view)]
+
+    def _schedule_art(self) -> None:
+        """Queue art for the cards on screen now: one bounded batch, never the whole index."""
+        if self._halted:
+            return
+        loading = {op.meta.get("entry_id") for _token, op in self._active("art")}
+        wanted: list[str] = []
+        for item in self._visible_items():
+            entry = item.data(ROW_ROLE) or {}
+            entry_id = entry.get("id")
+            if (not entry_id or entry_id in self._art_tried or entry_id in loading
+                    or item.data(cards.SOURCE_ROLE)):
+                continue
+            if self._art_capable or entry.get("cover_path"):
+                wanted.append(entry_id)
+        self._art_queue = wanted[:max(0, ART_BATCH - len(loading))]
+        self.art_peak = max(self.art_peak, len(self._art_queue) + len(loading))
+        self._pump_art()
+
+    def _pump_art(self) -> None:
+        if self._halted:
+            return
+        while self._art_running() < ART_PARALLEL:
+            if self._gallery_wanted is not None:
+                if not self._start_gallery():
+                    return
+                continue
+            if not self._art_queue:
+                if self._art_running() == 0 and self._visible_items():
+                    self._art_timer.start()  # cards still on screen without art: next batch
+                return
+            entry_id = self._art_queue.pop(0)
+            if self._result_item(entry_id) is None:
+                continue
+            self._art_tried.add(entry_id)
+            if not self._start_card_art(entry_id):
+                return
+
+    def _start_card_art(self, entry_id: str) -> bool:
+        item = self._result_item(entry_id)
+        entry = dict(item.data(ROW_ROLE) or {}) if item is not None else {}
+        generation = self._art_gen
+        fetch = self._art_capable and not entry.get("cover_path")
+
+        def work(_progress: Callable[[dict], None], cancel: threading.Event) -> tuple:
+            found = dict(self.catalog.artwork(entry_id, cancel=cancel) or {}) if fetch else entry
+            if cancel.is_set():
+                return found, None
+            return found, fit_image(str(found.get("cover_path") or ""), cards.ART_W, cards.ART_H)
+
+        def done(result: tuple) -> None:
+            found, image = result
+            if generation != self._art_gen:
+                return  # the listing changed while this image was loading
+            target = self._result_item(entry_id)
+            if target is None:
+                return
+            stored = dict(target.data(ROW_ROLE) or {})
+            stored.update({key: found[key] for key in MEDIA_KEYS if found.get(key)})
+            target.setData(ROW_ROLE, stored)
+            if image is not None:
+                target.setData(cards.ART_ROLE, QPixmap.fromImage(image))
+                target.setData(cards.SOURCE_ROLE, str(found.get("cover_path") or ""))
+            if (self._selected or {}).get("id") == entry_id:
+                for key in MEDIA_KEYS:
+                    if stored.get(key) and not self._selected.get(key):
+                        self._selected[key] = stored[key]
+                if image is not None and not self._hero_source:
+                    self._hero_cover = image
+                    self._hero_source = str(found.get("cover_path") or "")
+                    self._render_hero()
+
+        return self._start("art", work, done, lambda _message: None,
+                           meta={"entry_id": entry_id}) is not None
+
+    def _request_gallery(self) -> None:
+        """The selected entry's cover and screenshots, on demand; older requests go stale."""
+        entry = self._selected
+        self._gallery_seq += 1
+        for _token, op in self._active("gallery"):
+            op.cancelling = True
+            op.thread.cancel.set()
+        self._gallery_wanted = None
+        if entry is None or self._halted:
+            return
+        if not (self._art_capable or entry.get("cover_path") or entry.get("screenshot_paths")):
+            return
+        self._gallery_wanted = entry.get("id")
+        self._pump_art()
+
+    def _start_gallery(self) -> bool:
+        entry_id = self._gallery_wanted
+        self._gallery_wanted = None
+        entry = dict(self._selected or {})
+        if not entry_id or entry.get("id") != entry_id:
+            return True
+        seq = self._gallery_seq
+        fetch = self._art_capable and not (entry.get("cover_path")
+                                           and entry.get("screenshot_paths"))
+        cover_size, shot_size = HERO_COVER, SHOT_SIZE
+
+        def work(_progress: Callable[[dict], None], cancel: threading.Event) -> tuple:
+            found = (dict(self.catalog.artwork(entry_id, screenshots=True, cancel=cancel) or {})
+                     if fetch else entry)
+            if cancel.is_set():
+                return found, None, []
+            cover = fit_image(str(found.get("cover_path") or ""), cover_size.width(),
+                              cover_size.height())
+            shots = []
+            for path in list(found.get("screenshot_paths") or [])[:SHOTS]:
+                image = fit_image(str(path), shot_size.width(), shot_size.height())
+                if image is not None:
+                    shots.append((str(path), image))
+            return found, cover, shots
+
+        def current() -> bool:
+            return seq == self._gallery_seq and (self._selected or {}).get("id") == entry_id
+
+        def done(result: tuple) -> None:
+            found, cover, shots = result
+            if not current():
+                return  # another entry is selected now; never show this one's pictures
+            media = {key: found[key] for key in MEDIA_KEYS if found.get(key)}
+            self._selected.update(media)
+            target = self._result_item(entry_id)
+            if target is not None:
+                stored = dict(target.data(ROW_ROLE) or {})
+                stored.update(media)
+                target.setData(ROW_ROLE, stored)
+                if cover is not None and not target.data(cards.SOURCE_ROLE):
+                    target.setData(cards.ART_ROLE, QPixmap.fromImage(cover).scaled(
+                        cards.ART_W, cards.ART_H, Qt.AspectRatioMode.KeepAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation))
+                    target.setData(cards.SOURCE_ROLE, str(found.get("cover_path") or ""))
+            if cover is not None:
+                self._hero_cover = cover
+                self._hero_source = str(found.get("cover_path") or "")
+            self._hero_shots = shots
+            if media.get("description"):
+                self.description.set_full_text(str(media["description"]))
+            self._render_hero()
+
+        return self._start("gallery", work, done, lambda _message: None,
+                           meta={"entry_id": entry_id}) is not None
+
+    def _sync_hero_art(self, entry: dict | None) -> None:
+        """A new selection starts from its card's art (or a monogram), never the previous one."""
+        entry_id = (entry or {}).get("id")
+        if entry_id == self._hero_id and entry is not None:
+            return
+        self._hero_id = entry_id
+        self._hero_cover = None
+        self._hero_source = ""
+        self._hero_shots = []
+        item = self._result_item(entry_id) if entry_id else None
+        if item is not None and item.data(cards.SOURCE_ROLE):
+            pixmap = item.data(cards.ART_ROLE)
+            if isinstance(pixmap, QPixmap) and not pixmap.isNull():
+                self._hero_cover = pixmap.toImage()
+                self._hero_source = str(item.data(cards.SOURCE_ROLE))
+        self._render_hero()
+
+    def _fit_hero(self) -> None:
+        width = self.detail_panel.width()
+        if width <= 0:
+            return
+        cover_w = max(280, min(480, round(width * 0.34)))
+        size = QSize(cover_w, round(cover_w * 9 / 16))
+        shot_w = (cover_w - 8 * (SHOTS - 1)) // SHOTS
+        shot = QSize(shot_w, round(shot_w * 9 / 16))
+        changed = self.cover_label.size() != size
+        if changed:
+            self.cover_label.setFixedSize(size)
+            for label_ in self.shot_labels:
+                label_.setFixedSize(shot)
+            self._render_hero()
+
+    def _render_hero(self) -> None:
+        tr = self.tr_
+        entry = self._selected or {}
+        title = entry.get("title") or entry.get("url") or ""
+        size = self.cover_label.size()
+        if self._hero_cover is not None:
+            pixmap = QPixmap.fromImage(self._hero_cover).scaled(
+                size, Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation)
+            self.cover_label.setAccessibleName(tr("catalog.cover.name", title=title))
+        else:
+            pixmap = art.monogram(title or "?", size.width(), size.height())
+            self.cover_label.setAccessibleName(tr("catalog.cover.none"))
+        self.cover_label.setPixmap(pixmap)
+        self.cover_label.setProperty("coverSource", self._hero_source)
+        for number, shot_label in enumerate(self.shot_labels):
+            if number < len(self._hero_shots):
+                path, image = self._hero_shots[number]
+                shot_label.setPixmap(QPixmap.fromImage(image).scaled(
+                    shot_label.size(), Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation))
+                shot_label.setProperty("imageSource", path)
+                shot_label.setAccessibleName(tr("catalog.shot.name", number=number + 1,
+                                                title=title))
+                shot_label.show()
+            else:
+                shot_label.clear()
+                shot_label.setProperty("imageSource", "")
+                shot_label.hide()
 
     # --- downloads ---------------------------------------------------------------------
 
@@ -838,6 +1378,58 @@ class CatalogPanel(QWidget):
                         if part)
         return f"{title}\n{state}", tip
 
+    def _row_meta(self, row: dict) -> tuple[str, float | None]:
+        """The row's state key and its real progress fraction (None when no total is known)."""
+        op = self._ops.get(row["op"]) if row["op"] is not None else None
+        job = row["job"]
+
+        def fraction(done: object, total: object) -> float | None:
+            if isinstance(total, (int, float)) and total > 0:
+                return max(0.0, min(1.0, float(done or 0) / float(total)))
+            return None
+
+        if job is None:
+            assert op is not None
+            progress = op.progress or {}
+            state = "cancelling" if op.cancelling else (
+                "downloading" if progress else "starting")
+            return state, fraction(progress.get("done"), progress.get("total"))
+        if op is not None and op.kind == "extract":
+            progress = op.progress or {}
+            return ("cancelling" if op.cancelling else "extracting",
+                    fraction(progress.get("done"), progress.get("total")))
+        status = str(job.get("status") or "")
+        if status == "failed":
+            return status, None
+        return status, fraction(job.get("bytes_done"), job.get("bytes_total"))
+
+    def _sync_activity(self) -> None:
+        busy = [(token, op) for token, op in self._ops.items()
+                if not op.settled and op.kind in ("download", "extract", "register")]
+        count = len(busy)
+        if count != self._activity:
+            self._activity = count
+            self.activity_changed.emit(count)
+        transfers = [(token, op) for token, op in busy if op.kind in ("download", "extract")]
+        if not transfers:
+            self.downloads_bar.hide()
+            return
+        rows = {row["op"]: row for row in self._job_rows() if row["op"] is not None}
+        token, op = transfers[0]
+        row = rows.get(token)
+        text = self._row_text(row)[0].replace("\n", " · ") if row else op.meta.get("title", "")
+        if len(transfers) > 1:
+            text = self.tr_("downloads.bar.more", title=text, more=len(transfers) - 1)
+        self.bar_label.setText(text)
+        self.bar_label.setAccessibleName(text)
+        fraction = self._row_meta(row)[1] if row else None
+        if fraction is None:
+            self.bar_progress.setRange(0, 0)
+        else:
+            self.bar_progress.setRange(0, 1000)
+            self.bar_progress.setValue(round(fraction * 1000))
+        self.downloads_bar.show()
+
     def _refresh_jobs_view(self) -> None:
         listing = self.job_list
         current = listing.currentItem()
@@ -848,8 +1440,11 @@ class CatalogPanel(QWidget):
         target = None
         for row in self._job_rows():
             text, tip = self._row_text(row)
+            state, fraction = self._row_meta(row)
             item = QListWidgetItem(text)
             item.setData(ROW_ROLE, row["key"])
+            item.setData(JOB_STATE_ROLE, state)
+            item.setData(JOB_FRACTION_ROLE, fraction)
             item.setToolTip(tip)
             item.setData(Qt.ItemDataRole.AccessibleTextRole, text.replace("\n", ", "))
             listing.addItem(item)
@@ -859,7 +1454,11 @@ class CatalogPanel(QWidget):
             listing.setCurrentItem(target)
         listing.blockSignals(False)
         self.jobs_empty.setVisible(listing.count() == 0)
+        count = listing.count()
+        self.jobs_count.setText(self.tr_("downloads.count.one" if count == 1
+                                         else "downloads.count.many", count=count))
         self._sync_job_actions()
+        self._sync_activity()
 
     def _current_row(self) -> dict | None:
         item = self.job_list.currentItem()
@@ -893,6 +1492,13 @@ class CatalogPanel(QWidget):
         row = self._current_row()
         job = row["job"] if row else None
         op = self._ops.get(row["op"]) if row and row["op"] is not None else None
+        if row is None:
+            self.job_title.set_full_text(self.tr_("downloads.pick"))
+            self.job_state.setText("")
+        else:
+            title, _, state = self._row_text(row)[0].partition("\n")
+            self.job_title.set_full_text(title)
+            self.job_state.setText(state)
         self._fill_exes(job)
         cancellable = (op is not None and not op.settled and not op.cancelling
                        and op.kind in ("download", "extract"))

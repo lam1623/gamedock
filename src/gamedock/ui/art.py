@@ -5,7 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QImage,
+    QImageReader,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+)
 
 from gamedock.ui import styles
 
@@ -19,25 +28,44 @@ def initials(name: str) -> str:
     return (words[0][0] + words[1][0]).upper()
 
 
-def load_cover(path: str, width: int, height: int) -> QPixmap | None:
-    """Fit the whole local image in the cover slot without cropping wide game logos."""
+MAX_PIXELS = 16_000_000  # the backend's decoded-size cap; bigger files are refused
+
+
+def fit_image(path: str, width: int, height: int, background: str = styles.RAISED
+              ) -> QImage | None:
+    """Contain-fit a local raster image in ``width`` x ``height``; safe on worker threads.
+
+    The whole picture stays visible (wide logos keep both edges); the rest is the neutral
+    raised surface. Oversized sources are decoded already scaled down.
+    """
     if not path or not Path(path).is_file():
         return None
-    source = QPixmap(path)
-    if source.isNull():
+    reader = QImageReader(path)
+    reader.setAutoTransform(True)
+    size = reader.size()
+    if size.isValid():
+        if size.width() * size.height() > MAX_PIXELS:
+            return None
+        if size.width() > width * 2 or size.height() > height * 2:
+            reader.setScaledSize(size.scaled(width * 2, height * 2,
+                                             Qt.AspectRatioMode.KeepAspectRatio))
+    image = reader.read()
+    if image.isNull():
         return None
-    scaled = source.scaled(
-        width,
-        height,
-        Qt.AspectRatioMode.KeepAspectRatio,
-        Qt.TransformationMode.SmoothTransformation,
-    )
-    canvas = QPixmap(width, height)
-    canvas.fill(QColor(styles.RAISED))
+    scaled = image.scaled(width, height, Qt.AspectRatioMode.KeepAspectRatio,
+                          Qt.TransformationMode.SmoothTransformation)
+    canvas = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+    canvas.fill(QColor(background))
     painter = QPainter(canvas)
-    painter.drawPixmap((width - scaled.width()) // 2, (height - scaled.height()) // 2, scaled)
+    painter.drawImage((width - scaled.width()) // 2, (height - scaled.height()) // 2, scaled)
     painter.end()
     return canvas
+
+
+def load_cover(path: str, width: int, height: int) -> QPixmap | None:
+    """Fit the whole local image in the cover slot without cropping wide game logos."""
+    image = fit_image(path, width, height)
+    return QPixmap.fromImage(image) if image is not None else None
 
 
 def monogram(name: str, width: int, height: int) -> QPixmap:

@@ -12,6 +12,11 @@ GOLD = "#d9a441"  # the only accent
 GOLD_HOVER = "#e6b65c"
 ON_GOLD = "#17120a"  # text on the gold button, 9:1
 ERROR = "#e58f84"  # error text only, always with a word, never colour alone
+TEXT_FAINT = "#6f6b65"  # disabled text and icons
+GOLD_MUTED = "#8c6d33"  # the accent at rest: selected card without keyboard focus
+
+SIDEBAR_W = 176
+CONTEXT_H = 64
 
 BODY_PX = 16
 SECONDARY_PX = 14
@@ -96,18 +101,6 @@ QCheckBox::indicator {{
 QCheckBox::indicator:checked {{ background: {GOLD}; border-color: {GOLD}; }}
 QCheckBox:focus {{ color: {GOLD}; }}
 QCheckBox:disabled {{ color: #6f6b65; }}
-QListWidget#gameList {{
-    background: {SURFACE}; border: 1px solid {LINE}; border-radius: 12px; padding: 6px;
-    outline: none;
-}}
-QListWidget#gameList::item {{
-    border-radius: 8px; padding: 8px; margin: 2px 0; color: {TEXT};
-}}
-QListWidget#gameList::item:hover {{ background: {RAISED}; }}
-QListWidget#gameList::item:selected {{
-    background: {RAISED}; color: {TEXT}; border-left: 3px solid {GOLD};
-}}
-QListWidget#gameList:focus {{ border: 2px solid {GOLD}; }}
 QTabWidget::pane {{ border: 1px solid {LINE}; border-radius: 10px; top: -1px; }}
 QTabBar::tab {{
     background: transparent; color: {TEXT_DIM}; padding: 10px 18px; min-height: 20px;
@@ -116,6 +109,60 @@ QTabBar::tab {{
 QTabBar::tab:selected {{ color: {TEXT}; border-bottom: 2px solid {GOLD}; }}
 QTabBar::tab:focus {{ color: {TEXT}; }}
 QScrollArea {{ border: none; background: transparent; }}
+QFrame#sideNav {{ background: {SURFACE}; border: none; border-right: 1px solid {LINE}; }}
+QFrame#sideNav QLabel {{ background: transparent; }}
+QLabel#brandName {{ font-size: 18px; font-weight: 700; color: {TEXT}; }}
+QPushButton[role="nav"] {{
+    background: transparent; color: {TEXT_DIM}; border: none; border-radius: 8px;
+    text-align: left; padding: 8px 12px; font-weight: 600;
+}}
+QPushButton[role="nav"]:hover {{ background: {RAISED}; color: {TEXT}; }}
+QPushButton[role="nav"]:checked {{
+    background: {RAISED}; color: {TEXT}; border-left: 3px solid {GOLD}; padding-left: 9px;
+}}
+QPushButton[role="nav"]:focus {{ border: 2px solid {GOLD}; padding-left: 10px; }}
+QPushButton[role="navQuiet"] {{
+    background: transparent; color: {TEXT_DIM}; border: none; border-radius: 8px;
+    text-align: left; padding: 6px 12px;
+}}
+QPushButton[role="navQuiet"]:hover {{ background: {RAISED}; color: {TEXT}; }}
+QPushButton[role="navQuiet"]:focus {{ border: 2px solid {GOLD}; }}
+QLabel#downloadsBadge {{
+    background: {GOLD}; color: {ON_GOLD}; border-radius: 10px; padding: 0 6px;
+    font-size: 13px; font-weight: 700;
+}}
+QFrame#contextBar {{ background: transparent; border: none; border-bottom: 1px solid {LINE}; }}
+QLabel#viewTitle {{ font-size: 22px; font-weight: 700; }}
+QLabel#detailName {{ font-size: 26px; font-weight: 700; }}
+QLabel#detailFacts {{ font-size: 15px; }}
+QLabel#catalogTitleLabel {{ font-size: 22px; font-weight: 700; }}
+QLabel#catalogDescription {{ color: {TEXT_DIM}; font-size: 15px; }}
+QFrame#detailPanel, QFrame#catalogDetail {{
+    background: {SURFACE}; border: 1px solid {LINE}; border-radius: 14px;
+}}
+QLabel#detailCover, QLabel#catalogCover, QLabel[role="shot"] {{
+    background: {RAISED}; border: none; border-radius: 10px;
+}}
+QLabel[role="chip"] {{
+    color: {TEXT_DIM}; border: 1px solid {LINE}; border-radius: 13px; padding: 2px 10px;
+    font-size: {SECONDARY_PX}px;
+}}
+QPushButton[role="icon"] {{
+    background: {RAISED}; border: 1px solid {LINE}; border-radius: 8px; padding: 6px 12px;
+}}
+QPushButton[role="icon"]:hover {{ border-color: {TEXT_DIM}; }}
+QPushButton[role="icon"]:focus {{ border: 2px solid {GOLD}; }}
+QListWidget#gameList, QListWidget#catalogResultList {{
+    background: transparent; border: none; padding: 0; outline: none;
+}}
+QListWidget#gameList:focus, QListWidget#catalogResultList:focus {{ border: none; }}
+QFrame#downloadsBar {{
+    background: {SURFACE}; border: 1px solid {LINE}; border-left: 3px solid {GOLD};
+    border-radius: 10px;
+}}
+QFrame#downloadActions {{ background: {SURFACE}; border: 1px solid {LINE}; border-radius: 12px; }}
+QProgressBar[role="thin"] {{ background: {RAISED}; border: none; border-radius: 2px; }}
+QProgressBar[role="thin"]::chunk {{ background: {GOLD}; border-radius: 2px; }}
 QScrollBar:vertical {{ background: {SURFACE}; width: 12px; margin: 0; }}
 QScrollBar::handle:vertical {{ background: {LINE}; border-radius: 6px; min-height: 30px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
