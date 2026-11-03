@@ -615,11 +615,22 @@ class CatalogService:
             raise GameDockError("El ejecutable no es uno de los descubiertos en esta descarga")
         return Path(path)
 
+    def _cached_cover(self, entry_id: str) -> str:
+        """The entry's validated cached cover, or '' (unknown entry, no art, deleted file)."""
+        try:
+            return self.get_entry(entry_id)["cover_path"]
+        except GameDockError:
+            return ""
+
     def register(self, job_id: str, exe: str, library) -> dict:
         job = self.get_job(job_id)
         path = self._owned_exe(job, str(exe))
         title = re.sub(r"\s*free download.*$", "", job["title"], flags=re.IGNORECASE).strip() or job["title"]
         name = title[:80] + (" (instalador)" if archives.is_installer(str(path)) else "")
+        values = {"name": name, "exe": str(path)}
+        cover = self._cached_cover(job["entry_id"])
+        if cover:  # already downloaded and validated: referenced in place, nothing is fetched here
+            values["cover_path"] = cover
         with self.store.write() as conn:
             row = conn.execute(
                 "SELECT game_id FROM registrations WHERE job_id=? AND exe=?", (job_id, str(path))
@@ -629,7 +640,7 @@ class CatalogService:
                     return library.get_game(row["game_id"])
                 except GameDockError:
                     pass  # the registration was removed from the library: add it again
-            game = library.add_game({"name": name, "exe": str(path)})
+            game = library.add_game(values)
             conn.execute(
                 "INSERT INTO registrations (job_id, exe, game_id) VALUES (?, ?, ?) "
                 "ON CONFLICT(job_id, exe) DO UPDATE SET game_id=excluded.game_id",

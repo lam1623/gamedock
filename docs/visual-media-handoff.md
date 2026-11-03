@@ -29,6 +29,17 @@ UI integration needs nothing else: `callable(getattr(catalog, "artwork", None))`
 to call from at most two worker threads; calls for the same entry serialise on a per-entry lock
 whose wait is cancellable.
 
+## Registration keeps the downloaded cover (follow-up)
+
+`CatalogService.register(job_id, exe, library)` now passes the entry's already validated cached
+cover to `library.add_game` as `cover_path` (the existing, validated library field). It reads the
+cover through `get_entry`, so only a real regular non-symlink file under `art/<id>/` qualifies; an
+unknown entry, no cached art or a deleted file gives no `cover_path` and registration proceeds as
+before. Registration fetches and executes nothing, executable selection is still the explicit,
+validated `exe`, idempotency is unchanged (an existing registration returns the library's existing
+game untouched, other games are never updated), and the cover is referenced in place (not copied or
+moved), so `game["cover_path"] == entry["cover_path"]`.
+
 ## Where the media comes from (observed, not guessed)
 
 One public article (`satisfactory-rune-free-download`) was fetched once with the existing transport
@@ -80,14 +91,22 @@ The first GameDock run with this build migrates the production DB in place.
 
 ## Tests and gates
 
-- RED commit `084cdea` (module absent), GREEN commit `f88182a`.
+- RED commit `084cdea` (module absent), GREEN commit `f88182a`; follow-up RED test commit (registration
+  returned an empty cover) and its GREEN commit are the two latest on the branch (`git log`).
 - `tests/test_catalog_media.py`: 32 test cases (metadata discovery without download, unsafe candidates,
   bounded description, tuple compatibility, old-DB migration with jobs, re-discovery of pre-feature
   entries, cache reuse across service instances, scaling, screenshot cap and cache, deleted cache,
   parametrised refusals html/svg/truncated/garbage/404/oversized/25 Mpx/private redirect/off-site
   redirect, header gate before decode, tampered stored URL, robots, failure cooldown, symlink
   directory and target, cancel before start / during a stalled body / between images).
+- Follow-up: 2 more cases in `tests/test_catalog_media.py` (cover retained, no network, idempotent,
+  unrelated game untouched; no art / unknown entry gives no cover) => 34 cases in that file.
 - `tests/test_catalog.py`: only the exact-key assertion became additive (+4 keys).
+- Measured after the follow-up (offscreen, shared venv): the parent's exact test
+  `feat-4-visual-library/tests/test_visual_integration.py::test_registered_download_retains_its_source_cover_without_moving_originals`
+  RED before (`'' != .../cover.png`), 1 passed after; catalog + media + archives + catalog_integration +
+  review_regressions + resolver_lifecycle + downloads + catalog_ui + service + that parent test:
+  199 passed in 100.6 s; Ruff clean on the five owned source/test files.
 
 ## Actual-source result (small artwork, one article)
 
@@ -119,4 +138,8 @@ made zero requests. No image is committed to git.
   successful shot is retried after the cooldown. A cancelled screenshot run saves none and is redone.
 - Decode runs on the calling worker thread and is bounded by the pixel gate; it cannot be
   interrupted mid-decode (worst case about the 16 Mpx decode time, with cancel honoured right after).
+- A registered game references the catalog cache file in place. If `details()` later finds a different
+  image set for that page (or the cache is deleted), the cache is dropped and the library falls back
+  to its monogram for that game until the cover is cached again and the game edited; the original
+  game record is never rewritten by the catalog.
 - No native window or screenshot is produced by this layer; the rendered preview belongs to the UI owner.
