@@ -1,0 +1,18 @@
+{
+  "tested_code_sha": "b0c32b4a98a7406f3852bf297981fd97aee4e2cc",
+  "scope": "Finite isolated real-service Qt replay, not the user library",
+  "trickle_chunks": 64,
+  "trickle_interval_seconds": 0.05,
+  "at_seconds_after_close": 1.503,
+  "window_visible": true,
+  "catalog_busy": true,
+  "active_kinds": [
+    "download",
+    "details"
+  ],
+  "download_state": "downloading",
+  "ui_heartbeat_ticks": 78,
+  "closed_after_seconds": 3.32,
+  "final_download_status": "cancelled",
+  "partial_files": 0
+}
