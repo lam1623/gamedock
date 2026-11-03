@@ -34,6 +34,7 @@ USER_AGENT = "GameDock/0.1 (+local catalog client)"
 MAX_REDIRECTS = 5
 METADATA_BUDGET = 30.0  # seconds for one whole metadata request (robots, article, resolver API)
 SLICE = 0.2  # longest single blocking wait between two cancellation/deadline checks
+ADDRESS_CONNECT_LIMIT = 10.0  # one silent address must not use the whole budget: try the next one
 
 
 class HTTPStatusError(GameDockError):
@@ -60,37 +61,34 @@ class Budget:
         self.host = ""
         self.idle: float | None = None
         self.deadline = time.monotonic() + seconds
-        self.last_data = time.monotonic()
 
     def extend(self, seconds: float, *, idle: float | None = None) -> None:
         """Start a new phase (the payload body) with its own budget and idle limit."""
-        now = time.monotonic()
-        self.deadline = now + seconds
+        self.deadline = time.monotonic() + seconds
         self.idle = idle
-        self.last_data = now
 
-    def received(self, count: int) -> None:
-        if count:
-            self.last_data = time.monotonic()
+    def left(self, waiting_since: float | None = None) -> float:
+        """Seconds left; raises Cancelled or TimedOut instead of returning a non-positive value.
 
-    def left(self) -> float:
-        """Seconds left; raises Cancelled or TimedOut instead of returning a non-positive value."""
+        The idle limit counts only the current wait for the host (`waiting_since`), never time the
+        caller spent writing or reporting what it had already received.
+        """
         if self.cancel is not None and self.cancel.is_set():
             raise Cancelled
         now = time.monotonic()
         left = self.deadline - now
         if left <= 0:
             raise TimedOut(f"{self.host or 'El servidor'}: tiempo de espera agotado")
-        if self.idle is not None:
-            idle_left = self.last_data + self.idle - now
+        if self.idle is not None and waiting_since is not None:
+            idle_left = waiting_since + self.idle - now
             if idle_left <= 0:
                 raise TimedOut(f"{self.host or 'El servidor'} dejó de enviar datos")
             left = min(left, idle_left)
         return left
 
-    def wait(self) -> float:
+    def wait(self, waiting_since: float | None = None) -> float:
         """The next blocking wait: never longer than SLICE, so cancel is seen promptly."""
-        return min(self.left(), SLICE)
+        return min(self.left(waiting_since), SLICE)
 
 
 def _is_public(ip: str) -> bool:
@@ -154,8 +152,9 @@ def check_url(url: str, budget: Budget | None = None) -> str:
 
 def _guarded(sock, call, *args):
     """Run one socket read/handshake in SLICE-long waits until it returns, checking the budget."""
+    since = time.monotonic()
     while True:
-        sock.settimeout(sock.budget.wait())
+        sock.settimeout(sock.budget.wait(since))
         try:
             return call(*args)
         except TimeoutError:  # only this slice expired; the operation is safe to repeat
@@ -166,14 +165,10 @@ class _GuardedSocket(socket.socket):
     budget: Budget
 
     def recv_into(self, buffer, nbytes=0, flags=0):
-        count = _guarded(self, super().recv_into, buffer, nbytes, flags)
-        self.budget.received(count)
-        return count
+        return _guarded(self, super().recv_into, buffer, nbytes, flags)
 
     def recv(self, bufsize, flags=0):
-        data = _guarded(self, super().recv, bufsize, flags)
-        self.budget.received(len(data))
-        return data
+        return _guarded(self, super().recv, bufsize, flags)
 
     def sendall(self, data, flags=0):
         self.settimeout(self.budget.left())  # a request line and headers: one bounded send
@@ -184,14 +179,10 @@ class _GuardedSSLSocket(ssl.SSLSocket):
     budget: Budget
 
     def recv_into(self, buffer, nbytes=None, flags=0):
-        count = _guarded(self, super().recv_into, buffer, nbytes, flags)
-        self.budget.received(count)
-        return count
+        return _guarded(self, super().recv_into, buffer, nbytes, flags)
 
     def recv(self, buflen=1024, flags=0):
-        data = _guarded(self, super().recv, buflen, flags)
-        self.budget.received(len(data))
-        return data
+        return _guarded(self, super().recv, buflen, flags)
 
     def sendall(self, data, flags=0):
         self.settimeout(self.budget.left())
@@ -199,7 +190,11 @@ class _GuardedSSLSocket(ssl.SSLSocket):
 
 
 def _connect(sock: socket.socket, sockaddr, budget: Budget) -> None:
-    """Non-blocking connect, polled in slices so cancel and the deadline interrupt it."""
+    """Non-blocking connect, polled in slices so cancel and the deadline interrupt it.
+
+    One address gets at most ADDRESS_CONNECT_LIMIT; an OSError then lets the caller try the next
+    validated address, as a blocking connect timeout would have.
+    """
     sock.setblocking(False)
     code = sock.connect_ex(sockaddr)
     if code not in (0, errno.EINPROGRESS, errno.EAGAIN, errno.EWOULDBLOCK):
@@ -207,8 +202,10 @@ def _connect(sock: socket.socket, sockaddr, budget: Budget) -> None:
     if code:
         with selectors.DefaultSelector() as selector:
             selector.register(sock, selectors.EVENT_WRITE)
+            give_up = time.monotonic() + ADDRESS_CONNECT_LIMIT
             while not selector.select(budget.wait()):
-                pass
+                if time.monotonic() >= give_up:
+                    raise OSError(errno.ETIMEDOUT, os.strerror(errno.ETIMEDOUT))
         code = sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
         if code:
             raise OSError(code, os.strerror(code))
@@ -274,6 +271,7 @@ class _Redirect(urllib.request.HTTPRedirectHandler):
     max_redirections = MAX_REDIRECTS
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        fp.close()  # urllib would otherwise read the whole hop body into memory before following
         target = urljoin(req.full_url, newurl)
         check_url(target, req.budget)  # raises GameDockError for private/loopback/odd-scheme hops
         new = super().redirect_request(req, fp, code, msg, headers, target)
