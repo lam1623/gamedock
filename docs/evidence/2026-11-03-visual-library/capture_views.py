@@ -8,6 +8,7 @@ import sqlite3
 import time
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
 from gamedock.service import GameService
@@ -20,6 +21,7 @@ parser.add_argument('--width', type=int, default=1440)
 parser.add_argument('--height', type=int, default=900)
 parser.add_argument('--catalog', action='store_true')
 parser.add_argument('--query', default='')
+parser.add_argument('--entry-url', default='')
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 state = args.output/'state'
@@ -43,6 +45,15 @@ if args.catalog:
 end = time.monotonic()+2
 while time.monotonic()<end:
     app.processEvents()
+    if args.catalog and args.entry_url:
+        panel = window.catalog_panel
+        if panel is not None:
+            for row in range(panel.result_list.count()):
+                item = panel.result_list.item(row)
+                if (item.data(Qt.ItemDataRole.UserRole) or {}).get('url') == args.entry_url:
+                    panel.result_list.setCurrentItem(item)
+                    args.entry_url = ''
+                    break
     time.sleep(.01)
 path = args.output/('catalog.png' if args.catalog else 'library.png')
 assert window.grab().save(str(path))
