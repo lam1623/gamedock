@@ -15,6 +15,7 @@ import pytest
 from PySide6.QtCore import QBuffer, QIODevice, Qt
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QPushButton
 
 from gamedock import catalog_http
 from gamedock.catalog import CatalogService
@@ -118,6 +119,18 @@ def test_source_artwork_is_visible_and_selected_download_stays_inside_app(qtbot,
     assert sum(c.red() < 70 and c.blue() > 160 and c.green() > 220 for c in colors) > 80, 'Wide image identifying edge was cropped'
     assert requests.count('/game.zip') == 0, 'Browsing art must not download a game'
     qtbot.waitUntil(panel.download_button.isEnabled, timeout=5000)
+    assert panel.mirror_combo.currentData()['automatic'], 'Prefer a compatible in-app mirror initially'
+    manual_index = next(index for index in range(panel.mirror_combo.count())
+                        if not panel.mirror_combo.itemData(index)['automatic'])
+    panel.mirror_combo.setCurrentIndex(manual_index)
+    selected_url = panel.mirror_combo.currentData()['url']
+    # A real artwork/details completion redraws this same selected entry.
+    panel._show_entry(catalog.get_entry(entry_id))
+    assert panel.mirror_combo.currentData()['url'] == selected_url, 'Artwork reset explicit mirror choice'
+    assert not panel.download_button.isEnabled() and panel.open_link_button.isEnabled()
+    automatic_index = next(index for index in range(panel.mirror_combo.count())
+                           if panel.mirror_combo.itemData(index)['automatic'])
+    panel.mirror_combo.setCurrentIndex(automatic_index)
     QTest.mouseClick(panel.download_button, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(lambda: bool(catalog.list_jobs()) and catalog.list_jobs()[0]['status'] == 'downloaded', timeout=10000)
     job = catalog.list_jobs()[0]
@@ -125,6 +138,20 @@ def test_source_artwork_is_visible_and_selected_download_stays_inside_app(qtbot,
     assert job['sha256'] == hashlib.sha256(archive).hexdigest()
     assert requests.count('/game.zip') == 1
     assert not library.list_games(), 'A download must not register or execute automatically'
+    navigation = window.findChild(QPushButton, 'downloadsNavButton')
+    assert navigation is not None and navigation.isVisible()
+    QTest.mouseClick(navigation, Qt.MouseButton.LeftButton)
+    panel.job_list.setCurrentRow(0)
+    qtbot.waitUntil(lambda: panel.extract_button.isVisible() and panel.extract_button.isEnabled(), timeout=5000)
+    QTest.mouseClick(panel.extract_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: catalog.get_job(job['id'])['status'] == 'ready', timeout=5000)
+    assert not library.list_games(), 'Extraction must not register or execute automatically'
+    qtbot.waitUntil(lambda: panel.register_button.isVisible() and panel.register_button.isEnabled(), timeout=5000)
+    QTest.mouseClick(panel.register_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: len(library.list_games()) == 1, timeout=5000)
+    qtbot.waitUntil(lambda: window.views.currentWidget() is window.pages, timeout=5000)
+    assert catalog.get_job(job['id'])['status'] == 'registered'
+    assert library.list_games()[0]['platform'] == 'windows'
     window.close()
     qtbot.waitUntil(lambda: not window.isVisible(), timeout=5000)
     assert not panel.is_busy()
