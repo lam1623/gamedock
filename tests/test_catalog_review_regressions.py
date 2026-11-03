@@ -286,16 +286,18 @@ def test_metadata_budget_bounds_partial_headers_after_a_redirect(tmp_path, site_
 
 
 def test_slow_dns_resolution_is_bounded_and_cancellable(tmp_path, monkeypatch):
-    gate = threading.Event()
-    real = socket.getaddrinfo
+    # Hold the OS lookup boundary in a real child; production must terminate/reap it,
+    # not rely on releasing a fixture gate or on a daemon thread eventually finishing.
+    processes = []
+    real_start = catalog_http._start_resolver
 
-    def slow(host, *args, **kwargs):
-        if host == "slow-dns.test":
-            gate.wait(6)
-            raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
-        return real(host, *args, **kwargs)
+    def observed_start(host, port):
+        process = real_start(host, port)
+        processes.append(process)
+        return process
 
-    monkeypatch.setattr(socket, "getaddrinfo", slow)
+    monkeypatch.setattr(catalog_http, "_RESOLVER_CODE", "import time; time.sleep(6)")
+    monkeypatch.setattr(catalog_http, "_start_resolver", observed_start)
     monkeypatch.setattr(catalog_http, "METADATA_BUDGET", 1.0, raising=False)
     svc = CatalogService(tmp_path / "data")
     svc.allowed_hosts = {"slow-dns.test"}
@@ -305,6 +307,7 @@ def test_slow_dns_resolution_is_bounded_and_cancellable(tmp_path, monkeypatch):
         with pytest.raises(GameDockError):
             svc.details(entry_id)
         assert time.monotonic() - started < 2.5
+        assert processes and all(p.poll() is not None for p in processes)
         cancel = threading.Event()
         outcome = in_thread(lambda: svc.details(entry_id, cancel=cancel))
         time.sleep(0.3)
@@ -313,11 +316,14 @@ def test_slow_dns_resolution_is_bounded_and_cancellable(tmp_path, monkeypatch):
         outcome.join(5)
         assert outcome.finished is not None and outcome.finished - cancelled_at < 1.0
         assert isinstance(outcome.error, GameDockError)
+        assert all(p.poll() is not None for p in processes)
+        assert resolver_threads() == []
     finally:
-        gate.set()  # release the fixture resolver; the helper threads then end on their own
-        for thread in resolver_threads():
-            thread.join(3)
-    assert resolver_threads() == []
+        for process in processes:
+            if process.poll() is None:
+                process.kill()
+            process.communicate(timeout=2)
+
 
 
 def test_slow_tcp_connect_is_bounded_and_cancellable(tmp_path, allow_loopback, monkeypatch):
@@ -790,15 +796,15 @@ def test_redirect_bodies_are_not_read_into_memory(tmp_path, site_factory, stop):
 def test_connect_falls_through_to_the_next_validated_address(tmp_path, site_factory, monkeypatch):
     site = site_factory({"/two-free-download/": ARTICLE})
     site_port = site.server.server_address[1]
-    real = socket.getaddrinfo
+    real = catalog_http._resolve
     with full_backlog_listener() as dead_port:
-        def two_addresses(host, port, *args, **kwargs):
+        def two_addresses(host, port, budget):
             if host == "two.test":
                 return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", dead_port)),
                         (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", site_port))]
-            return real(host, port, *args, **kwargs)
+            return real(host, port, budget)
 
-        monkeypatch.setattr(socket, "getaddrinfo", two_addresses)
+        monkeypatch.setattr(catalog_http, "_resolve", two_addresses)
         monkeypatch.setattr(catalog_http, "METADATA_BUDGET", 5.0, raising=False)
         monkeypatch.setattr(catalog_http, "ADDRESS_CONNECT_LIMIT", 0.5, raising=False)
         svc = CatalogService(tmp_path / "data")

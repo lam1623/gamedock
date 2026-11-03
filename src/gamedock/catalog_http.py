@@ -18,10 +18,13 @@ import errno
 import functools
 import http.client
 import ipaddress
+import json
 import os
 import selectors
 import socket
 import ssl
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -98,30 +101,52 @@ def _is_public(ip: str) -> bool:
         return False
 
 
+_RESOLVER_CODE = (
+    "import json,socket,sys; "
+    "print(json.dumps(socket.getaddrinfo(sys.argv[1],int(sys.argv[2]),type=socket.SOCK_STREAM)))"
+)
+
+
+def _start_resolver(host: str, port: int) -> subprocess.Popen:
+    """Fresh interpreter: no forked Qt/NSS locks and no shell or untrusted executable path."""
+    return subprocess.Popen(
+        [sys.executable, "-c", _RESOLVER_CODE, host, str(port)],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, start_new_session=True,
+    )
+
+
 def _resolve(host: str, port: int, budget: Budget) -> list[tuple]:
-    """getaddrinfo bounded by the budget.
-
-    getaddrinfo cannot be interrupted, so it runs in a short-lived daemon helper and the caller
-    waits in slices. On cancel or deadline the caller leaves at once; the helper only finishes the
-    system resolver's own bounded lookup, holds no socket or file, and then exits.
-    """
-    box: dict = {}
-    done = threading.Event()
-
-    def lookup() -> None:
+    """Own, cancel and reap the blocking OS resolver instead of abandoning a daemon thread."""
+    budget.left()  # An already-cancelled/expired operation must start no helper.
+    try:
+        process = _start_resolver(host, port)
+    except OSError as exc:
+        raise GameDockError("No se pudo iniciar la consulta DNS") from exc
+    try:
+        while True:
+            try:
+                output, _ = process.communicate(timeout=budget.wait())
+                break
+            except subprocess.TimeoutExpired:
+                continue
+        budget.left()
+        if process.returncode:
+            raise GameDockError(f"No se pudo resolver {host}")
         try:
-            box["infos"] = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-        except OSError as exc:
-            box["error"] = exc
-        finally:
-            done.set()
-
-    threading.Thread(target=lookup, name=f"gamedock-resolve-{host[:40]}", daemon=True).start()
-    while not done.wait(budget.wait()):
-        pass
-    if "error" in box:
-        raise GameDockError(f"No se pudo resolver {host}") from box["error"]
-    return box["infos"]
+            return [tuple(row[:4]) + (tuple(row[4]),) for row in json.loads(output)]
+        except (ValueError, TypeError, IndexError) as exc:
+            raise GameDockError("La consulta DNS devolvió una respuesta no válida") from exc
+    finally:
+        if process.poll() is None:
+            try:
+                process.terminate()
+            except ProcessLookupError:
+                pass
+        try:
+            process.communicate(timeout=0.3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.communicate(timeout=0.5)
 
 
 def _public_addresses(host: str, port: int, budget: Budget) -> list[tuple]:
