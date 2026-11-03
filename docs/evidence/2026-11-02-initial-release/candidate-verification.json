@@ -1,0 +1,190 @@
+{
+  "stage": "candidate, final independent review and stable install still pending",
+  "tested_code_sha": "b0c32b4a98a7406f3852bf297981fd97aee4e2cc",
+  "tests": {
+    "tests": 269,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "testcases_enumerated": 269
+  },
+  "coverage": {
+    "covered_lines": 3860,
+    "num_statements": 4169,
+    "percent_covered": 92.58815063564404,
+    "percent_covered_display": "93",
+    "missing_lines": 309,
+    "excluded_lines": 12,
+    "percent_statements_covered": 92.58815063564404,
+    "percent_statements_covered_display": "93"
+  },
+  "lint": "passed (ruff check src scripts tests)",
+  "catalog_stats": {
+    "indexed": 95780,
+    "last_sync": "2026-11-02T23:28:57+00:00",
+    "complete": true
+  },
+  "catalog_recovery": {
+    "scope": "Final parser live scan plus exact transient-failure retries; metadata only, no games downloaded",
+    "previous_receipt": "catalog-final-scan.json",
+    "recovered": [
+      {
+        "sitemap": "post-sitemap20.xml",
+        "attempt": 1,
+        "saved_records": 1000
+      },
+      {
+        "sitemap": "post-sitemap51.xml",
+        "attempt": 1,
+        "saved_records": 1000
+      }
+    ],
+    "sitemaps_done": 96,
+    "sitemaps_total": 96,
+    "stats": {
+      "indexed": 95780,
+      "last_sync": "2026-11-02T23:28:57+00:00",
+      "complete": true
+    },
+    "complete": true
+  },
+  "controlled_pipeline": {
+    "scope": "Controlled HTTP ZIP -> real native Qt UI -> registration -> bwrap worker -> trusted desktop, not commercial gameplay",
+    "archive_bytes": 16330,
+    "archive_sha256": "2a07b62d1497654f4f731ab66975d75cbbfe1f4c9a8d087db02d4ecb516833e2",
+    "registered_jobs": 1,
+    "fixture_launches": 1,
+    "ui_process_exit": 0,
+    "game_survived_ui_exit": true,
+    "desktop_trusted": true,
+    "game_exit_code": 0
+  },
+  "proton_fixture": {
+    "scope": "Real installed Steam Flatpak/Proton permission checks in private fixture state, not gameplay.",
+    "runtime": "Proton - Experimental",
+    "preparation": {
+      "game_id": "b418890e-a33a-4c75-bcd6-26b56dd6fe55",
+      "status": "prepared",
+      "message": "Preparado (no verificado en juego).",
+      "checks": [
+        {
+          "name": "exe",
+          "passed": true,
+          "detail": "/home/lino/AI/personal/games/.tmp/gamedock-build/proton-smoke/fixture/cmd.exe"
+        },
+        {
+          "name": "userdata",
+          "passed": true,
+          "detail": "/home/lino/AI/personal/games/.tmp/gamedock-build/proton-smoke/library/games/b418890e-a33a-4c75-bcd6-26b56dd6fe55/userdata"
+        },
+        {
+          "name": "runtime",
+          "passed": true,
+          "detail": "Proton - Experimental (flatpak)"
+        },
+        {
+          "name": "prefix",
+          "passed": true,
+          "detail": "/home/lino/AI/personal/games/.tmp/gamedock-build/proton-smoke/library/games/b418890e-a33a-4c75-bcd6-26b56dd6fe55/prefix"
+        },
+        {
+          "name": "vc_redist",
+          "passed": true,
+          "detail": "VC++ x64 instalado en el prefix (código 0)"
+        }
+      ],
+      "log_path": "/home/lino/AI/personal/games/.tmp/gamedock-build/proton-smoke/library/games/b418890e-a33a-4c75-bcd6-26b56dd6fe55/logs/prepare.log"
+    },
+    "checks": [
+      {
+        "name": "Read-only installation blocks writes",
+        "passed": true,
+        "writable_game_dir": false,
+        "marker_exists": false,
+        "execution": {
+          "return_code": 1,
+          "stdout": "",
+          "stderr": "",
+          "status": {
+            "game_id": "b418890e-a33a-4c75-bcd6-26b56dd6fe55",
+            "status": "failed",
+            "pid": null,
+            "exit_code": 1,
+            "log_path": "/home/lino/AI/personal/games/.tmp/gamedock-build/proton-smoke/library/games/b418890e-a33a-4c75-bcd6-26b56dd6fe55/logs/run.log",
+            "message": "El proceso terminó con código 1"
+          }
+        }
+      },
+      {
+        "name": "Explicit writable opt-in works",
+        "passed": true,
+        "writable_game_dir": true,
+        "marker_exists": true,
+        "execution": {
+          "return_code": 0,
+          "stdout": "",
+          "stderr": "",
+          "status": {
+            "game_id": "b418890e-a33a-4c75-bcd6-26b56dd6fe55",
+            "status": "exited",
+            "pid": null,
+            "exit_code": 0,
+            "log_path": "/home/lino/AI/personal/games/.tmp/gamedock-build/proton-smoke/library/games/b418890e-a33a-4c75-bcd6-26b56dd6fe55/logs/run.log",
+            "message": "Cerrado"
+          }
+        }
+      },
+      {
+        "name": "Original installed Wine binary unchanged",
+        "passed": true
+      }
+    ]
+  },
+  "rar5_fixture": {
+    "scope": "Official libarchive RAR5 fixture, no game files or execution",
+    "source": "https://raw.githubusercontent.com/libarchive/libarchive/master/libarchive/test/test_read_format_rar5_multiple_files.rar.uu",
+    "archive_bytes": 1656,
+    "sha256": "65305723965a55a89b7e120d54807c6ae30b69532712aa20d3934296799e923b",
+    "extracted_files": [
+      "test1.bin",
+      "test2.bin",
+      "test3.bin",
+      "test4.bin"
+    ],
+    "passed": true
+  },
+  "source_hashes": {
+    "pyproject.toml": "c8a0d0ec8bc4161125c70dfe1700bb89338c50d56860f74669cb6df592ea8edc",
+    "scripts/install_app.py": "df1c80b894b8aa02952441c674c73e2b8c3457bf16e1b80beed875ab9265d2c3",
+    "src/gamedock/__init__.py": "5e43551dc3220acd85e56329b39dc5d209b3d034f02c15f6d7ba501f8a674053",
+    "src/gamedock/__main__.py": "57e728690aa24c13ef2c89e0c6a65b61ab4a1ae906b7d01e8c0e134328c3342b",
+    "src/gamedock/archives.py": "6e3d7709e6282847e437f2a504c2417c192b30b627f790a7e1f9d08ba1870cb8",
+    "src/gamedock/assets/gamedock.svg": "4454d1faad4029998bed2f336ef8db83a93605384d4523902ef3c396c4761d61",
+    "src/gamedock/catalog.py": "9223459632edbc32a508e12c4138fb9526dfc54aec44de26d5f4b78a7dcd5f90",
+    "src/gamedock/catalog_http.py": "2f11af305d114e026b7cbe48216ba956723a7b8b9fa15e48fbdfcf03fb3d0242",
+    "src/gamedock/catalog_store.py": "27ff55daa3f9cd9c6e30a3507cc1049dd24f9671e4a8e98d3d25c902028ee900",
+    "src/gamedock/cli.py": "38d07ac6796fa55ff22eb2932ed5c872cdda552615bda6334b768524b6ff199e",
+    "src/gamedock/desktop.py": "277503c1c50467056a96574f081e22b5f81b42b2175acc95bd330fb01be43454",
+    "src/gamedock/downloads.py": "2834206c476005f0e245d04e31f80d0edbe887e1567e9c3a0d047bdb09dd451a",
+    "src/gamedock/errors.py": "c281496d51078b2cae2d6fce4a839d0c77971266cd3b98903cbcf8a9b880af20",
+    "src/gamedock/runner.py": "a76825924f5fbba8ebdb241b462d59fd662aef3eafc6280bc53585bebe257916",
+    "src/gamedock/runtimes.py": "724ac3592c74a50b7acf96fe9ef41ca95ee72816ed7e7f015010f88b15e79f29",
+    "src/gamedock/service.py": "13c47603da545952b3acb6d6d1cfaeb7e277a8ff703a0418ac7b6831dc256d9d",
+    "src/gamedock/storage.py": "fec9a846a1f134f4323e479eead87c0dfce86e06011ce11ed6a853b42ca50c31",
+    "src/gamedock/ui/__init__.py": "dc3f4dc24d286aedc1f955d77be36c48a79de67b408ef9c85cb558c317da226d",
+    "src/gamedock/ui/art.py": "301d190191fba49b3af1ac93ecd7dcdd473b3e53bb145bb95a91f27e5536a418",
+    "src/gamedock/ui/catalog.py": "2bf32ddb1e6c7f3f45a116272ff4ac43ee774345da0acef89ed2dbce5620cc54",
+    "src/gamedock/ui/catalog_strings.py": "fb670a66cb0cb6f3be26ad2fa3441937a1656f812f093da7969773e9bb816e25",
+    "src/gamedock/ui/dialogs.py": "cba6acf40da6196d843d8d053fd2519dd3c4ee7ef44064db7f39beadbfa86aba",
+    "src/gamedock/ui/strings.py": "82e0dad41cb757b23dc0cd70d1884213830687a781c73fa876de8cf69e88ad1e",
+    "src/gamedock/ui/styles.py": "df8a4bcc65ccba551af98d61c3300ff8fc4c1c5cf4c02bdb9946352bf7c48b50",
+    "src/gamedock/ui/window.py": "ef54a0cfe6d8f7513859d6aa3965b4f3470b90d0ccdfd2bedba1d635510be52b",
+    "src/gamedock/ui/workers.py": "7c036b5c71b43b73d6bbc69026f8a7f3e2523eeeb7d4da4731a23aff377e9cfb"
+  },
+  "bounds": [
+    "Indexed pages are not unique playable games",
+    "Commercial-game downloads and universal compatibility are not asserted",
+    "Manual source hosts remain manual",
+    "Stable desktop installation is not yet asserted"
+  ]
+}
