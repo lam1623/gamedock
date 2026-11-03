@@ -547,6 +547,8 @@ def test_download_shows_real_bytes_and_cancel_works_while_busy(qtbot, panel, cat
     # Another selection is busy loading too; Cancel still acts.
     catalog.details_gates["azure-striker-gunvolt-free-download-vi1"] = threading.Event()
     select_row(result_list(panel), "Azure")
+    # The live transfer is announced in the catalog; its controls live in Descargas.
+    click(qtbot, child(panel, QPushButton, "catalogShowDownloadsButton"))
     jobs.setCurrentRow(0)
     cancel = child(panel, QPushButton, "downloadCancelButton")
     click(qtbot, cancel)
@@ -574,6 +576,7 @@ def test_download_extract_and_installer_notice(qtbot, panel, catalog):
     jobs = child(panel, QListWidget, "downloadJobList")
     qtbot.waitUntil(lambda: jobs.count() == 1 and "Descargado" in jobs.item(0).text(),
                     timeout=3000)
+    panel.show_downloads()
     jobs.setCurrentRow(0)
     extract = child(panel, QPushButton, "downloadExtractButton")
     register = child(panel, QPushButton, "downloadRegisterButton")
@@ -621,6 +624,8 @@ def test_register_emits_game_added_and_library_selects_it(qtbot, window, catalog
     panel = open_catalog(qtbot, window)
     jobs = child(panel, QListWidget, "downloadJobList")
     qtbot.waitUntil(lambda: jobs.count() == 1, timeout=3000)
+    click(qtbot, child(window, QPushButton, "downloadsNavButton"))
+    assert jobs.isVisible()
     jobs.setCurrentRow(0)
     added = []
     panel.game_added.connect(added.append)
