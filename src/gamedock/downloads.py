@@ -21,7 +21,7 @@ from urllib.parse import unquote, urlsplit
 from bs4 import BeautifulSoup
 
 from . import catalog_http
-from .catalog_http import host_of
+from .catalog_http import Cancelled, host_of
 from .errors import GameDockError
 
 CHUNK = 64 * 1024
@@ -31,6 +31,13 @@ MAX_PAGE_BYTES = 2 * 1024 * 1024
 PIXELDRAIN_API = "https://pixeldrain.com/api/file"
 MEDIAFIRE_HOSTS = {"mediafire.com"}
 _HTML_START = (b"<!doctype", b"<html", b"<head", b"<body", b"<?xml")
+
+# Wall-clock bounds for one payload. Name resolution, connect, TLS, redirects and the response
+# headers share HEADER_BUDGET; the body then gets an explicit long budget of its own, and a host
+# that sends nothing for IDLE_LIMIT seconds is treated as stalled. Cancel interrupts any phase.
+HEADER_BUDGET = 30.0
+TRANSFER_BUDGET = 24 * 3600.0
+IDLE_LIMIT = 60.0
 
 ARCHIVE_EXTENSIONS = (".zip", ".rar", ".7z", ".iso", ".tar", ".tgz", ".gz", ".xz")
 
@@ -63,10 +70,6 @@ def classify(url: str) -> dict:
     if parts.path.lower().endswith(ARCHIVE_EXTENSIONS):
         return {"host": host, "kind": "direct"}
     return {"host": host, "kind": "manual"}
-
-
-class Cancelled(Exception):
-    """Raised inside a transfer when the caller's cancel event is set."""
 
 
 @dataclass(frozen=True)
@@ -128,8 +131,8 @@ def process_start(pid: int) -> str:
         return ""
 
 
-def _mediafire_download(page_url: str) -> Resolved:
-    body, final = catalog_http.fetch_bytes(page_url, MAX_PAGE_BYTES)
+def _mediafire_download(page_url: str, cancel) -> Resolved:
+    body, final = catalog_http.fetch_bytes(page_url, MAX_PAGE_BYTES, cancel=cancel)
     if not _is_mediafire(host_of(final)):
         raise GameDockError("MediaFire redirigió fuera de su dominio")
     soup = BeautifulSoup(body.decode("utf-8", "replace"), "html.parser")
@@ -143,9 +146,9 @@ def _mediafire_download(page_url: str) -> Resolved:
     return Resolved(href, name or unquote(parts.path.rsplit("/", 1)[-1]), None)
 
 
-def _pixeldrain_download(url: str) -> Resolved:
+def _pixeldrain_download(url: str, cancel) -> Resolved:
     file_id = _PIXELDRAIN_PATH.match(urlsplit(url).path).group(1)
-    body, _ = catalog_http.fetch_bytes(f"{PIXELDRAIN_API}/{file_id}/info", 64 * 1024)
+    body, _ = catalog_http.fetch_bytes(f"{PIXELDRAIN_API}/{file_id}/info", 64 * 1024, cancel=cancel)
     try:
         info = json.loads(body)
         if not isinstance(info, dict):
@@ -160,13 +163,13 @@ def _pixeldrain_download(url: str) -> Resolved:
     return Resolved(f"{PIXELDRAIN_API}/{file_id}?download", info["name"], size)
 
 
-def resolve(url: str) -> Resolved:
+def resolve(url: str, cancel=None) -> Resolved:
     """Turn a selected mirror link into a binary URL (raises for manual hosts)."""
     kind = classify(url)["kind"]
     if kind == "pixeldrain":
-        return _pixeldrain_download(url)
+        return _pixeldrain_download(url, cancel)
     if kind == "mediafire":
-        return _mediafire_download(url)
+        return _mediafire_download(url, cancel)
     if kind == "direct":
         return Resolved(url, unquote(urlsplit(url).path.rsplit("/", 1)[-1]), None)
     raise GameDockError(f"{host_of(url)} es un enlace manual: ábrelo en el navegador")
@@ -182,7 +185,9 @@ def _check_space(directory: Path, needed: int) -> None:
 
 def transfer(source: Resolved, job_dir: Path, on_progress, cancel=None) -> tuple[Path, str, int]:
     """Stream the payload to job_dir. Returns (archive_path, sha256, bytes). Cleans up on failure."""
-    response = catalog_http.open_url(source.url, timeout=30)
+    budget = catalog_http.Budget(HEADER_BUDGET, cancel)
+    response = catalog_http.open_url(source.url, budget=budget)
+    budget.extend(TRANSFER_BUDGET, idle=IDLE_LIMIT)
     try:
         if response.headers.get_content_type() in ("text/html", "application/xhtml+xml"):
             raise GameDockError("El enlace devolvió una página HTML, no un archivo")

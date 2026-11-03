@@ -4,13 +4,26 @@ Every request, including each redirect hop, is validated: http/https only, no cr
 URL, and the host must resolve to globally routable addresses. The connection is made to the
 address that was just validated, so a hostname cannot be re-resolved to a private target between
 the check and the connect.
+
+Every request also runs under a :class:`Budget`: one wall-clock deadline and the caller's cancel
+Event, shared by name resolution, connect, TLS handshake, redirects, headers and body. Socket
+timeouts are only inactivity limits, so a host trickling one byte per second would defeat them;
+here no blocking wait lasts longer than ``SLICE`` before the deadline and the Event are checked
+again. The transport is still urllib/http.client with certificate and hostname verification.
 """
 
 from __future__ import annotations
 
+import errno
+import functools
 import http.client
 import ipaddress
+import os
+import selectors
 import socket
+import ssl
+import threading
+import time
 import urllib.error
 import urllib.request
 from urllib.parse import urljoin, urlsplit
@@ -19,6 +32,8 @@ from .errors import GameDockError
 
 USER_AGENT = "GameDock/0.1 (+local catalog client)"
 MAX_REDIRECTS = 5
+METADATA_BUDGET = 30.0  # seconds for one whole metadata request (robots, article, resolver API)
+SLICE = 0.2  # longest single blocking wait between two cancellation/deadline checks
 
 
 class HTTPStatusError(GameDockError):
@@ -29,6 +44,55 @@ class HTTPStatusError(GameDockError):
         self.status = status
 
 
+class Cancelled(Exception):
+    """The caller's cancel Event was set. Deliberately not a GameDockError."""
+
+
+class TimedOut(GameDockError):
+    """The request's wall-clock budget or its idle limit ran out."""
+
+
+class Budget:
+    """Wall-clock deadline, optional idle limit and cancel Event for one logical request."""
+
+    def __init__(self, seconds: float, cancel: threading.Event | None = None):
+        self.cancel = cancel
+        self.host = ""
+        self.idle: float | None = None
+        self.deadline = time.monotonic() + seconds
+        self.last_data = time.monotonic()
+
+    def extend(self, seconds: float, *, idle: float | None = None) -> None:
+        """Start a new phase (the payload body) with its own budget and idle limit."""
+        now = time.monotonic()
+        self.deadline = now + seconds
+        self.idle = idle
+        self.last_data = now
+
+    def received(self, count: int) -> None:
+        if count:
+            self.last_data = time.monotonic()
+
+    def left(self) -> float:
+        """Seconds left; raises Cancelled or TimedOut instead of returning a non-positive value."""
+        if self.cancel is not None and self.cancel.is_set():
+            raise Cancelled
+        now = time.monotonic()
+        left = self.deadline - now
+        if left <= 0:
+            raise TimedOut(f"{self.host or 'El servidor'}: tiempo de espera agotado")
+        if self.idle is not None:
+            idle_left = self.last_data + self.idle - now
+            if idle_left <= 0:
+                raise TimedOut(f"{self.host or 'El servidor'} dejó de enviar datos")
+            left = min(left, idle_left)
+        return left
+
+    def wait(self) -> float:
+        """The next blocking wait: never longer than SLICE, so cancel is seen promptly."""
+        return min(self.left(), SLICE)
+
+
 def _is_public(ip: str) -> bool:
     try:
         return ipaddress.ip_address(ip).is_global
@@ -36,18 +100,41 @@ def _is_public(ip: str) -> bool:
         return False
 
 
-def _public_addresses(host: str, port: int) -> list[tuple]:
-    try:
-        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    except socket.gaierror as exc:
-        raise GameDockError(f"No se pudo resolver {host}") from exc
+def _resolve(host: str, port: int, budget: Budget) -> list[tuple]:
+    """getaddrinfo bounded by the budget.
+
+    getaddrinfo cannot be interrupted, so it runs in a short-lived daemon helper and the caller
+    waits in slices. On cancel or deadline the caller leaves at once; the helper only finishes the
+    system resolver's own bounded lookup, holds no socket or file, and then exits.
+    """
+    box: dict = {}
+    done = threading.Event()
+
+    def lookup() -> None:
+        try:
+            box["infos"] = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        except OSError as exc:
+            box["error"] = exc
+        finally:
+            done.set()
+
+    threading.Thread(target=lookup, name=f"gamedock-resolve-{host[:40]}", daemon=True).start()
+    while not done.wait(budget.wait()):
+        pass
+    if "error" in box:
+        raise GameDockError(f"No se pudo resolver {host}") from box["error"]
+    return box["infos"]
+
+
+def _public_addresses(host: str, port: int, budget: Budget) -> list[tuple]:
+    infos = _resolve(host, port, budget)
     bad = [i for i in infos if not _is_public(i[4][0].split("%")[0])]
     if bad or not infos:
         raise GameDockError(f"Destino no público rechazado: {host}")
     return infos
 
 
-def check_url(url: str) -> str:
+def check_url(url: str, budget: Budget | None = None) -> str:
     """Return the URL if it is a plain public http(s) URL, else raise GameDockError."""
     try:
         parts = urlsplit(url)
@@ -60,45 +147,127 @@ def check_url(url: str) -> str:
         raise GameDockError("Enlace con credenciales rechazado")
     if any(c in url for c in ("\r", "\n", "\x00")):
         raise GameDockError("URL no válida")
-    _public_addresses(parts.hostname, port or (443 if parts.scheme == "https" else 80))
+    _public_addresses(parts.hostname, port or (443 if parts.scheme == "https" else 80),
+                      budget or Budget(METADATA_BUDGET))
     return url
 
 
-def _safe_connect(address, timeout=None, source_address=None):
+def _guarded(sock, call, *args):
+    """Run one socket read/handshake in SLICE-long waits until it returns, checking the budget."""
+    while True:
+        sock.settimeout(sock.budget.wait())
+        try:
+            return call(*args)
+        except TimeoutError:  # only this slice expired; the operation is safe to repeat
+            continue
+
+
+class _GuardedSocket(socket.socket):
+    budget: Budget
+
+    def recv_into(self, buffer, nbytes=0, flags=0):
+        count = _guarded(self, super().recv_into, buffer, nbytes, flags)
+        self.budget.received(count)
+        return count
+
+    def recv(self, bufsize, flags=0):
+        data = _guarded(self, super().recv, bufsize, flags)
+        self.budget.received(len(data))
+        return data
+
+    def sendall(self, data, flags=0):
+        self.settimeout(self.budget.left())  # a request line and headers: one bounded send
+        return super().sendall(data, flags)
+
+
+class _GuardedSSLSocket(ssl.SSLSocket):
+    budget: Budget
+
+    def recv_into(self, buffer, nbytes=None, flags=0):
+        count = _guarded(self, super().recv_into, buffer, nbytes, flags)
+        self.budget.received(count)
+        return count
+
+    def recv(self, buflen=1024, flags=0):
+        data = _guarded(self, super().recv, buflen, flags)
+        self.budget.received(len(data))
+        return data
+
+    def sendall(self, data, flags=0):
+        self.settimeout(self.budget.left())
+        return super().sendall(data, flags)
+
+
+def _connect(sock: socket.socket, sockaddr, budget: Budget) -> None:
+    """Non-blocking connect, polled in slices so cancel and the deadline interrupt it."""
+    sock.setblocking(False)
+    code = sock.connect_ex(sockaddr)
+    if code not in (0, errno.EINPROGRESS, errno.EAGAIN, errno.EWOULDBLOCK):
+        raise OSError(code, os.strerror(code))
+    if code:
+        with selectors.DefaultSelector() as selector:
+            selector.register(sock, selectors.EVENT_WRITE)
+            while not selector.select(budget.wait()):
+                pass
+        code = sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+        if code:
+            raise OSError(code, os.strerror(code))
+
+
+def _safe_connect(address, budget: Budget):
     host, port = address
     last: OSError | None = None
-    for family, kind, proto, _name, sockaddr in _public_addresses(host, port):
-        sock = socket.socket(family, kind, proto)
+    for family, kind, proto, _name, sockaddr in _public_addresses(host, port, budget):
+        sock = _GuardedSocket(family, kind, proto)
+        sock.budget = budget
         try:
-            sock.settimeout(timeout)
-            sock.connect(sockaddr)
+            _connect(sock, sockaddr, budget)
             return sock
-        except OSError as exc:
+        except BaseException as exc:
             sock.close()
+            if not isinstance(exc, OSError):
+                raise
             last = exc
     raise last or OSError(f"No se pudo conectar con {host}")
 
 
+@functools.cache
+def _tls_context() -> ssl.SSLContext:
+    """The default verifying context (CERT_REQUIRED + hostname check) with guarded sockets."""
+    context = ssl.create_default_context()
+    context.sslsocket_class = _GuardedSSLSocket
+    return context
+
+
 class _HTTPConnection(http.client.HTTPConnection):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, budget: Budget, **kwargs):
         super().__init__(*args, **kwargs)
-        self._create_connection = _safe_connect
+        self._create_connection = lambda address, *_rest: _safe_connect(address, budget)
 
 
 class _HTTPSConnection(http.client.HTTPSConnection):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, budget: Budget, **kwargs):
         super().__init__(*args, **kwargs)
-        self._create_connection = _safe_connect
+        self._create_connection = lambda address, *_rest: _safe_connect(address, budget)
+
+    def connect(self) -> None:
+        http.client.HTTPConnection.connect(self)  # validated, pinned, guarded TCP socket
+        budget = self.sock.budget
+        tls = self._context.wrap_socket(self.sock, server_hostname=self.host, do_handshake_on_connect=False)
+        tls.budget = budget
+        self.sock = tls
+        _guarded(tls, tls.do_handshake)
 
 
 class _HTTPHandler(urllib.request.HTTPHandler):
     def http_open(self, req):
-        return self.do_open(_HTTPConnection, req)
+        return self.do_open(functools.partial(_HTTPConnection, budget=req.budget), req)
 
 
 class _HTTPSHandler(urllib.request.HTTPSHandler):
     def https_open(self, req):
-        return self.do_open(_HTTPSConnection, req)
+        return self.do_open(functools.partial(_HTTPSConnection, budget=req.budget), req,
+                            context=_tls_context())
 
 
 class _Redirect(urllib.request.HTTPRedirectHandler):
@@ -106,8 +275,11 @@ class _Redirect(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         target = urljoin(req.full_url, newurl)
-        check_url(target)  # raises GameDockError for private/loopback/odd-scheme hops
-        return super().redirect_request(req, fp, code, msg, headers, target)
+        check_url(target, req.budget)  # raises GameDockError for private/loopback/odd-scheme hops
+        new = super().redirect_request(req, fp, code, msg, headers, target)
+        if new is not None:
+            new.budget = req.budget  # every hop shares the request's one deadline and Event
+        return new
 
 
 _OPENER = urllib.request.build_opener(
@@ -119,13 +291,19 @@ def host_of(url: str) -> str:
     return (urlsplit(url).hostname or "").lower()
 
 
-def open_url(url: str, *, timeout: float = 20.0, headers: dict[str, str] | None = None):
-    """Open a validated public URL. The caller must close the response."""
-    check_url(url)
+def open_url(url: str, *, budget: Budget | None = None, headers: dict[str, str] | None = None):
+    """Open a validated public URL under `budget`. The caller must close the response.
+
+    Raises Cancelled when the budget's Event is set, GameDockError (TimedOut included) otherwise.
+    """
+    budget = budget or Budget(METADATA_BUDGET)
+    budget.host = budget.host or host_of(url)
+    check_url(url, budget)
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    request.budget = budget
     try:
-        return _OPENER.open(request, timeout=timeout)
-    except GameDockError:
+        return _OPENER.open(request, timeout=SLICE)
+    except (GameDockError, Cancelled):
         raise
     except urllib.error.HTTPError as exc:
         exc.close()
@@ -146,9 +324,10 @@ def read_limited(response, limit: int) -> bytes:
     return data
 
 
-def fetch_bytes(url: str, limit: int, *, timeout: float = 20.0) -> tuple[bytes, str]:
-    """Return (body, final_url) for a bounded GET."""
-    response = open_url(url, timeout=timeout)
+def fetch_bytes(url: str, limit: int, *, cancel: threading.Event | None = None,
+                seconds: float | None = None) -> tuple[bytes, str]:
+    """Return (body, final_url) for a bounded GET that ends within `seconds` (METADATA_BUDGET)."""
+    response = open_url(url, budget=Budget(METADATA_BUDGET if seconds is None else seconds, cancel))
     try:
         return read_limited(response, limit), response.geturl()
     except (OSError, http.client.HTTPException) as exc:

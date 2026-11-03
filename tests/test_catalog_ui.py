@@ -130,7 +130,7 @@ class FakeCatalog:
         self._call("get_entry", entry_id)
         return dict(self.entries[entry_id])
 
-    def details(self, entry_id: str) -> dict:
+    def details(self, entry_id: str, cancel=None) -> dict:
         self._call("details", entry_id)
         gate = self.details_gates.get(entry_id)
         if gate is not None:

@@ -10,15 +10,17 @@ import shutil
 import threading
 import time
 import uuid
-import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 
+import defusedxml.ElementTree as SafeET
 from bs4 import BeautifulSoup
+from defusedxml import DefusedXmlException
 
 from . import archives, catalog_http, downloads
+from .catalog_http import Cancelled
 from .catalog_store import CatalogStore, entry_dict, job_dict, redact
 from .downloads import classify
 from .errors import GameDockError
@@ -31,12 +33,13 @@ SOURCE_HOSTS = frozenset({"repack-games.com", "www.repack-games.com"})
 MAX_INDEX_BYTES = 2 * 1024 * 1024
 MAX_SITEMAP_BYTES = 12 * 1024 * 1024
 MAX_ARTICLE_BYTES = 3 * 1024 * 1024
+MAX_URL_CHARS = 500
+SITEMAP_BUDGET = 120.0  # seconds for one sitemap of up to MAX_SITEMAP_BYTES
 MAX_LINKS = 40
 MAX_LIMIT = 200
 ROBOTS_TTL = 3600.0
 
 _POST_SITEMAP = re.compile(r"^post-sitemap\d*\.xml$")
-_DANGEROUS_XML = re.compile(rb"<!\s*(DOCTYPE|ENTITY)", re.IGNORECASE)
 
 
 def title_from_slug(slug: str) -> str:
@@ -68,20 +71,21 @@ def _clean(text: str, limit: int) -> str:
     return " ".join(text.split())[:limit]
 
 
-def _parse_xml(data: bytes, root_tag: str) -> list[ET.Element]:
-    """Parse bounded sitemap XML. DOCTYPE/ENTITY declarations are refused outright."""
-    if _DANGEROUS_XML.search(data):
-        raise GameDockError("XML con DOCTYPE o ENTITY rechazado")
+def _parse_xml(data: bytes, root_tag: str) -> list:
+    """Parse bounded sitemap XML. The parser itself refuses any DTD, entity or external reference,
+    whatever byte encoding the document declares (UTF-16 included)."""
     try:
-        root = ET.fromstring(data)
-    except ET.ParseError as exc:
+        root = SafeET.fromstring(data, forbid_dtd=True, forbid_entities=True, forbid_external=True)
+    except DefusedXmlException as exc:
+        raise GameDockError("XML con DTD o entidades rechazado") from exc
+    except SafeET.ParseError as exc:
         raise GameDockError(f"XML no válido: {exc}") from exc
     if root.tag.rsplit("}", 1)[-1] != root_tag:
         raise GameDockError(f"Se esperaba <{root_tag}>")
     return list(root)
 
 
-def _child_text(node: ET.Element, name: str) -> str:
+def _child_text(node, name: str) -> str:
     for child in node:
         if child.tag.rsplit("}", 1)[-1] == name:
             return (child.text or "").strip()
@@ -100,7 +104,7 @@ class CatalogService:
 
     # ---- robots -------------------------------------------------------------------------
 
-    def _check_robots(self, url: str) -> None:
+    def _check_robots(self, url: str, cancel=None) -> None:
         parts = urlsplit(url)
         origin = f"{parts.scheme}://{parts.netloc}"
         with self._robots_lock:
@@ -108,7 +112,7 @@ class CatalogService:
         if cached is None or time.monotonic() - cached[0] > ROBOTS_TTL:
             parser: RobotFileParser | None = RobotFileParser()
             try:
-                body, _ = catalog_http.fetch_bytes(origin + "/robots.txt", 512 * 1024)
+                body, _ = catalog_http.fetch_bytes(origin + "/robots.txt", 512 * 1024, cancel=cancel)
                 parser.parse(body.decode("utf-8", "replace").splitlines())
             except catalog_http.HTTPStatusError as exc:
                 if 400 <= exc.status < 500:
@@ -120,9 +124,9 @@ class CatalogService:
         if cached[1] is not None and not cached[1].can_fetch("GameDock", url):
             raise GameDockError(f"robots.txt no permite leer {parts.path or '/'}")
 
-    def _fetch_checked(self, url: str, limit: int) -> tuple[bytes, str]:
-        self._check_robots(url)
-        data, final = catalog_http.fetch_bytes(url, limit)
+    def _fetch_checked(self, url: str, limit: int, *, cancel=None, seconds=None) -> tuple[bytes, str]:
+        self._check_robots(url, cancel)
+        data, final = catalog_http.fetch_bytes(url, limit, cancel=cancel, seconds=seconds)
         if catalog_http.host_of(final) not in self.allowed_hosts:
             raise GameDockError("La respuesta salió del sitio de origen")
         return data, final
@@ -134,6 +138,9 @@ class CatalogService:
         errors: list[str] = []
         for node in _parse_xml(data, "sitemapindex"):
             loc = _child_text(node, "loc")
+            if len(loc) > MAX_URL_CHARS:
+                errors.append("Sitemap con URL demasiado larga rechazado")
+                continue
             parts = urlsplit(loc)
             if not _POST_SITEMAP.match(parts.path.rsplit("/", 1)[-1]):
                 continue  # pages, categories and tags are not articles
@@ -147,6 +154,8 @@ class CatalogService:
         records: dict[str, str] = {}
         for node in _parse_xml(data, "urlset"):
             loc = _child_text(node, "loc")
+            if len(loc) > MAX_URL_CHARS:
+                continue  # checked before urlsplit, which would copy an oversized string again
             parts = urlsplit(loc)
             if (
                 parts.scheme in ("http", "https")
@@ -156,7 +165,6 @@ class CatalogService:
                 and not parts.fragment
                 and parts.path.strip("/")
                 and not parts.path.startswith("/search/")
-                and len(loc) <= 500
             ):
                 records.setdefault(loc, _clean(_child_text(node, "lastmod"), 40))
         return list(records.items())
@@ -182,10 +190,14 @@ class CatalogService:
         def cancelled() -> bool:
             return bool(cancel and cancel.is_set())
 
-        data, _ = self._fetch_checked(self.index_url, MAX_INDEX_BYTES)
-        sitemaps, errors = self._post_sitemaps(data)
-        if not sitemaps:
-            errors.append("El índice no publica sitemaps de artículos")
+        try:
+            data, _ = self._fetch_checked(self.index_url, MAX_INDEX_BYTES, cancel=cancel)
+        except Cancelled:
+            sitemaps, errors = [], ["Cancelado"]
+        else:
+            sitemaps, errors = self._post_sitemaps(data)
+            if not sitemaps:
+                errors.append("El índice no publica sitemaps de artículos")
         total, done = len(sitemaps), 0
         report(0, total, "Índice leído")
         for url in sitemaps:
@@ -194,8 +206,11 @@ class CatalogService:
                 errors.append("Cancelado")
                 break
             try:
-                body, _ = self._fetch_checked(url, MAX_SITEMAP_BYTES)
+                body, _ = self._fetch_checked(url, MAX_SITEMAP_BYTES, cancel=cancel, seconds=SITEMAP_BUDGET)
                 self._save_batch(self._page_records(body))
+            except Cancelled:
+                errors.append("Cancelado")
+                break
             except GameDockError as exc:
                 errors.append(f"{name}: {exc}")
                 report(done, total, f"Error en {name}")
@@ -294,11 +309,14 @@ class CatalogService:
                 break
         return title, links
 
-    def details(self, entry_id: str) -> dict:
+    def details(self, entry_id: str, cancel=None) -> dict:
         entry = self.get_entry(entry_id)
         if catalog_http.host_of(entry["url"]) not in self.allowed_hosts:
             raise GameDockError("La entrada no pertenece al sitio de origen")
-        data, _ = self._fetch_checked(entry["url"], MAX_ARTICLE_BYTES)
+        try:
+            data, _ = self._fetch_checked(entry["url"], MAX_ARTICLE_BYTES, cancel=cancel)
+        except Cancelled as exc:
+            raise GameDockError("Cancelado") from exc
         title, links = self._parse_article(data)
         with self.store.write() as conn:
             if title:
@@ -408,7 +426,7 @@ class CatalogService:
             report(done, total, "Descargando")
 
         try:
-            source = downloads.resolve(link_url)
+            source = downloads.resolve(link_url, cancel)
             report(0, source.size, "Enlace resuelto")
             path, digest, size = downloads.transfer(source, job_dir, on_progress, cancel)
         except downloads.Cancelled:
@@ -452,8 +470,13 @@ class CatalogService:
                 "UPDATE jobs SET status='extracting', error='', owner_pid=?, owner_start=?, updated=? WHERE id=?",
                 (os.getpid(), downloads.process_start(os.getpid()), time.time(), job_id),
             )
+        job_dir = self._job_dir(job_id)
         try:
-            final = archives.extract_archive(archive, self._job_dir(job_id), progress, cancel)
+            # A crash after publication leaves this job's own tree without a ready row: adopt it
+            # only when it is provably the one published here, else extract (which never clobbers).
+            final = archives.adopt_published(archive, job_dir, cancel) or archives.extract_archive(
+                archive, job_dir, progress, cancel
+            )
             executables = archives.find_executables(final)
         except downloads.Cancelled:
             self._update_job(job_id, status="cancelled", error="Extracción cancelada")
@@ -471,6 +494,7 @@ class CatalogService:
         self._update_job(
             job_id, status="ready", extracted_dir=str(final), executables=json.dumps(executables), error=""
         )
+        archives.release_publication(job_dir)
         return self.get_job(job_id)
 
     def _owned_exe(self, job: dict, exe: str) -> Path:

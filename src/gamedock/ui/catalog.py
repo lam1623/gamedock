@@ -44,6 +44,14 @@ INSTALLER_NAME = re.compile(r"(setup|install)", re.IGNORECASE)
 
 Work = Callable[[Callable[[dict], None], threading.Event], Any]
 
+
+def _extractable(job: dict | None) -> bool:
+    """Downloaded, or a cancelled/failed extraction whose archive was kept (backend still checks)."""
+    job = job or {}
+    status = job.get("status")
+    return status == "downloaded" or (status in ("cancelled", "failed") and bool(job.get("archive_path")))
+
+
 CATALOG_STYLE = f"""
 QListWidget#catalogResultList, QListWidget#downloadJobList {{
     background: {styles.SURFACE}; border: 1px solid {styles.LINE}; border-radius: 10px;
@@ -651,7 +659,7 @@ class CatalogPanel(QWidget):
             self.retry_button.show()
             self._show_message(self.tr_("catalog.details.error", message=message), error=True)
 
-        self._start("details", lambda _p, _c: self.catalog.details(entry_id), done, failed,
+        self._start("details", lambda _p, cancel: self.catalog.details(entry_id, cancel=cancel), done, failed,
                     meta={"entry_id": entry_id})
 
     def _show_entry(self, entry: dict | None) -> None:
@@ -891,7 +899,7 @@ class CatalogPanel(QWidget):
         self.cancel_button.setEnabled(cancellable)
         free = op is None and not self._halted
         status = (job or {}).get("status")
-        self.extract_button.setEnabled(free and status == "downloaded")
+        self.extract_button.setEnabled(free and _extractable(job))
         has_exes = self.exe_combo.count() > 0
         self.exe_combo.setVisible(has_exes)
         self.exe_combo.setEnabled(has_exes and free)
@@ -916,7 +924,7 @@ class CatalogPanel(QWidget):
     def extract_selected_job(self) -> None:
         row = self._current_row()
         job = row["job"] if row else None
-        if job is None or job.get("status") != "downloaded" or row["op"] is not None:
+        if not _extractable(job) or row["op"] is not None:
             return
         job_id = job["id"]
 

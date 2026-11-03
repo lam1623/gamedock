@@ -720,3 +720,35 @@ def test_untrusted_tls_certificates_are_still_rejected(tmp_path, allow_loopback)
         entry_id = entry_for(svc, f"{site.base}/tls-free-download/")
         with pytest.raises(GameDockError, match="CERTIFICATE_VERIFY_FAILED"):
             svc.details(entry_id)
+
+
+def test_default_tls_context_still_requires_verified_certificates():
+    context = catalog_http._tls_context()
+    assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname is True
+
+
+def test_verified_tls_reads_are_bounded_and_cancellable(tmp_path, allow_loopback, stop, monkeypatch):
+    cert, key = self_signed(tmp_path)
+    trusted = catalog_http._tls_context.__wrapped__()  # same verifying factory, plus the fixture CA
+    trusted.load_verify_locations(cert)
+    monkeypatch.setattr(catalog_http, "_tls_context", lambda: trusted)
+    routes = {
+        "/robots.txt": (404, {}, b""),
+        "/fast-free-download/": ARTICLE,
+        "/slow-free-download/": trickle_body(ARTICLE, delay=0.1, stop=stop),  # ~12 s finite
+    }
+    with tls_site(routes, cert, key) as site:
+        svc = CatalogService(tmp_path / "data")
+        svc.allowed_hosts = {"127.0.0.1"}
+        fast = svc.details(entry_for(svc, f"{site.base}/fast-free-download/"))
+        assert fast["title_verified"] and fast["title"] == "Slow Fixture Free Download"
+        slow = entry_for(svc, f"{site.base}/slow-free-download/")
+        cancel = threading.Event()
+        outcome = in_thread(lambda: svc.details(slow, cancel=cancel))
+        wait_for(lambda: "/slow-free-download/" in site.hits or outcome.finished, 5)
+        time.sleep(0.3)
+        cancelled_at = time.monotonic()
+        cancel.set()
+        outcome.join(5)
+        assert outcome.finished is not None and outcome.finished - cancelled_at < 1.0
+        assert isinstance(outcome.error, GameDockError)

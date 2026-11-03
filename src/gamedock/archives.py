@@ -3,14 +3,21 @@
 Two passes: a header-only preflight (paths, types, sizes, free space), then extraction into a new
 private staging directory that is published with a rename. Nothing is ever written outside the
 staging directory, nothing is overwritten, and symlinks, hardlinks and devices are refused.
+
+Before the rename, a small owner record naming the staging directory's inode and the archive is
+made durable in the job directory. If the process dies after the rename but before the job is
+marked ready, a later retry adopts ``extracted/`` only when it is that very inode and still
+matches the archive's headers; any other existing directory is refused and left untouched.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import secrets
 import shutil
+import stat
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,6 +33,7 @@ MAX_PATH = 4000
 MIN_FREE_MARGIN = 64 * 1024 * 1024
 BLOCK = 1024 * 1024
 MAX_EXECUTABLES = 100
+OWNER_RECORD = ".extract-owner.json"  # never an archive name: downloads.safe_name strips dots
 
 _MULTIPART = re.compile(r"(\.part\d+\.rar|\.r\d{2}|\.z\d{2}|\.(7z|zip|rar)\.\d{3}|\.\d{3})$", re.IGNORECASE)
 _DRIVE = re.compile(r"^[A-Za-z]:")
@@ -163,6 +171,81 @@ def _write(archive: Path, staging: Path, members: list[Member], progress, cancel
         raise GameDockError("El archivo cambió entre la revisión y la extracción")
 
 
+def _fsync_dir(directory: Path) -> None:
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _owner_fields(job_dir: Path, archive: Path, tree: os.stat_result) -> dict:
+    held = os.stat(archive)
+    return {
+        "job": job_dir.name, "archive": archive.name, "archive_size": held.st_size,
+        "archive_mtime_ns": held.st_mtime_ns, "dev": tree.st_dev, "ino": tree.st_ino,
+    }
+
+
+def _record_owner(job_dir: Path, archive: Path, staging: Path) -> None:
+    """Durably name the staging tree (by inode) as this job's extraction before publishing it."""
+    body = json.dumps(_owner_fields(job_dir, archive, os.lstat(staging))).encode()
+    temp = job_dir / f"{OWNER_RECORD}.{secrets.token_hex(4)}"
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(body)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(temp, job_dir / OWNER_RECORD)
+    except BaseException:
+        temp.unlink(missing_ok=True)
+        raise
+    _fsync_dir(job_dir)
+
+
+def release_publication(job_dir: Path) -> None:
+    """The job's ready state is committed: the owner record is no longer needed."""
+    (Path(job_dir) / OWNER_RECORD).unlink(missing_ok=True)
+
+
+def adopt_published(archive: Path, job_dir: Path, cancel=None) -> Path | None:
+    """Return job_dir/extracted when it is provably the tree this job published, else None.
+
+    Proof: the durable owner record names this job, this archive (size and mtime) and the inode of
+    the staging directory that was renamed into place; the tree is still a real directory with that
+    inode and every archive member is present with its declared type and size, without symlinks.
+    Runs in the caller's worker thread; the member pass reads archive headers only.
+    """
+    archive, job_dir = Path(archive), Path(job_dir)
+    final = job_dir / "extracted"
+    record_path = job_dir / OWNER_RECORD
+    try:
+        tree = os.lstat(final)
+        if not stat.S_ISDIR(tree.st_mode) or os.path.islink(record_path):
+            return None
+        record = json.loads(record_path.read_bytes())
+    except (OSError, ValueError):
+        return None
+    if record != _owner_fields(job_dir, archive, tree):
+        return None
+    root = os.path.realpath(final)
+    for member in _members(archive, cancel):
+        path = final.joinpath(*member.parts)
+        try:
+            held = os.lstat(path)
+        except OSError:
+            return None
+        if os.path.realpath(path) != os.path.join(root, *member.parts):
+            return None  # a component was swapped for a symlink
+        if member.is_dir:
+            if not stat.S_ISDIR(held.st_mode):
+                return None
+        elif not stat.S_ISREG(held.st_mode) or held.st_size != member.size:
+            return None
+    return final
+
+
 def extract_archive(archive: Path, job_dir: Path, progress=None, cancel=None) -> Path:
     """Extract into job_dir/extracted via a private staging directory; return the final path."""
     archive, job_dir = Path(archive), Path(job_dir)
@@ -181,10 +264,13 @@ def extract_archive(archive: Path, job_dir: Path, progress=None, cancel=None) ->
         _write(archive, staging, members, progress, cancel)
         if os.path.lexists(final):
             raise GameDockError("Ya existe una carpeta extraída para esta descarga; no se sobrescribe")
+        _record_owner(job_dir, archive, staging)
         os.rename(staging, final)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
+        release_publication(job_dir)
         raise
+    _fsync_dir(job_dir)  # the rename itself is durable before the caller commits ready
     return final
 
 
