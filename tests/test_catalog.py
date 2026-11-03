@@ -274,7 +274,12 @@ def test_search_pagination_is_bounded_and_deterministic(tmp_path, site_factory):
 def test_entries_are_unverified_index_pages_until_details(tmp_path, site_factory):
     svc, site = indexed_service(tmp_path, site_factory, ["pentacore-free-download-vi1", "red-dead-redemption-2-download-vi512"])
     entry = svc.search("pentacore")["items"][0]
-    assert set(entry) == {"id", "url", "title", "title_verified", "lastmod", "details_loaded", "links"}
+    assert set(entry) == {
+        "id", "url", "title", "title_verified", "lastmod", "details_loaded", "links",
+        "description", "image_urls", "cover_path", "screenshot_paths",  # additive visual media keys
+    }
+    assert entry["description"] == "" and entry["image_urls"] == []
+    assert entry["cover_path"] == "" and entry["screenshot_paths"] == []
     assert entry["title"] == "Pentacore" and entry["title_verified"] is False
     assert entry["details_loaded"] is False and entry["links"] == []
     assert entry["url"] == f"{site.base}/pentacore-free-download-vi1/"
