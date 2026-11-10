@@ -448,6 +448,7 @@ class GamePageView(QScrollArea):
         self._sync_description()
 
     def _clear_versions(self) -> None:
+        self._version_shape = None
         for button in list(self._version_group.buttons()):
             self._version_group.removeButton(button)
             button.setParent(None)
@@ -455,6 +456,11 @@ class GamePageView(QScrollArea):
 
     def _fill_versions(self, versions: list[dict]) -> None:
         current = self._entry
+        shape = [(v.get("entry_id"), v.get("label"), v.get("date")) for v in versions]
+        if shape == getattr(self, "_version_shape", None) and self._version_group.buttons():
+            self._fill_source()  # same releases: keep the rows (and focus), refresh the links
+            return
+        self._version_shape = shape
         self._clear_versions()
         if not versions:
             return
@@ -1117,7 +1123,9 @@ class CatalogWorkspace(QWidget):
     def start_local(self, path: str, name: str | None = None) -> bool:
         started = self.downloads.start("", "", title=name or "", local_path=path, name=name)
         if started:
-            self.install_started.emit(name or path, False)
+            from pathlib import Path
+
+            self.install_started.emit(name or Path(path).stem, False)
         return started
 
     # --- lifecycle -------------------------------------------------------------------

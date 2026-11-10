@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import shiboken6
@@ -369,7 +370,9 @@ class DownloadsView(QWidget):
         token = f"pending:{self._pending}"
         event = threading.Event()
         self._events[token] = event
-        placeholder = {"id": token, "key": key, "entry_id": entry_id, "title": title or name or "",
+        fallback = Path(local_path).stem if local_path else ""
+        placeholder = {"id": token, "key": key, "entry_id": entry_id,
+                       "title": title or name or fallback,
                        "label": label, "cover_path": cover_path, "mode": "auto", "stage": "queued",
                        "waiting_for": "", "next_stage": "", "progress": 0.0, "bytes_done": 0,
                        "bytes_total": None, "speed": 0.0, "eta_seconds": None, "message": "",
@@ -583,6 +586,7 @@ class DownloadsView(QWidget):
                 if index >= 0:
                     box.takeAt(index)
             target.insertWidget(0, row)
+            row.show()
         self._sync_sections()
 
     @staticmethod

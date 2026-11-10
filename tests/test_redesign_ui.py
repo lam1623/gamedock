@@ -700,3 +700,98 @@ def test_installs_unavailable_hide_instalar_quietly(harness, qtbot):
     qtbot.waitUntil(lambda: bool(page.version().get("links")), timeout=3000)
     assert not child(page, QPushButton, "catalogInstallButton").isVisible()
     assert child(page, QLabel, "catalogGameStatus").isVisible()
+
+
+def test_add_game_routes_archives_and_installers_to_start_local(harness, qtbot, monkeypatch, tmp_path):
+    h = harness(games=1, catalog_count=3)
+    calls = []
+    original = h.installs.start_local
+
+    def start_local(path, *, name=None, mode=None, shortcut=None, progress=None, cancel=None):
+        calls.append((path, name))
+        return original(path, name=name, mode=mode, shortcut=shortcut, progress=progress,
+                        cancel=cancel)
+
+    h.installs.start_local = start_local
+    archive = tmp_path / "Moonlit Orchard v1.2.zip"
+    archive.write_bytes(b"PK")
+    monkeypatch.setattr("PySide6.QtWidgets.QFileDialog.getOpenFileName",
+                        lambda *a, **k: (str(archive), ""))
+    child(h.window, QPushButton, "addGameButton").click()
+    qtbot.waitUntil(lambda: h.window.findChild(QWidget, "gameDialog") is not None, timeout=2000)
+    dialog = h.window.findChild(QWidget, "gameDialog")
+    child(dialog, QPushButton, "exePickButton").click()
+    notice = child(dialog, QLabel, "localInstallNotice")
+    assert notice.isVisible() and "Descargas" in notice.text()
+    save = child(dialog, QPushButton, "saveGameButton")
+    assert save.text() == "Instalar"
+    child(dialog, QWidget, "nameInput").setText("Moonlit Orchard")
+    save.click()
+    qtbot.waitUntil(lambda: calls == [(str(archive), "Moonlit Orchard")], timeout=3000)
+    panel = h.window.catalog_panel
+    qtbot.waitUntil(lambda: not panel.downloads.is_busy(), timeout=3000)
+    assert [r.property("stage") for r in panel.downloads.rows()] == ["ready"]
+    assert not [c for c in h.service.calls if c[0] == "add_game"]
+    # a plain executable is still registered directly
+    from gamedock.ui.dialogs import local_kind
+
+    assert local_kind("/g/Game/Game.exe") == ""
+    assert local_kind("/dl/setup_game_1.2.exe") == "installer"
+    assert local_kind("/dl/Game.tar.zst") == "archive"
+
+
+def test_persisted_installs_load_when_descargas_opens(harness, qtbot):
+    h = harness(games=1, catalog_count=3)
+    h.installs.start("game1", "e1-0")
+    child(h.window, QPushButton, "downloadsNavButton").click()
+    panel = h.window.catalog_panel
+    qtbot.waitUntil(lambda: len(panel.downloads.rows()) == 1, timeout=3000)
+    row = panel.downloads.rows()[0]
+    assert row.property("stage") == "ready" and row.isVisible()
+    assert child(panel.downloads, QLabel, "downloadsHistoryTitle").isVisible()
+
+
+def test_installer_window_waits_for_the_user_with_a_hint(harness, qtbot):
+    h = harness(games=0, catalog_count=3)
+    child(h.window, QPushButton, "downloadsNavButton").click()
+    panel = h.window.catalog_panel
+    panel.downloads._apply({"id": "x1", "title": "Copper Sky", "label": "v2", "stage": "installing",
+                            "waiting_for": "installer_window", "progress": 0.4, "cover_path": ""})
+    row = panel.downloads.rows()[0]
+    assert child(row, QLabel, "installStage").text() == "Completa el instalador"
+    assert child(row, QPushButton, "installCancelButton").isVisible()
+    assert not child(row, QPushButton, "installContinueButton").isVisible()
+
+
+def test_closing_with_an_install_running_exits_promptly(harness, qtbot):
+    h = harness(games=0, catalog_count=3, step_delay=0.2)
+    panel = open_catalog(qtbot, h)
+    panel.start_install("game1", "e1-0", title="Cinder Valley")
+    qtbot.waitUntil(lambda: bool(h.installs.list()), timeout=3000)
+    started = time.monotonic()
+    h.window.close()
+    qtbot.waitUntil(lambda: not h.window.isVisible(), timeout=3000)
+    assert time.monotonic() - started < 2.0
+    assert h.installs.list()[0]["stage"] == "cancelled"
+
+
+
+def test_prepare_report_offers_the_checks_repair_action(harness, qtbot):
+    h = harness(games=3)
+    grid = child(h.window, QListWidget, "gameList")
+    grid.setCurrentRow(next(r for r in game_rows(grid)
+                            if h.window._games[grid.item(r).data(covers.KEY_ROLE)]["status"] == "new"))
+
+    def failing(gid):
+        return {"game_id": gid, "status": "failed", "message": "El sandbox no inicia",
+                "checks": [{"name": "portal", "passed": False, "detail": "ENOTCONN",
+                            "action": "repair_sandbox"}], "log_path": ""}
+
+    h.service.prepare_game = failing
+    child(h.window, QPushButton, "prepareButton").click()
+    qtbot.waitUntil(lambda: h.window.findChild(QWidget, "prepareResultDialog") is not None,
+                    timeout=3000)
+    dialog = h.window.findChild(QWidget, "prepareResultDialog")
+    child(dialog, QPushButton, "checkActionButton").click()
+    qtbot.waitUntil(lambda: ("repair_sandbox",) in h.service.calls, timeout=3000)
+    dialog.reject()

@@ -228,6 +228,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "settings.help": "Ayuda",
         "lang.es": "Español",
         "lang.en": "English",
+        "dialog.local.archive": "Archivo comprimido: GameDock lo instala desde Descargas.",
+        "dialog.local.installer": "Instalador: GameDock lo ejecuta en Descargas cuando pulses Instalar.",
+        "action.install": "Instalar",
     },
     "en": {
         "app.title": "GameDock",
@@ -450,6 +453,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "settings.help": "Help",
         "lang.es": "Español",
         "lang.en": "English",
+        "dialog.local.archive": "Archive: GameDock installs it from Downloads.",
+        "dialog.local.installer": "Installer: GameDock runs it in Downloads when you press Install.",
+        "action.install": "Install",
     },
 }
 

@@ -695,6 +695,7 @@ class MainWindow(QMainWindow):
         panel.page_changed.connect(self._on_panel_page)
         panel.activity_changed.connect(self._on_activity)
         self._catalog_layout.insertWidget(1, panel, 1)
+        panel.show()
         self.catalog_panel = panel
 
     def _make_catalog_panel(self, catalog_service: Any) -> QWidget:
@@ -1108,7 +1109,7 @@ class MainWindow(QMainWindow):
             if failed and result.get("checks") and not self._closing:
                 ReportDialog("prepareResultDialog", self.tr_("prepare.title", name=name),
                              self.tr_, result["checks"], "", result.get("log_path", ""),
-                             message, self).open()
+                             message, self, on_action=self._run_check_action).open()
 
         def failed(message: str) -> None:
             self._refresh_one(game_id, None)
@@ -1179,6 +1180,11 @@ class MainWindow(QMainWindow):
             self._show_message(self.tr_("op.repairing"))
             self._sync_actions()
 
+    def _run_check_action(self, action: str) -> None:
+        """A check's ``action`` names a GameService method the UI offers as a button."""
+        if action == "repair_sandbox":
+            self.repair_sandbox()
+
     def desktop_selected(self) -> None:
         game = self.selected_game()
         if game is None:
@@ -1209,7 +1215,8 @@ class MainWindow(QMainWindow):
             if not self._closing:
                 ReportDialog("diagnosticsDialog", self.tr_("diag.title", name=name), self.tr_,
                              result.get("checks", []), result.get("log_tail", ""),
-                             result.get("log_path", ""), parent=self).open()
+                             result.get("log_path", ""), parent=self,
+                             on_action=self._run_check_action).open()
 
         def failed(message: str) -> None:
             self._report(game_id, self.tr_("op.error", message=message), error=True)
@@ -1501,7 +1508,17 @@ class MainWindow(QMainWindow):
             self._set_filter("all")
             self.reload(select_id=game["id"])
 
-        self._open_game_dialog(GameDialog(self.tr_, self._runtimes, submit, parent=self))
+        self._open_game_dialog(GameDialog(self.tr_, self._runtimes, submit, parent=self,
+                                          install_local=self.install_local))
+
+    def install_local(self, path: str, name: str = "") -> None:
+        """Hand a local archive or installer to the install pipeline (raises when unavailable)."""
+        self._ensure_catalog()
+        panel = self.catalog_panel
+        if panel is None or not hasattr(panel, "start_local") or not panel.installs_available():
+            raise RuntimeError(self.tr_("op.unavailable"))
+        if not panel.start_local(path, name or None):
+            raise RuntimeError(self.tr_("op.unavailable"))
 
     def open_edit(self) -> None:
         game = self.selected_game()

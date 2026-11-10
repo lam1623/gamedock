@@ -1,6 +1,6 @@
 # Redesign UI handoff (child `ui`, branch `feat/4-redesign-ui`)
 
-Status: milestones 1-2 done (shell and library; grouped catalog, game page and the Descargas view). This file is
+Status: milestones 1-3 done (shell and library; grouped catalog and game page; Descargas and the install flows). This file is
 updated after each milestone; the final version holds the score and the remaining defects.
 
 ## Milestone 1: tokens, font, icons, shell, library
@@ -70,6 +70,37 @@ Verification (milestone 2)
   fallback, install flows).
 - Captures: `/home/lino/AI/personal/games/.tmp/gamedock-redesign/ui-shots/m2/` (catalog grid,
   scrolled, game page with art / without art / installed, Descargas with every row state).
+
+## Milestone 3: Descargas and the install flows
+
+What works
+- `ui/downloads_view.py` `DownloadsView`: running and waiting installs on top, history below; each
+  row has a 2:3 cover, title and release, the stage in words ("Descargando · 1,2 GB de 4,5 GB ·
+  12 MB/s · 4 min", Extrayendo, Instalando, Preparando, Listo), a 4 px progress bar with the gradient
+  chunk and one action: Cancelar (sets the install's cancel event), "Continuar: <stage>" in steps
+  mode, Elegir ejecutable (`choiceDialog` lists candidates with reasons, resumes with the chosen
+  path), "Completa el instalador" while `waiting_for="installer_window"`, Reintentar plus the
+  record's `action` button (Reparar calls `repair_sandbox`) after a failure, Jugar when ready, and a
+  dismiss (x) on history rows (`dismiss`, never deletes files).
+- Snapshots from `progress` cross threads through a queued signal; a provisional row appears at
+  once and is re-keyed when the first snapshot brings the install id. Persisted installs load with
+  `list()` the first time Descargas opens. The sidebar badge counts running and waiting installs.
+- A finished install refreshes the library in place (the reader is not moved); Jugar in a row
+  selects the record and plays it.
+- "Solo descargar" starts in steps mode and continues automatically until the record waits before
+  extracting.
+- Añadir juego: an archive (.zip, .7z, .rar, .tar.*) or an installer (.msi, or an .exe named
+  setup/install/installer) turns Guardar into Instalar with a one-line notice and goes to
+  `InstallService.start_local`; a plain executable is registered as before.
+- Prepare and diagnostics reports show checks as row tiles with a state dot; a failing check with
+  `action: "repair_sandbox"` gets a Reparar button.
+- Closing the window cancels every owned install and catalog call and closes once they return.
+
+Verification (milestone 3)
+- Full suite through the gate: 422 passed (`gdgate-ui-142338`), ruff clean.
+- `tests/test_redesign_ui.py` 39 passed (adds Instalar to Listo with rows updating, stage line,
+  steps mode, Solo descargar, choice, failure with Reparar, cancel, dismiss, unavailable pipeline,
+  local archive routing, persisted list, installer hint, prompt close, check action).
 
 ## Font
 

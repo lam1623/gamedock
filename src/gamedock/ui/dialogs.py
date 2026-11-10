@@ -33,6 +33,19 @@ from gamedock.ui.strings import Translator
 LOG_LINE_LIMIT = 400
 RENDERERS = ("auto", "dx12", "dx11", "vulkan")
 _SHIPPING_SUFFIX = re.compile(r"-(Win64|Linux)-Shipping$", re.IGNORECASE)
+ARCHIVE_SUFFIXES = (".zip", ".7z", ".rar", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz",
+                    ".tar.zst", ".tar.bz2")
+_INSTALLER_STEM = re.compile(r"(^|[^a-z])(setup|install|installer)([^a-z]|$)", re.IGNORECASE)
+
+
+def local_kind(path: str) -> str:
+    """'archive' or 'installer' for files the install pipeline should take, else ''."""
+    name = Path(path).name.lower()
+    if name.endswith(ARCHIVE_SUFFIXES):
+        return "archive"
+    if name.endswith(".msi") or (name.endswith(".exe") and _INSTALLER_STEM.search(Path(name).stem)):
+        return "installer"
+    return ""
 
 
 # --- small builders --------------------------------------------------------------------
@@ -134,8 +147,10 @@ class GameDialog(BaseDialog):
         submit: Callable[[dict], None],
         game: dict | None = None,
         parent: QWidget | None = None,
+        install_local: Callable[[str, str], None] | None = None,
     ) -> None:
         self._editing = game is not None
+        self._install_local = install_local if game is None else None
         super().__init__("gameDialog", tr("dialog.edit" if self._editing else "dialog.add"), parent)
         self.tr_ = tr
         self._submit = submit
@@ -166,11 +181,15 @@ class GameDialog(BaseDialog):
 
         self.exe_input = self._line("exeInput", tr("field.exe"))
         self.exe_input.textChanged.connect(self._on_exe_changed)
+        self.local_notice = label("", "secondary")
+        self.local_notice.setObjectName("localInstallNotice")
+        self.local_notice.hide()
         exe_pick = button(tr("action.choose"), "exePickButton", tip=tr("pick.exe"))
         exe_pick.setAccessibleName(tr("pick.exe"))
         exe_pick.clicked.connect(self._pick_exe)
         form.addRow(self._form_label(tr("field.exe"), self.exe_input),
                     self._with_button(self.exe_input, exe_pick))
+        form.addRow("", self.local_notice)
 
         self.platform_input = self._combo("platformInput", tr("field.platform"))
         if not self._editing:
@@ -370,8 +389,17 @@ class GameDialog(BaseDialog):
     def _mark_engine_touched(self) -> None:
         self._engine_touched = True
 
+    def _local_kind(self) -> str:
+        return local_kind(self.exe_input.text().strip()) if self._install_local else ""
+
     def _on_exe_changed(self, text: str) -> None:
         exe = text.strip()
+        kind = self._local_kind()
+        self.local_notice.setText(self.tr_(f"dialog.local.{kind}") if kind else "")
+        self.local_notice.setVisible(bool(kind))
+        if hasattr(self, "save_button"):
+            self.save_button.setText(self.tr_("action.install" if kind else "action.save"))
+            self.save_button.setAccessibleName(self.save_button.text())
         if not exe:
             return
         if not self._platform_touched:
@@ -475,6 +503,17 @@ class GameDialog(BaseDialog):
         return values
 
     def _save(self) -> None:
+        kind = self._local_kind()
+        if kind and self._install_local is not None:
+            self.form_error.hide()
+            name = self.name_input.text().strip()
+            try:
+                self._install_local(self.exe_input.text().strip(), name)
+            except Exception as exc:  # noqa: BLE001 - shown in the form
+                self._show_error(str(exc) or type(exc).__name__)
+                return
+            self.accept()
+            return
         values = self.values()
         if values is None:
             return
@@ -541,17 +580,32 @@ class LogCard(QFrame):
         copy_feedback(self.copy_button, self.tr_)
 
 
-def checks_widget(tr: Translator, checks: list[dict]) -> QWidget:
+ACTION_TEXT = {"repair_sandbox": "action.repair"}
+
+
+def checks_widget(tr: Translator, checks: list[dict],
+                  on_action: Callable[[str], None] | None = None) -> QWidget:
+    """Checks as row tiles: a state dot and word, the name, the detail, and the check's action."""
+    from gamedock.ui import tokens
+    from gamedock.ui.widgets import StatusDot, push
+
     box = QWidget()
+    box.setProperty("role", "clear")
     grid = QVBoxLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setSpacing(8)
+    grid.setSpacing(6)
     for check in checks:
-        row = QHBoxLayout()
+        tile = QFrame()
+        tile.setProperty("role", "row")
+        row = QHBoxLayout(tile)
+        row.setContentsMargins(14, 10, 14, 10)
+        row.setSpacing(10)
         passed = bool(check.get("passed"))
+        dot = StatusDot()
+        dot.set_color(tokens.OK if passed else tokens.FAIL)
         state = label(tr("diag.passed" if passed else "diag.failed"), "pill", wrap=False)
         state.setProperty("state", "prepared" if passed else "failed")
-        state.setMinimumWidth(96)
+        state.setMinimumWidth(84)
         state.setAlignment(Qt.AlignmentFlag.AlignCenter)
         text = QVBoxLayout()
         text.setSpacing(2)
@@ -559,10 +613,17 @@ def checks_widget(tr: Translator, checks: list[dict]) -> QWidget:
         detail = str(check.get("detail", ""))
         if detail:
             text.addWidget(label(detail, "secondary", selectable=True))
+        row.addWidget(dot, 0, Qt.AlignmentFlag.AlignTop)
         row.addWidget(state, 0, Qt.AlignmentFlag.AlignTop)
-        row.addSpacing(10)
         row.addLayout(text, 1)
-        grid.addLayout(row)
+        action = str(check.get("action") or "")
+        if action and not passed and on_action is not None and action in ACTION_TEXT:
+            run = push(tr(ACTION_TEXT[action]), "checkActionButton", icon_name="repair",
+                       icon_color=tokens.TEXT_2)
+            run.setProperty("action", action)
+            run.clicked.connect(lambda _c=False, a=action: on_action(a))
+            row.addWidget(run, 0, Qt.AlignmentFlag.AlignVCenter)
+        grid.addWidget(tile)
     return box
 
 
@@ -579,6 +640,7 @@ class ReportDialog(BaseDialog):
         log_path: str,
         message: str = "",
         parent: QWidget | None = None,
+        on_action: Callable[[str], None] | None = None,
     ) -> None:
         super().__init__(name, title, parent)
         self.resize(760, 640)
@@ -592,7 +654,7 @@ class ReportDialog(BaseDialog):
             layout.addWidget(label(tr("diag.checks"), "section"))
             scroll = QScrollArea()
             scroll.setWidgetResizable(True)
-            scroll.setWidget(checks_widget(tr, checks))
+            scroll.setWidget(checks_widget(tr, checks, on_action))
             scroll.setMinimumHeight(min(260, 60 * len(checks)))
             layout.addWidget(scroll)
         self.log_card = LogCard(tr, log_tail, log_path)
