@@ -33,6 +33,28 @@ base `4072623` (`feat/4-redesign-base`), without part A's commits. Gate child `u
 - Seams: `selfupdate.GIT` (git binary), `selfupdate._pip` / `pip=` (reinstall), `selfupdate.checkout_dir`
   (discovery), `repo=` (explicit checkout).
 
+### M2 `src/gamedock/updates.py`
+
+- `check_all(service, *, progress=None, cancel=None, catalog=None)` returns the contract's `UpdateReport`.
+  - Catalog (`auto_refresh_catalog`): `index_age()`; when it is None or older than `catalog_max_age_hours`,
+    `sync_index(progress=..., cancel=cancel, incremental=True)`. `refreshed` is true only for a complete sync
+    without errors; a sync that returns `errors` or `complete: false` fills `catalog.error`. `age_seconds` is the
+    age after the refresh (int), or the age found when no refresh was needed; with the setting off the age is still
+    reported and nothing is synced.
+  - App (`check_app_updates`): `selfupdate.check_app_update(cancel=cancel)`; off gives `available: false` with
+    `reason` "La búsqueda de actualizaciones de GameDock está desactivada" and `current` = package version.
+  - Games (`check_game_updates`): `catalog.check_game_updates(service.list_games())`, normalized to exactly the
+    contract keys (`game_id`, `name`, `key`, `entry_id`, `current_label`, `new_label`, strings); non-dict items or
+    items without `game_id` are dropped.
+  - A failing part adds one line to `errors` (`"Catálogo: ..."`, `"GameDock: ..."`, `"Juegos: ..."`, any exception
+    type, including the base `NotImplementedError` stubs) and never hides the others. Cancellation is not a
+    failure: it raises `GameDockError("Cancelado")`, also when it surfaces inside the catalog sync.
+  - `catalog=None` builds `CatalogService(service.data_dir)`, only when a catalog part is on.
+  - `progress` receives `{"phase": "catalog" | "app" | "games" | "done", "message": str, ...}`; the catalog's own
+    sync progress dicts are forwarded with `phase` renamed to `catalog`.
+  - `auto_apply_app_updates` is not acted on here: `check_all` only reports; the caller (UI) decides to call
+    `apply_app_update` when the setting is on and `app.can_apply` is true.
+
 ## How it was verified
 
 - `tests/test_selfupdate.py`: 26 tests over a bare repo plus two clones in tmp (isolated HOME and
