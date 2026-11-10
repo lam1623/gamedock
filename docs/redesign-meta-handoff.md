@@ -182,6 +182,26 @@ DNS helper interpreter). They passed alone right after (2 passed) and the rerun 
 10 gave **584 passed, 0 failed** (`gdgate-meta-141652.log`). Their code paths (`catalog_http` budgets) are not
 changed by this branch apart from the `STEAM_HOSTS` constant.
 
+## Final counts
+
+- Scoped (owned test files `test_catalog_titles.py`, `test_catalog_games.py`, `test_artwork.py`, `test_catalog.py`,
+  `test_catalog_media.py`): **253 passed, 0 failed**.
+- Full suite through `run-gate.sh meta`: **584 passed, 0 failed** (`gdgate-meta-141652.log`).
+- `ruff check src scripts tests`: clean.
+
+## Not verified
+
+- The appdetails `header_image` cover fallback against live Steam (added after the probe showed app 3768760 has no
+  plain CDN files; covered by a local test only).
+- Why live storesearch gave no acceptable match for "Senuas Saga Hellblade II" (the response was not recorded; the
+  budget was spent). The title stays negative-cached for 7 days on the scratch copy only.
+- A live cover for Core Keeper (1621690): matched, but its cover request was cut by the probe budget.
+- Steam's real tolerance for the 1 request/s pace over a long session; the store robots.txt is not re-read at
+  runtime (the contract records it as measured on 2026-11-10).
+- The page-image fallback against the live source site (exercised only against the local server; it reuses the
+  existing, already reviewed `artwork()` path).
+- Any UI use of these calls (the UI child integrates them; no screen was rendered here).
+
 ## Decisions
 
 - Latest page = newest sitemap lastmod, then version (the contract's rule). Measured consequence: the site re-touches
