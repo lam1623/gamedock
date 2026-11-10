@@ -6,6 +6,7 @@ contract by building against these fakes.
 """
 from __future__ import annotations
 
+import functools
 import struct
 import threading
 import time
@@ -22,26 +23,37 @@ from gamedock.settings import DEFAULTS
 def write_png(path: Path, width: int, height: int, left: tuple, right: tuple, *, alpha: bool = False) -> Path:
     """A horizontal gradient from ``left`` to ``right`` (RGB); edges keep their exact colours."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    channels = 4 if alpha else 3
-    rows = bytearray()
-    for y in range(height):
-        rows.append(0)
-        for x in range(width):
-            t = x / max(1, width - 1)
-            rgb = [round(a + (b - a) * t) for a, b in zip(left, right, strict=True)]
-            if alpha:
-                rgb.append(0 if (y < height // 6 or y > height * 5 // 6) else 255)
-            rows.extend(rgb)
-    raw = zlib.compress(bytes(rows), 6)
+    path.write_bytes(_png_bytes(width, height, tuple(left), tuple(right), alpha))
+    return path
+
+
+@functools.lru_cache(maxsize=256)
+def _png_bytes(width: int, height: int, left: tuple, right: tuple, alpha: bool) -> bytes:
+    """Encoded PNG of the gradient; cached, since fixtures reuse a few sizes and palettes."""
+    # one row computed once, then repeated: every row of the gradient is identical except the
+    # alpha bands, so this is O(width) Python work instead of O(width * height)
+    row_rgb = bytearray()
+    for x in range(width):
+        t = x / max(1, width - 1)
+        row_rgb.extend(round(a + (b - a) * t) for a, b in zip(left, right, strict=True))
+    if alpha:
+        opaque = bytearray()
+        clear = bytearray()
+        for i in range(0, len(row_rgb), 3):
+            opaque.extend(row_rgb[i:i + 3] + b"\xff")
+            clear.extend(row_rgb[i:i + 3] + b"\x00")
+        rows = b"".join(b"\x00" + (clear if (y < height // 6 or y > height * 5 // 6) else opaque)
+                        for y in range(height))
+    else:
+        rows = (b"\x00" + bytes(row_rgb)) * height
+    raw = zlib.compress(rows, 6)
 
     def chunk(tag: bytes, data: bytes) -> bytes:
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
 
     color_type = 6 if alpha else 2
     header = struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0)
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", raw) + chunk(b"IEND", b""))
-    assert channels in (3, 4)
-    return path
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", raw) + chunk(b"IEND", b"")
 
 
 PALETTE = [
