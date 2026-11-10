@@ -35,10 +35,11 @@ RECORD_DEFAULTS: dict[str, Any] = {
     "hero_path": "", "logo_path": "", "art_appid": "", "source_key": "", "source_entry_id": "",
     "source_url": "", "installed_label": "", "installed_at": 0.0, "install_dir": "",
     "previous_install_dir": "", "installed_by": "",
+    "last_action": "",  # set by failures only (protected): a GameService method that can fix it
 }
 _IMAGE_FIELDS = ("cover_path", "hero_path", "logo_path")
 _TEXT_FIELDS = ("source_key", "source_entry_id", "source_url", "installed_label")
-_PROTECTED = ("id", "status", "pid", "last_error")
+_PROTECTED = ("id", "status", "pid", "last_error", "last_action")
 _SATISFACTORY_APP_ID = "526870"
 _LAUNCH_WAIT = 3.0
 _LOCK_WAIT = 15.0
@@ -141,13 +142,20 @@ class GameService:
         return generation
 
     def _finish(
-        self, game_id: str, generation: str, state: str, message: str, exit_code: int | None
+        self, game_id: str, generation: str, state: str, message: str, exit_code: int | None,
+        action: str = "",
     ) -> bool:
-        """Terminal update, applied only if ``generation`` still owns the run."""
+        """Terminal update, applied only if ``generation`` still owns the run.
+
+        ``action`` names a GameService method that can fix the failure (``repair_sandbox``); it
+        is kept as the record's ``last_action`` and reported by ``game_status``.
+        """
+        failed = state == "failed"
         return self.storage.update_owned(
             game_id, generation,
             {"state": state, "exit_code": exit_code, "message": message, "ended_at": time.time()},
-            {"status": state, "last_error": message if state == "failed" else ""},
+            {"status": state, "last_error": message if failed else "",
+             "last_action": action if failed else ""},
         )
 
     def _state_dir(self, game_id: str) -> Path:
@@ -400,11 +408,12 @@ class GameService:
         failed = [c for c in checks if not c["passed"]]
         if failed:
             message = f"Preparación fallida: {failed[0]['detail']}"
-            self.storage.update_game(game_id, {"status": "failed", "last_error": message})
+            self.storage.update_game(game_id, {"status": "failed", "last_error": message,
+                                               "last_action": failed[0].get("action", "")})
             status = "failed"
         else:
             message = "Preparado (no verificado en juego)."
-            self.storage.update_game(game_id, {"status": "prepared", "last_error": ""})
+            self.storage.update_game(game_id, {"status": "prepared", "last_error": "", "last_action": ""})
             status = "prepared"
         return {
             "game_id": game_id, "status": status, "message": message,
@@ -478,7 +487,7 @@ class GameService:
     def _fail(self, game_id: str, message: str, exit_code: int | None = None) -> None:
         """Record a failure that happened before any launch generation was reserved."""
         self.storage.set_run(game_id, {"state": "failed", "exit_code": exit_code, "message": message})
-        self.storage.update_game(game_id, {"status": "failed", "last_error": message})
+        self.storage.update_game(game_id, {"status": "failed", "last_error": message, "last_action": ""})
 
     def run_game(self, game_id: str) -> int:
         """Synchronous worker. Used by ``_run`` (adopting the generation reserved by
@@ -535,7 +544,8 @@ class GameService:
                 where = "de solo lectura (bwrap)"
             else:
                 where = "del runtime de Steam"
-            self._finish(game_id, generation, "failed", f"El sandbox {where} no pudo iniciar: {line}", code)
+            self._finish(game_id, generation, "failed", f"El sandbox {where} no pudo iniciar: {line}", code,
+                         action="repair_sandbox")
         else:
             self._finish(game_id, generation, "failed", f"El proceso terminó con {_msg(code)}", code)
         return code
@@ -634,6 +644,7 @@ class GameService:
             "game_id": game_id, "status": status, "pid": pid, "exit_code": run.get("exit_code"),
             "log_path": run.get("log_path") or str(self._log_path(game_id)),
             "message": labels.get(status, status),
+            "action": (game.get("last_action") or "") if status == "failed" else "",
         }
 
     # ---- diagnostics --------------------------------------------------------------------

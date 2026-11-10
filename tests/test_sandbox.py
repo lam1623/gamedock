@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from gamedock import runner, sandbox
+from gamedock.errors import GameDockError
 from gamedock.service import GameService
 
 MEASURED = (
@@ -466,6 +467,47 @@ def test_launch_reports_the_sandbox_failure(svc, env):
     final = _wait_for(lambda: (s := svc.game_status(game["id"]))["status"] == "failed" and s)
     assert final["message"] == expected and final["exit_code"] == 1
     assert res["status"] == "running" or res["message"] == expected
+
+
+# ---- the repair action travels with the failure (UI: Reparar after a failed Jugar) -------
+
+def test_a_sandbox_failure_of_a_run_offers_the_repair_action(svc, env):
+    (env["fake"] / "game_out").write_text(MEASURED + "\n")
+    (env["fake"] / "game_exit").write_text("1")
+    game = _flatpak_game(svc, env, redist=False)
+    assert svc.run_game(game["id"]) == 1
+    assert svc.game_status(game["id"])["action"] == "repair_sandbox"
+    assert svc.get_game(game["id"])["last_action"] == "repair_sandbox"
+    (env["fake"] / "game_out").write_text("")  # the portal works again: a clean run clears it
+    (env["fake"] / "game_exit").write_text("0")
+    assert svc.run_game(game["id"]) == 0
+    status = svc.game_status(game["id"])
+    assert status["status"] == "exited" and status["action"] == ""
+    assert svc.get_game(game["id"])["last_action"] == ""
+
+
+def test_other_run_failures_offer_no_action(svc, env):
+    (env["fake"] / "game_out").write_text("error: shader compilation failed\n")
+    (env["fake"] / "game_exit").write_text("3")
+    game = _flatpak_game(svc, env, redist=False)
+    assert svc.run_game(game["id"]) == 3
+    assert svc.game_status(game["id"])["action"] == ""
+
+
+def test_a_dead_portal_at_preparation_offers_the_repair_action_until_prepared(svc, env, monkeypatch):
+    monkeypatch.setattr(sandbox, "_stat", _raise(errno.ENOTCONN))
+    game = _flatpak_game(svc, env, redist=False)
+    assert svc.prepare_game(game["id"])["status"] == "failed"
+    assert svc.game_status(game["id"])["action"] == "repair_sandbox"
+    monkeypatch.setattr(sandbox, "_stat", _ok)
+    assert svc.prepare_game(game["id"])["status"] == "prepared"
+    assert svc.game_status(game["id"])["action"] == ""
+
+
+def test_last_action_cannot_be_written_from_outside(svc, env):
+    game = _flatpak_game(svc, env, redist=False)
+    with pytest.raises(GameDockError):
+        svc.update_game(game["id"], {"last_action": "repair_sandbox"})
 
 
 # ---- M4: diagnose and CLI ---------------------------------------------------------------
