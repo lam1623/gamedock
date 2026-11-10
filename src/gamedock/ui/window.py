@@ -70,6 +70,11 @@ def _repolish(widget: QWidget) -> None:
     repolish(widget)
 
 
+def logo_box(hero_height: int, column_width: int) -> tuple[int, int]:
+    """The box a trimmed logo is contain-fitted in: about 440 x 150, never wider than the column."""
+    return min(440, max(160, column_width)), max(72, min(150, round(hero_height * 0.36)))
+
+
 class MainWindow(QMainWindow):
     def __init__(self, service: GameService, language: str = "es") -> None:
         super().__init__()
@@ -808,6 +813,10 @@ class MainWindow(QMainWindow):
 
     def _on_image_loaded(self, key: str) -> None:
         path = key.split("|", 2)[2]
+        if self.images.is_landscape(path):
+            # a landscape cover cannot fill a 2:3 card: library_art swaps in Steam's portrait one
+            self._queue_art([g for g in self._games.values() if g.get("cover_path") == path],
+                            force=True)
         for row in range(self.game_list.count()):
             item = self.game_list.item(row)
             game = self._games.get(item.data(GAME_ID_ROLE))
@@ -950,11 +959,20 @@ class MainWindow(QMainWindow):
                 return runtime.get("name") or runtime_id
         return runtime_id
 
+    def _resolved_runtime(self, runtime_id: str) -> str:
+        """The runtime a record really uses: its own, or the first available one for auto."""
+        if runtime_id not in ("", "auto"):
+            return self._runtime_name(runtime_id)
+        for runtime in self._runtimes:
+            if runtime.get("available", True):
+                return runtime.get("name") or runtime.get("id", "")
+        return ""  # not known yet (or none): the facts line leaves it out, never "Automático"
+
     def _facts_text(self, game: dict) -> str:
         tr = self.tr_
         parts = [tr(f"platform.{game.get('platform', 'linux')}")]
         if game.get("platform") == "windows":
-            parts.append(self._runtime_name(game.get("runtime_id", "auto")))
+            parts.append(self._resolved_runtime(game.get("runtime_id", "auto")))
         if game.get("engine") == "unreal":
             renderer = game.get("renderer", "auto")
             if renderer != "auto":
@@ -962,7 +980,7 @@ class MainWindow(QMainWindow):
             parts.append(tr("screen.fullscreen" if game.get("fullscreen") else "screen.windowed"))
         if game.get("installed_label"):
             parts.append(game["installed_label"])
-        return "  ·  ".join(parts)
+        return "  ·  ".join(part for part in parts if part)
 
     def _fill_details(self, game: dict | None) -> None:
         tr = self.tr_
@@ -1034,18 +1052,17 @@ class MainWindow(QMainWindow):
             self.logo_label.hide()
             self.name_label.show()
             return
-        box_h = max(64, min(132, round(self.hero.height() * 0.30)))
-        box_w = min(460, max(240, round(self.hero.width() * 0.34)))
-        pixmap = self.images.request(path, box_w, box_h, images.CONTAIN, self.devicePixelRatioF())
+        box_w, box_h = logo_box(self.hero.height(), self._hero_info.width() or 440)
+        pixmap = self.images.request(path, box_w, box_h, images.LOGO, self.devicePixelRatioF())
         if pixmap is None:
-            failed = self.images.failed(path, box_w, box_h, images.CONTAIN)
             self.logo_label.setVisible(False)
-            self.name_label.setVisible(True if failed else not self.logo_label.pixmap())
+            self.name_label.setVisible(True)
             return
         self.logo_label.setPixmap(pixmap)
         self.logo_label.setProperty("logoSource", path)
         self.logo_label.setAccessibleName(self.name_label.text())
-        self.logo_label.setFixedHeight(box_h)
+        size = pixmap.deviceIndependentSize().toSize()
+        self.logo_label.setFixedSize(size)
         self.logo_label.show()
         self.name_label.hide()
 
@@ -1077,7 +1094,8 @@ class MainWindow(QMainWindow):
         self.add_button.setEnabled(not self._closing)
 
     def _needs_repair(self, game: dict) -> bool:
-        return game.get("id") in self._repair or game.get("action") == "repair_sandbox"
+        return game.get("id") in self._repair or "repair_sandbox" in (
+            game.get("action"), game.get("last_action"))
 
     def _toggle_details(self, shown: bool) -> None:
         self.details_fold.setVisible(shown)
@@ -1151,6 +1169,7 @@ class MainWindow(QMainWindow):
             status = result.get("status", "failed")
             message = result.get("message", "")
             if status == "running":
+                self._repair.discard(game_id)
                 self._set_status(game_id, "running")
                 self._report(game_id, self.tr_("op.started", pid=result.get("pid"),
                                                message=message).strip())
@@ -1190,6 +1209,8 @@ class MainWindow(QMainWindow):
             data = result if isinstance(result, dict) else {}
             if data.get("ok"):
                 self._repair.discard(game_id)
+                if game_id in self._games:
+                    self._games[game_id] = dict(self._games[game_id], last_action="", action="")
                 self._report(game_id, self.tr_("op.repaired", message=data.get("message", "")))
             else:
                 self._report(game_id, self.tr_("op.repair_failed",
@@ -1267,6 +1288,10 @@ class MainWindow(QMainWindow):
         def done(result: dict) -> None:
             status = result.get("status", game.get("status", "new"))
             previous = self._games.get(game_id, {}).get("status")
+            if status == "failed" or result.get("action"):
+                self._note_repair(game_id, None, result.get("action", ""))
+            elif status == "running":
+                self._repair.discard(game_id)
             self._set_status(game_id, status)
             if previous == "running" and status != "running":
                 code = result.get("exit_code")
@@ -1297,14 +1322,14 @@ class MainWindow(QMainWindow):
 
     # --- artwork for records without it (once per session) -----------------------------
 
-    def _queue_art(self, games: list[dict]) -> None:
+    def _queue_art(self, games: list[dict], force: bool = False) -> None:
         if not self._art_supported or self._closing:
             return
         for game in games:
             game_id = game["id"]
             if game_id in self._art_asked:
                 continue
-            if game.get("cover_path") and game.get("hero_path"):
+            if not force and game.get("cover_path") and game.get("hero_path"):
                 continue
             self._art_asked.add(game_id)
             self._art_queue.append(game_id)

@@ -1018,3 +1018,199 @@ def test_escape_leaves_the_game_page_and_enter_opens_a_card(harness, qtbot):
     assert panel.game_page_shown() and panel.game_page.key() == key
     QTest.keyClick(child(panel.game_page, QPushButton, "catalogBackButton"), Qt.Key.Key_Escape)
     assert not panel.game_page_shown()
+
+
+# --- fix round: real-data findings ---------------------------------------------------------
+
+LONG = ("Satisfactory es un juego de creación de fábricas de mundo abierto en primera persona con "
+        "toques de exploración y combate. Juega solo o con tus amigos, explora un planeta alienígena, "
+        "construye fábricas de varias plantas y descubre un auténtico paraíso de cintas "
+        "transportadoras. ") * 3
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_game_page_never_scrolls_sideways_and_keeps_the_versions_visible(harness, qtbot, size):
+    h = harness(games=0, catalog_count=3, size=size)
+    game = h.catalog._games["game1"]
+    game["description"] = LONG
+    game["screenshot_paths"] = (game["screenshot_paths"] * 2)[:6]
+    panel = open_catalog(qtbot, h)
+    panel.show_game("game1")
+    page = panel.game_page
+    qtbot.waitUntil(lambda: len(page.findChildren(QPushButton, "versionRow")) == 3, timeout=3000)
+    qtbot.waitUntil(lambda: child(page, QPushButton, "catalogShot5").isVisible(), timeout=3000)
+    page.read_more.setChecked(True)
+    settle()
+    assert page.horizontalScrollBar().maximum() == 0, "the game page scrolls sideways"
+    assert page.widget().width() <= page.viewport().width()
+    viewport = QRect(page.viewport().mapTo(h.window, page.viewport().rect().topLeft()),
+                     page.viewport().size())
+    for widget in (page.right_box, page.description, *page.findChildren(QPushButton, "versionRow"),
+                   child(page, QLabel, "catalogSourceLine")):
+        rect = rect_in(h.window, widget)
+        assert rect.left() >= viewport.left() and rect.right() <= viewport.right(), \
+            f"{widget.objectName()} {rect} outside {viewport}"
+    shots = [child(page, QPushButton, f"catalogShot{n}") for n in range(6)]
+    left = rect_in(h.window, page.left_box)
+    for shot in shots:
+        rect = rect_in(h.window, shot)
+        assert left.contains(rect), f"{shot.objectName()} {rect} outside the left column {left}"
+    rows = {rect_in(h.window, shot).top() for shot in shots}
+    assert len(rows) in (2, 3)  # six screenshots wrap into rows instead of running off-screen
+
+
+def test_manual_only_version_says_so_and_another_version_installs(harness, qtbot):
+    h = harness(games=0, catalog_count=3)
+    versions = h.catalog._games["game1"]["_versions"]
+    versions[0]["links"] = [{"url": "https://gofile.io/d/x", "label": "Gofile", "kind": "manual",
+                             "host": "gofile.io"}]
+    versions[0]["recommended_link"] = ""
+    panel = open_catalog(qtbot, h)
+    panel.show_game("game1")
+    page = panel.game_page
+    note = child(page, QLabel, "catalogSourceNote")
+    qtbot.waitUntil(note.isVisible, timeout=3000)
+    assert note.text() == "Esta versión solo tiene enlaces manuales"
+    assert page.open_link.isVisible() and not page.install.isVisible()
+    rows = page.findChildren(QPushButton, "versionRow")
+    assert len(rows) == 3 and all(r.isVisible() for r in rows)
+    rows[1].click()
+    qtbot.waitUntil(lambda: page.install.isVisible() and page.install.isEnabled(), timeout=3000)
+    assert not note.isVisible()
+
+
+def test_logo_margins_are_trimmed_and_the_logo_fills_its_box(harness, qtbot, tmp_path):
+    from PySide6.QtGui import QColor, QImage
+
+    logo = QImage(1280, 720, QImage.Format.Format_ARGB32)
+    logo.fill(QColor(0, 0, 0, 0))
+    for x in range(340, 940):
+        for y in range(300, 420):
+            logo.setPixelColor(x, y, QColor("white"))
+    path = tmp_path / "padded-logo.png"
+    assert logo.save(str(path))
+    h = harness(games=1)
+    gid = h.service.list_games()[0]["id"]
+    h.service.update_game(gid, {"logo_path": str(path)})
+    h.window.reload()
+    label = child(h.window, QLabel, "heroLogo")
+    qtbot.waitUntil(lambda: label.isVisible() and label.property("logoSource") == str(path),
+                    timeout=3000)
+    shown = label.pixmap().deviceIndependentSize()
+    assert shown.width() >= 400 or shown.height() >= 140, shown  # 600x120 trimmed fills ~440x88
+    image = label.pixmap().toImage()
+    assert image.pixelColor(2, image.height() // 2).alpha() > 200  # no transparent margin left
+
+
+def test_a_landscape_cover_asks_library_art_and_the_card_uses_the_portrait(harness, qtbot, tmp_path):
+    from fakes_redesign import write_png
+
+    h = harness(games=1)
+    gid = h.service.list_games()[0]["id"]
+    wide = write_png(tmp_path / "splash.png", 460, 215, (200, 40, 40), (40, 40, 200))
+    portrait = write_png(tmp_path / "portrait.png", 120, 180, (20, 160, 90), (20, 160, 90))
+    h.service.update_game(gid, {"cover_path": str(wide)})
+    asked = []
+
+    def game_art(game_id, *, cancel=None):
+        asked.append(game_id)
+        return h.service.update_game(game_id, {"cover_path": str(portrait)})
+
+    h.service.game_art = game_art
+    h.window._art_asked.clear()
+    h.window.reload()
+    grid = child(h.window, QListWidget, "gameList")
+    item = grid.item(game_rows(grid)[0])
+    qtbot.waitUntil(lambda: asked == [gid], timeout=3000)
+    qtbot.waitUntil(lambda: item.data(covers.ART_ROLE) is not None, timeout=3000)
+    art = item.data(covers.ART_ROLE).toImage()
+    assert art.pixelColor(art.width() // 2, art.height() // 2).green() > 120
+
+
+def test_typographic_cover_keeps_the_whole_title_inside_the_card():
+    from PySide6.QtGui import QFont, QFontMetrics
+
+    from gamedock.ui import art, fonts
+
+    for width in (150, 171, 200):
+        cover = art.typographic_cover("Satisfactory (local)", width, round(width * 1.5))
+        assert cover.width() == width
+        pad = max(8, round(width * 0.09))
+        size = max(11, round(width * 0.15))
+        while size > 11:
+            metrics = QFontMetrics(fonts.px_font(size, QFont.Weight.Bold))
+            if metrics.horizontalAdvance("Satisfactory") <= width - 2 * pad:
+                break
+            size -= 1
+        assert QFontMetrics(fonts.px_font(size, QFont.Weight.Bold)).horizontalAdvance(
+            "Satisfactory") <= width - 2 * pad
+
+
+def test_facts_line_names_the_resolved_runtime_never_automatico(harness, qtbot):
+    h = harness(games=1)
+    facts = child(h.window, QLabel, "detailFacts")
+    qtbot.waitUntil(lambda: "Proton - Experimental" in facts.text(), timeout=3000)
+    assert "Automático" not in facts.text()
+    h.window._runtimes = []
+    h.window._show_details()
+    assert "Automático" not in facts.text() and facts.text().startswith("Windows")
+
+
+def test_failed_jugar_with_repair_action_shows_reparar(harness, qtbot):
+    h = harness(games=3)
+    grid = child(h.window, QListWidget, "gameList")
+    grid.setCurrentRow(next(r for r in game_rows(grid)
+                            if h.window._games[grid.item(r).data(covers.KEY_ROLE)]["status"] == "prepared"))
+    gid = h.window.selected_id()
+
+    def launch(game_id):
+        h.service.calls.append(("launch", game_id))
+        return {"game_id": game_id, "status": "failed", "pid": None, "exit_code": 1,
+                "log_path": "", "message": "El sandbox de Flatpak no pudo iniciar",
+                "action": "repair_sandbox"}
+
+    h.service.launch_game = launch
+    repair = child(h.window, QPushButton, "repairButton")
+    assert not repair.isVisible()
+    child(h.window, QPushButton, "playButton").click()
+    qtbot.waitUntil(repair.isVisible, timeout=3000)
+    assert child(h.window, QLabel, "detailStatus").text() == "El sandbox de Flatpak no pudo iniciar"
+    # a status poll that reports the action (a run that died in the sandbox) does the same
+    h.window._repair.discard(gid)
+    h.window._show_details()
+    assert not repair.isVisible()
+    h.service.game_status = lambda game_id: {"game_id": game_id, "status": "failed", "pid": None,
+                                             "exit_code": 1, "log_path": "", "message": "",
+                                             "action": "repair_sandbox"}
+    h.window.poll_status_now()
+    qtbot.waitUntil(repair.isVisible, timeout=3000)
+    repair.click()
+    qtbot.waitUntil(lambda: ("repair_sandbox",) in h.service.calls, timeout=3000)
+    qtbot.waitUntil(lambda: not repair.isVisible(), timeout=3000)
+
+
+def test_record_last_action_shows_reparar_on_start(harness, qtbot):
+    h = harness(games=1)
+    gid = h.service.list_games()[0]["id"]
+    h.service._games[gid].update(status="failed", last_action="repair_sandbox",
+                                 last_error="El portal de documentos no responde")
+    h.window.reload()
+    assert child(h.window, QPushButton, "repairButton").isVisible()
+
+
+def test_long_version_lists_show_five_and_keep_the_source_in_view(harness, qtbot):
+    h = harness(games=0, catalog_count=3)
+    game = h.catalog._games["game1"]
+    base_version = game["_versions"][-1]
+    game["_versions"] += [dict(base_version, entry_id=f"e1-old{n}", label=f"v0.{n}") for n in range(9)]
+    panel = open_catalog(qtbot, h)
+    panel.show_game("game1")
+    page = panel.game_page
+    qtbot.waitUntil(lambda: len(page.findChildren(QPushButton, "versionRow")) == 12, timeout=3000)
+    settle()
+    rows = page.findChildren(QPushButton, "versionRow")
+    assert sum(r.isVisible() for r in rows) == 5
+    more = child(page, QPushButton, "catalogMoreVersions")
+    assert more.isVisible() and more.text() == "Ver las 12 versiones"
+    more.click()
+    assert sum(r.isVisible() for r in rows) == 12 and more.text() == "Ver menos"

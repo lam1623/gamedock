@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QListWidgetItem,
@@ -51,6 +52,9 @@ from gamedock.ui.widgets import (
 from gamedock.ui.workers import UNSUPPORTED, TaskRunner, guarded, supports
 
 PAGE = 60
+SHOT_GAP = 10
+VERSIONS_SHOWN = 5
+RIGHT_MIN = 300
 ART_QUEUE = 8
 ART_RUNNING = 2
 PAD_X = 40
@@ -188,6 +192,7 @@ class GamePageView(QScrollArea):
         self.setObjectName("catalogGamePage")
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._page: dict = {}
         self._key = ""
         self._entry = ""
@@ -279,6 +284,7 @@ class GamePageView(QScrollArea):
         self.description.setProperty("role", "secondary")
         self.description.setStyleSheet(f"font-size: {t.BODY_L_PX}px; color: {t.TEXT_2};")
         self.description.setTextFormat(Qt.TextFormat.PlainText)
+        self.description.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         left.addWidget(self.description)
         self.read_more = push(text("game.read_more"), "catalogReadMore", role="link", height=22)
         self.read_more.setCheckable(True)
@@ -288,23 +294,26 @@ class GamePageView(QScrollArea):
         self.shots_title = QLabel(text("game.shots"))
         self.shots_title.setProperty("role", "section")
         left.addWidget(self.shots_title)
-        self.shot_row = QHBoxLayout()
-        self.shot_row.setSpacing(10)
+        self.shot_grid = QGridLayout()
+        self.shot_grid.setHorizontalSpacing(SHOT_GAP)
+        self.shot_grid.setVerticalSpacing(SHOT_GAP)
+        self.shot_grid.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.shot_buttons: list[QPushButton] = []
+        self._shot_size = QSize(200, 113)
         for number in range(6):
             shot = QPushButton()
             shot.setObjectName(f"catalogShot{number}")
             shot.setAccessibleName(text("game.shots"))
             shot.setProperty("role", "icon")
-            shot.setFixedSize(QSize(200, 113))
-            shot.setIconSize(QSize(196, 109))
+            shot.setStyleSheet("QPushButton { padding: 0; }")
+            shot.setFixedSize(self._shot_size)
+            shot.setIconSize(self._shot_size)
             shot.setCursor(Qt.CursorShape.PointingHandCursor)
             shot.clicked.connect(lambda _c=False, n=number: self._open_shot(n))
             shot.hide()
             self.shot_buttons.append(shot)
-            self.shot_row.addWidget(shot)
-        self.shot_row.addStretch(1)
-        left.addLayout(self.shot_row)
+            self.shot_grid.addWidget(shot, number // 3, number % 3)
+        left.addLayout(self.shot_grid)
         left.addStretch(1)
         right = QVBoxLayout()
         right.setContentsMargins(0, 0, 0, 0)
@@ -317,6 +326,11 @@ class GamePageView(QScrollArea):
         right.addLayout(self.versions_box)
         self._version_group = QButtonGroup(self)
         self._version_group.setExclusive(True)
+        self.more_versions = push("", "catalogMoreVersions", role="link", height=24)
+        self.more_versions.setCheckable(True)
+        self.more_versions.toggled.connect(self._sync_version_rows)
+        self.more_versions.hide()
+        right.addWidget(self.more_versions, 0, Qt.AlignmentFlag.AlignLeft)
         right.addSpacing(12)
         source_title = QLabel(text("game.source"))
         source_title.setProperty("role", "section")
@@ -333,13 +347,22 @@ class GamePageView(QScrollArea):
         source_row.addWidget(self.source, 1)
         source_row.addWidget(self.source_menu_button)
         right.addLayout(source_row)
+        self.source_note = QLabel(text("game.source.manual_only"))
+        self.source_note.setObjectName("catalogSourceNote")
+        self.source_note.setProperty("role", "muted")
+        self.source_note.setWordWrap(True)
+        self.source_note.hide()
+        right.addWidget(self.source_note)
         right.addStretch(1)
         self.left_box = QWidget()
         self.left_box.setProperty("role", "clear")
         self.left_box.setLayout(left)
+        self.left_box.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.left_box.installEventFilter(self)
         self.right_box = QWidget()
         self.right_box.setProperty("role", "clear")
         self.right_box.setLayout(right)
+        self.right_box.setMinimumWidth(RIGHT_MIN)
         self.columns.addWidget(self.left_box, 3)
         self.columns.addWidget(self.right_box, 2)
         column.addLayout(self.columns)
@@ -357,13 +380,35 @@ class GamePageView(QScrollArea):
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt override
         if watched is self.viewport() and event.type() == QEvent.Type.Resize:
             self._fit()
+        elif watched is self.left_box and event.type() == QEvent.Type.Resize:
+            self._layout_shots()
         return super().eventFilter(watched, event)
+
+    def _layout_shots(self) -> None:
+        """Screenshots fill the left column: three per row (two below 560 px), 16:9, scaled."""
+        count = len(self._shots)
+        width = self.left_box.width()
+        if width <= 0:
+            return
+        columns = max(1, min(count or 1, 3 if width >= 560 else 2))
+        thumb_w = max(120, (width - SHOT_GAP * (columns - 1)) // columns)
+        size = QSize(thumb_w, round(thumb_w * 9 / 16))
+        while self.shot_grid.count():
+            self.shot_grid.takeAt(0)
+        for index, button in enumerate(self.shot_buttons):
+            self.shot_grid.addWidget(button, index // columns, index % columns)
+            if button.size() != size:
+                button.setFixedSize(size)
+                button.setIconSize(size)
+        if size != self._shot_size:
+            self._shot_size = size
+            self._render_shots()
 
     def _fit(self) -> None:
         width = self.viewport().width()
         height = self.ws.height() or 700
         self.hero.setFixedHeight(max(300, min(420, round(height * 0.42))))
-        wide = width >= 1040
+        wide = width >= 2 * PAD_X + 40 + RIGHT_MIN + 380
         self.columns.setDirection(QBoxLayout.Direction.LeftToRight if wide
                                   else QBoxLayout.Direction.TopToBottom)
         cover_h = min(300, self.hero.height() - 16 - 32 - 12 - 24)
@@ -430,6 +475,7 @@ class GamePageView(QScrollArea):
         self._sync_description()
         self._shots = [p for p in page.get("screenshot_paths") or [] if p][:6]
         self.shots_title.setVisible(bool(self._shots))
+        self._layout_shots()
         for index, button in enumerate(self.shot_buttons):
             button.setVisible(index < len(self._shots))
             if index < len(self._shots):
@@ -450,7 +496,7 @@ class GamePageView(QScrollArea):
         if self.read_more.isChecked():
             self.description.setMaximumHeight(16777215)
         else:
-            self.description.setMaximumHeight(metrics.lineSpacing() * 3 + 2)
+            self.description.setMaximumHeight(metrics.lineSpacing() * 3)
         width = max(1, self.description.width())
         needed = metrics.boundingRect(0, 0, width, 100000, Qt.TextFlag.TextWordWrap,
                                       self.description.text()).height()
@@ -491,7 +537,21 @@ class GamePageView(QScrollArea):
             versions[0].get("entry_id", "") or recommended)
         for button in self._version_group.buttons():
             button.setChecked(button.property("entryId") == self._entry)
+        self.more_versions.setChecked(False)
+        self._sync_version_rows()
         self._fill_source()
+
+    def _sync_version_rows(self) -> None:
+        """Five releases by default (the chosen one always shown); the rest behind one link."""
+        text = self.ws.text
+        rows = list(self._version_group.buttons())
+        expanded = self.more_versions.isChecked()
+        for index, row in enumerate(rows):
+            row.setVisible(expanded or index < VERSIONS_SHOWN or row.isChecked())
+        hidden = len(rows) - VERSIONS_SHOWN
+        self.more_versions.setVisible(hidden > 0)
+        self.more_versions.setText(text("game.versions.less") if expanded
+                                   else text("game.versions.all", count=len(rows)))
 
     def version(self) -> dict:
         versions = self._page.get("versions")
@@ -521,6 +581,7 @@ class GamePageView(QScrollArea):
         self.source_menu.clear()
         if not links:
             loading = not version.get("details_loaded")
+            self.source_note.hide()
             self.source.setText(text("game.source.loading" if loading else "game.source.none"))
             self.source_menu_button.setVisible(False)
             self._sync_actions()
@@ -538,6 +599,7 @@ class GamePageView(QScrollArea):
             action.triggered.connect(lambda _c=False, u=url: self._pick_link(u))
         self.source_menu_button.setVisible(len(links) > 1)
         self.source.setText(self._link_text(self.link()))
+        self.source_note.setVisible(all(link.get("kind") == "manual" for link in links))
         self._sync_actions()
 
     def _link_text(self, link: dict) -> str:
@@ -588,15 +650,17 @@ class GamePageView(QScrollArea):
             self.logo.hide()
             self.title.show()
             return
-        box_h = max(64, min(120, round(self.hero.height() * 0.28)))
-        box_w = min(440, max(240, round(self.hero.width() * 0.34)))
-        pixmap = self.ws.images.request(path, box_w, box_h, images.CONTAIN,
+        from gamedock.ui.window import logo_box
+
+        box_w, box_h = logo_box(self.hero.height(), self.width() - 2 * PAD_X - 220)
+        pixmap = self.ws.images.request(path, box_w, box_h, images.LOGO,
                                         self.devicePixelRatioF())
         if pixmap is None:
             self.logo.hide()
             self.title.show()
             return
         self.logo.setPixmap(pixmap)
+        self.logo.setFixedSize(pixmap.deviceIndependentSize().toSize())
         self.logo.setProperty("logoSource", path)
         self.logo.setAccessibleName(self.title.text())
         self.logo.show()
@@ -604,7 +668,9 @@ class GamePageView(QScrollArea):
 
     def _render_shots(self) -> None:
         for index, path in enumerate(self._shots):
-            pixmap = self.ws.images.request(path, 196, 109, images.FILL, self.devicePixelRatioF())
+            size = self._shot_size
+            pixmap = self.ws.images.request(path, size.width(), size.height(), images.FILL,
+                                            self.devicePixelRatioF())
             if pixmap is not None:
                 self.shot_buttons[index].setIcon(pixmap)
                 self.shot_buttons[index].setProperty("shotSource", path)

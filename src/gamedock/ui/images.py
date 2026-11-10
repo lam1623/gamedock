@@ -18,6 +18,7 @@ from PySide6.QtGui import QColor, QImage, QImageReader, QPixmap
 FILL = "fill"
 TOP = "top"
 CONTAIN = "contain"
+LOGO = "logo"  # transparent margins trimmed, then contain-fit
 MAX_PIXELS = 16_000_000  # the backend's decoded-size cap
 MAX_BYTES = 32 * 1024 * 1024
 
@@ -38,7 +39,7 @@ def decode(path: str, width: int, height: int, mode: str) -> QImage | None:
     if size.isValid():
         if size.width() * size.height() > MAX_PIXELS:
             return None
-        mode_aspect = (Qt.AspectRatioMode.KeepAspectRatio if mode == CONTAIN
+        mode_aspect = (Qt.AspectRatioMode.KeepAspectRatio if mode in (CONTAIN, LOGO)
                        else Qt.AspectRatioMode.KeepAspectRatioByExpanding)
         target = size.scaled(width, height, mode_aspect)
         if size.width() > target.width() * 2 and size.height() > target.height() * 2:
@@ -46,6 +47,10 @@ def decode(path: str, width: int, height: int, mode: str) -> QImage | None:
     image = reader.read()
     if image.isNull():
         return None
+    if mode == LOGO:
+        image = trim_transparent(image)
+        return image.scaled(width, height, Qt.AspectRatioMode.KeepAspectRatio,
+                            Qt.TransformationMode.SmoothTransformation)
     if mode == CONTAIN:
         return image.scaled(width, height, Qt.AspectRatioMode.KeepAspectRatio,
                             Qt.TransformationMode.SmoothTransformation)
@@ -54,6 +59,32 @@ def decode(path: str, width: int, height: int, mode: str) -> QImage | None:
     left = max(0, (scaled.width() - width) // 2)
     top = 0 if mode == TOP else max(0, (scaled.height() - height) // 2)
     return scaled.copy(left, top, width, height)
+
+
+_CLEAR = bytes(range(256)).maketrans(bytes(range(9)), bytes(9))  # alpha <= 8 counts as empty
+
+
+def trim_transparent(image: QImage) -> QImage:
+    """The image cropped to the bounding box of its visible pixels (alpha above 8)."""
+    if not image.hasAlphaChannel():
+        return image
+    alpha = image.convertToFormat(QImage.Format.Format_Alpha8)
+    width, height, stride = alpha.width(), alpha.height(), alpha.bytesPerLine()
+    data = bytes(alpha.constBits())
+    top = bottom = None
+    left, right = width, -1
+    for y in range(height):
+        row = data[y * stride:y * stride + width].translate(_CLEAR)
+        stripped = row.lstrip(b"\0")
+        if not stripped:
+            continue
+        top = y if top is None else top
+        bottom = y
+        left = min(left, width - len(stripped))
+        right = max(right, len(row.rstrip(b"\0")) - 1)
+    if top is None or right < left:
+        return image
+    return image.copy(left, top, right - left + 1, bottom - top + 1)
 
 
 def average_color(image: QImage) -> QColor:
