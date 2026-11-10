@@ -26,7 +26,18 @@ _RENDERERS = ("auto", "dx12", "dx11", "vulkan")
 _EDITABLE = (
     "name", "exe", "platform", "working_dir", "args", "engine", "fullscreen", "renderer",
     "runtime_id", "app_id", "prefix_path", "userdata_path", "writable_game_dir", "cover_path",
+    # redesign contract (docs/redesign-contract.md): artwork, catalog source and install fields
+    "hero_path", "logo_path", "art_appid", "source_key", "source_entry_id", "source_url",
+    "installed_label", "installed_at", "install_dir", "previous_install_dir", "installed_by",
 )
+# redesign contract: optional record fields and their defaults (records written before them lack the keys)
+RECORD_DEFAULTS: dict[str, Any] = {
+    "hero_path": "", "logo_path": "", "art_appid": "", "source_key": "", "source_entry_id": "",
+    "source_url": "", "installed_label": "", "installed_at": 0.0, "install_dir": "",
+    "previous_install_dir": "", "installed_by": "",
+}
+_IMAGE_FIELDS = ("cover_path", "hero_path", "logo_path")
+_TEXT_FIELDS = ("source_key", "source_entry_id", "source_url", "installed_label")
 _PROTECTED = ("id", "status", "pid", "last_error")
 _SATISFACTORY_APP_ID = "526870"
 _LAUNCH_WAIT = 3.0
@@ -176,13 +187,40 @@ class GameService:
             if not path.is_absolute():
                 raise GameDockError(f"La ruta de «{key}» debe ser absoluta")
             return str(path)
-        if key == "cover_path":
+        if key in _IMAGE_FIELDS:
+            if value in ("", None):
+                return ""
+            what = "la portada" if key == "cover_path" else "la imagen"
+            if not isinstance(value, str) or _bad_text(value) or not Path(value).is_absolute():
+                raise GameDockError(f"La ruta de {what} debe ser absoluta")
+            if not Path(value).is_file():
+                raise GameDockError(f"{what.capitalize()} no existe: {value}")
+            return value
+        if key in ("install_dir", "previous_install_dir"):
             if value in ("", None):
                 return ""
             if not isinstance(value, str) or _bad_text(value) or not Path(value).is_absolute():
-                raise GameDockError("La ruta de la portada debe ser absoluta")
-            if not Path(value).is_file():
-                raise GameDockError(f"La portada no existe: {value}")
+                raise GameDockError(f"La ruta de «{key}» debe ser absoluta")
+            return str(Path(value))
+        if key in _TEXT_FIELDS:
+            if value in ("", None):
+                return ""
+            if not isinstance(value, str) or _bad_text(value) or len(value) > 500:
+                raise GameDockError(f"Valor no válido para {key}")
+            return value.strip()
+        if key == "art_appid":
+            if value in ("", None):
+                return ""
+            if not isinstance(value, str) or not value.isdigit():
+                raise GameDockError("art_appid debe ser decimal o vacío")
+            return value
+        if key == "installed_at":
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+                raise GameDockError("installed_at debe ser un número de segundos")
+            return float(value)
+        if key == "installed_by":
+            if value not in ("", "gamedock"):
+                raise GameDockError(f"Valor no válido para installed_by: {value}")
             return value
         if key == "args":
             if not isinstance(value, list) or not all(
@@ -225,10 +263,10 @@ class GameService:
     # ---- registry -----------------------------------------------------------------------
 
     def list_games(self) -> list[dict]:
-        return [self._reconcile(g) for g in self.storage.list_games()]
+        return [{**RECORD_DEFAULTS, **self._reconcile(g)} for g in self.storage.list_games()]
 
     def get_game(self, game_id: str) -> dict:
-        return self._reconcile(self.storage.get_game(game_id))
+        return {**RECORD_DEFAULTS, **self._reconcile(self.storage.get_game(game_id))}
 
     def add_game(self, values: dict) -> dict:
         if not isinstance(values, dict):
@@ -260,6 +298,7 @@ class GameService:
             "userdata_path": clean.get("userdata_path", str(state / "userdata")),
             "writable_game_dir": clean.get("writable_game_dir", False),
             "cover_path": clean.get("cover_path", ""),
+            **{key: clean.get(key, default) for key, default in RECORD_DEFAULTS.items()},
             "status": "new",
             "last_error": "",
         }
@@ -274,7 +313,7 @@ class GameService:
             clean["platform"] = "windows" if clean["exe"].lower().endswith(".exe") else "linux"
         merged = {**current, **clean}
         self._check_exe(merged)
-        return self._reconcile(self.storage.update_game(game_id, clean))
+        return {**RECORD_DEFAULTS, **self._reconcile(self.storage.update_game(game_id, clean))}
 
     def remove_game(self, game_id: str) -> None:
         self.storage.get_game(game_id)
@@ -644,3 +683,47 @@ class GameService:
             "engine": "unreal", "renderer": "dx12", "fullscreen": True,
             "cover_path": str(splash) if splash.is_file() else "",
         })
+
+    # ---- redesign contract (docs/redesign-contract.md) ----------------------------------
+    # Thin delegation only: each body lives in its owner's module, imported lazily so the
+    # library keeps starting without the catalog, settings or update machinery.
+
+    def settings(self) -> dict:
+        from . import settings as settings_mod
+
+        return settings_mod.Settings(self.data_dir).get()
+
+    def update_settings(self, values: dict) -> dict:
+        from . import settings as settings_mod
+
+        return settings_mod.Settings(self.data_dir).update(values)
+
+    def check_updates(self, *, progress=None, cancel=None) -> dict:
+        from . import updates
+
+        return updates.check_all(self, progress=progress, cancel=cancel)
+
+    def apply_app_update(self, *, progress=None, cancel=None) -> dict:
+        from . import selfupdate
+
+        return selfupdate.apply_app_update(self, progress=progress, cancel=cancel)
+
+    def restart_argv(self) -> list[str]:
+        from . import selfupdate
+
+        return selfupdate.restart_argv()
+
+    def sandbox_health(self) -> dict:
+        from . import sandbox
+
+        return sandbox.portal_health()
+
+    def repair_sandbox(self) -> dict:
+        from . import sandbox
+
+        return sandbox.repair_portal()
+
+    def game_art(self, game_id: str, *, cancel=None) -> dict:
+        from . import artwork
+
+        return artwork.library_art(self, game_id, cancel=cancel)

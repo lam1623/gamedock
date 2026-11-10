@@ -651,3 +651,29 @@ class CatalogService:
                 (game["id"], time.time(), job_id),
             )
         return game
+
+    # ---- redesign contract: games grouped from pages (owner: meta child) -----------------
+    # Shapes: docs/redesign-contract.md, "Catalog games". These stubs only fix the names.
+
+    def search_games(self, query: str = "", *, sort: str = "recent", offset: int = 0,
+                     limit: int = 60, filter: str = "all") -> dict:
+        raise NotImplementedError("CatalogService.search_games: owned by the meta child")
+
+    def get_game(self, key: str) -> dict:
+        raise NotImplementedError("CatalogService.get_game: owned by the meta child")
+
+    def game_details(self, key: str, entry_id: str | None = None, *, cancel=None) -> dict:
+        raise NotImplementedError("CatalogService.game_details: owned by the meta child")
+
+    def game_art(self, key: str, *, hero: bool = False, screenshots: bool = False,
+                 cancel=None) -> dict:
+        raise NotImplementedError("CatalogService.game_art: owned by the meta child")
+
+    def set_library(self, games: list[dict]) -> None:
+        raise NotImplementedError("CatalogService.set_library: owned by the meta child")
+
+    def check_game_updates(self, games: list[dict]) -> list[dict]:
+        raise NotImplementedError("CatalogService.check_game_updates: owned by the meta child")
+
+    def index_age(self) -> float | None:
+        raise NotImplementedError("CatalogService.index_age: owned by the meta child")

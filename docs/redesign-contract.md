@@ -1,0 +1,201 @@
+# GameDock redesign contract (issues #4, #5, #6, #7)
+
+Owner of this file: the parent (integrator). Children build against it; a child that finds it wrong reports the exact
+correction in its handoff instead of diverging. Base: `feat/4-redesign-base` (cut from `feat/4-visual-library`,
+364 tests green, ruff clean).
+
+## What the owner asked (2026-11-10, verbatim)
+
+> y de paso mejora esa iterfaz eso lo hizo gpt pero esta feo, y que el catalogo dale una mejora,, pero quiero el gam
+> funconando  y que la interfaz permita instalar todo de forma automatica o dando click, y se actualice busque updats
+
+- #4: a real redesign of every screen and a much better catalog.
+- #5: one Instalar action that takes a catalog game (or a local archive/installer) to "ready to play", automatically
+  or one click per stage.
+- #6: GameDock updates itself; the catalog refreshes itself; installed games show and apply updates.
+- #7: a sandbox failure must never again read "El instalador de VC++ falló".
+- The game must keep working: the Satisfactory record (`909c3010-...`), its external prefix and saves under
+  `/home/lino/AI/personal/games/.tmp/satisfactory-linux/state/` are never moved, rewritten or launched by tests.
+
+## Visual identity (decision of the parent, his to change)
+
+Stallion family from the vault note `02 Areas/UI identity.md`:
+
+| Token | Value |
+|---|---|
+| bg / panel / surface / elevated / raised | `#1a1b1f` / `#1f2025` / `#26272d` / `#2e2f36` / `#3b3c44` |
+| hairlines | white at 7 % (default) and 12 % (strong) |
+| text primary / secondary / muted | `#f2f2f5` / `#a9aab3` / `#70717b` |
+| accent (one) | violet `#958bff` |
+| primary action and progress fill only | gradient `#6f63e8` to `#9f58d0` |
+| selection and focus | white, never the accent (2 px ring or white 8 % fill) |
+| state colours (dots and failure text only) | ok `#4ade80`, failure `#f87171` |
+| type | Inter Variable (bundled, OFL), features `cv11 ss01 ss03`, tabular figures for numbers |
+
+Rules: one accent, no glows, no blur over art, no sparkle icons, no em dashes or text arrows in copy, SVG icons,
+little text (titles of a few words, one-line notices, details behind an (i) or a Detalles fold), Spanish first with
+English parity in one strings table per area, never usage figures in place of content.
+
+## Data the UI consumes
+
+All calls are synchronous and run in UI workers (never on the GUI thread). Long calls accept `progress` (a callable
+receiving one dict) and `cancel` (`threading.Event`); cancellation raises `GameDockError("Cancelado")` or returns a
+record in a cancelled state as documented per call.
+
+### Library record (additive fields, validated by `GameService`)
+
+Existing fields keep their meaning. New optional fields (default `""` unless noted), all accepted by `add_game` and
+`update_game`:
+
+| Field | Meaning |
+|---|---|
+| `hero_path`, `logo_path` | absolute path to an owned cached image (same rule as `cover_path`) |
+| `art_appid` | Steam app id used only for artwork/metadata, never for the runtime (`app_id` stays runtime-only) |
+| `source_key` | catalog game key (see grouping) |
+| `source_entry_id`, `source_url` | the catalog page installed |
+| `installed_label` | the installed release label shown to the user, for example `v1.3.2` |
+| `installed_at` | epoch seconds (float, default `0.0`) |
+| `install_dir` | GameDock-owned install root (empty for imported/registered games) |
+| `previous_install_dir` | the install root kept after an update (never deleted automatically) |
+| `installed_by` | `"gamedock"` for pipeline installs, `""` otherwise |
+
+### GameService additions (`service.py` delegates; implementations live in the owners' modules)
+
+```python
+settings() -> dict                                   # updates child: gamedock.settings
+update_settings(values: dict) -> dict                # updates child
+check_updates(*, progress=None, cancel=None) -> UpdateReport   # updates child: gamedock.updates.check_all
+apply_app_update(*, progress=None, cancel=None) -> dict        # updates child: gamedock.selfupdate
+restart_argv() -> list[str]                          # updates child: argv that relaunches the GUI
+sandbox_health() -> dict                             # updates child (#7): gamedock.sandbox
+repair_sandbox() -> dict                             # updates child (#7)
+game_art(game_id: str, *, cancel=None) -> dict       # meta child: gamedock.artwork.library_art -> updated record
+```
+
+Settings keys and defaults (unknown keys refused, types validated):
+
+```python
+{"language": "es", "auto_install": True, "create_shortcut": True, "check_app_updates": True,
+ "auto_apply_app_updates": False, "check_game_updates": True, "auto_refresh_catalog": True,
+ "catalog_max_age_hours": 12}
+```
+
+`UpdateReport`:
+
+```python
+{"checked_at": float,
+ "app": {"current": str, "latest": str, "available": bool, "can_apply": bool, "reason": str,
+         "commits": [{"sha": str, "title": str, "date": str}]},
+ "catalog": {"refreshed": bool, "age_seconds": int | None, "error": str},
+ "games": [{"game_id": str, "name": str, "key": str, "entry_id": str,
+            "current_label": str, "new_label": str}],
+ "errors": [str]}
+```
+
+`apply_app_update` returns `{"updated": bool, "from": str, "to": str, "deps_changed": bool, "restart": bool,
+"message": str}` and refuses (raises `GameDockError` with a Spanish reason) when the checkout is dirty, not on its
+default branch, not a fast-forward, or a game is running.
+
+`sandbox_health` returns `{"ok": bool, "portal_path": str, "error": str, "message": str}`; `repair_sandbox` returns
+`{"ok": bool, "steps": [{"name": str, "ok": bool, "detail": str}], "message": str}`. Preparation gains a check
+`{"name": "portal", "passed": bool, "detail": str, "action": "repair_sandbox"}` before any sandboxed step; any
+check may carry an optional `action` naming a GameService method the UI can offer as a button.
+
+### Catalog games (`CatalogService` additions, meta child)
+
+Pages are grouped into games. A page title is parsed into `game` (display title), `key` (casefolded alphanumerics of
+the game title), `version`, `edition`, `group` (release group such as `TENOKE`), `build`. Every page belongs to
+exactly one key; the newest page (by sitemap `lastmod`, then version) is the game's latest release.
+
+```python
+search_games(query="", *, sort="recent", offset=0, limit=60, filter="all") -> {"total": int, "items": [GameCard]}
+get_game(key) -> GamePage                                  # local only, no network
+game_details(key, entry_id=None, *, cancel=None) -> GamePage  # loads the chosen (or latest) page's links/media
+game_art(key, *, hero=False, screenshots=False, cancel=None) -> GamePage   # never raises for missing art
+set_library(games: list[dict]) -> None                    # installed and update badges use these records
+check_game_updates(games: list[dict]) -> list[dict]       # same item shape as UpdateReport["games"]
+sync_index(progress=None, cancel=None, *, incremental=False) -> dict   # existing + "changed_sitemaps": int
+index_age() -> float | None                               # seconds since the last complete sync
+```
+
+`sort`: `"recent"` or `"az"`. `filter`: `"all"`, `"installed"`, `"updates"`.
+
+```python
+GameCard = {"key": str, "title": str, "latest_label": str, "latest_date": str,   # ISO date or ""
+            "versions": int, "cover_path": str, "art_state": "cached" | "missing" | "unknown",
+            "installed_game_id": str, "update_available": bool}
+GamePage = GameCard | {"description": str, "hero_path": str, "logo_path": str, "screenshot_paths": [str],
+                       "art_appid": str, "genres": [str], "release_date": str,
+                       "versions": [Version]}                                     # newest first
+Version = {"entry_id": str, "url": str, "label": str, "version": str, "edition": str, "group": str,
+           "date": str, "details_loaded": bool, "links": [Link], "recommended_link": str}
+Link = existing details() link dict | {"kind": "auto" | "manual", "host": str, "label": str}
+```
+
+Artwork: Steam store matched by normalized title (`storesearch`), or by `art_appid` when known; cover
+`library_600x900.jpg` (fallback `header.jpg`), hero `library_hero.jpg`, `logo.png`, up to six screenshots and the
+Spanish short description and genres from `appdetails`; the page's own og/featured image when Steam has no match;
+otherwise empty paths (the UI draws a typographic cover). Measured 2026-11-10: storesearch, appdetails and both CDN
+hosts (`shared.akamai.steamstatic.com/store_item_assets/steam/apps/<id>/`, `cdn.cloudflare.steamstatic.com/steam/apps/<id>/`)
+answer without a key; store robots.txt does not disallow `/api/`. Use the reviewed `catalog_http` transport with an
+explicit host allowlist, the existing 4 MiB / 16 MP limits, owned cache files and a retry cooldown.
+
+### Install pipeline (`gamedock.install_pipeline.InstallService`, install child)
+
+```python
+InstallService(data_dir, game_service, catalog_service, *, runner=None, settings=None)
+start(key, entry_id, *, link_url=None, mode=None, shortcut=None, update_game_id=None,
+      progress=None, cancel=None) -> Install
+start_local(path, *, name=None, mode=None, shortcut=None, progress=None, cancel=None) -> Install
+resume(install_id, *, choice=None, progress=None, cancel=None) -> Install
+list() -> list[Install]          # newest first
+get(install_id) -> Install
+dismiss(install_id) -> None      # forgets a finished record; never deletes files
+```
+
+`mode`: `"auto"` (every stage runs after one click) or `"steps"` (the record stops at `waiting` before each stage);
+`None` reads the `auto_install` setting. `shortcut=None` reads `create_shortcut`. `update_game_id` installs a newer
+release over an existing record (new install root, record switched, prefix/userdata/saves kept, old root kept as
+`previous_install_dir`).
+
+```python
+Install = {"id": str, "key": str, "entry_id": str, "title": str, "label": str, "cover_path": str,
+           "mode": "auto" | "steps",
+           "stage": "queued" | "resolving" | "downloading" | "extracting" | "installing" | "detecting"
+                    | "registering" | "preparing" | "shortcut" | "ready" | "waiting" | "failed" | "cancelled",
+           "waiting_for": "" | "next_stage" | "choice" | "installer_window",
+           "next_stage": str, "progress": float, "bytes_done": int, "bytes_total": int | None,
+           "speed": float, "eta_seconds": int | None, "message": str, "error": str,
+           "action": str,           # "" or a GameService method the UI offers as a button (e.g. "repair_sandbox")
+           "candidates": [{"path": str, "score": float, "reason": str}],
+           "game_id": str, "job_id": str, "created": float, "updated": float}
+```
+
+`progress` receives an `Install` snapshot at least on every stage change and at most every 250 ms during transfers.
+`waiting_for="installer_window"` means an installer without a silent mode is open for the user to click through; the
+stage ends when that process exits. An ambiguous executable always stops at `waiting_for="choice"`, in both modes.
+A failed or cancelled record resumes from its failed stage without downloading again while its archive exists.
+
+## File ownership
+
+| Owner | Files (new files marked NEW) |
+|---|---|
+| parent | this contract, `docs/evidence/2026-11-10-redesign/**`, `tests/fakes_redesign.py`, `tests/test_redesign_contract.py`, the delegating block and record-field validation in `service.py` (marked `# redesign contract`), `README.md`, `pyproject.toml`, `scripts/install_app.py` |
+| meta | `src/gamedock/catalog.py`, `catalog_store.py`, `catalog_media.py`, `catalog_http.py` (host allowlist additions only), NEW `catalog_titles.py`, NEW `artwork.py`, NEW `steam_store.py`; `tests/test_catalog.py`, `test_catalog_media.py` (additive), NEW `tests/test_catalog_titles.py`, `tests/test_catalog_games.py`, `tests/test_artwork.py`; `docs/redesign-meta-handoff.md` |
+| install | NEW `src/gamedock/install_pipeline.py`, `exe_detect.py`, `installers.py`; `archives.py` (additive helpers only); NEW `tests/test_install_pipeline.py`, `tests/test_exe_detect.py`, `tests/test_installers.py`; `docs/redesign-install-handoff.md` |
+| updates | NEW `src/gamedock/settings.py`, `selfupdate.py`, `updates.py`, `sandbox.py`; in `service.py` only the bodies of `_prepare_locked`, `_prepare_windows`, `diagnose_game` and the failure-message paths of `run_game`/`launch_game` (#7); `cli.py` (new subcommands only); `runner.py` only a failure-classification helper; NEW `tests/test_settings.py`, `tests/test_selfupdate.py`, `tests/test_updates.py`, `tests/test_sandbox.py`; `docs/redesign-updates-handoff.md` |
+| ui | `src/gamedock/ui/**`, `src/gamedock/assets/**` (keep `gamedock.svg`), `tests/test_ui.py`, `test_catalog_ui.py`, `test_art_fit.py`, `test_visual_ui.py`, `test_visual_integration.py`, NEW `tests/test_redesign_ui.py`; `docs/redesign-ui-handoff.md` |
+
+A child that needs a change in a file it does not own writes the exact request in its handoff (the fakes included).
+
+## Invariants every child keeps
+
+- The #2/#3 guarantees: cancellable owned network work, bounded reads, validated extraction, no automatic execution of
+  anything downloaded before the user's click, installers never treated as installed games, no DRM patched or
+  emulated, read-only original install roots unless a record opts in.
+- No network in unit tests; controlled local servers or seams only.
+- Never touch `/home/lino/.local/share/gamedock`, `/home/lino/AI/personal/games/reference/`, the Satisfactory prefix
+  or saves, or the main checkout `/home/lino/AI/personal/games/apps/gamedock` (the installed editable app, in use).
+- No game, installer or Proton process is started by tests or probes; Qt runs with `QT_QPA_PLATFORM=offscreen`; no
+  window ever opens on the owner's monitors.
+- Spanish user-facing strings first, English parity, no em dashes.

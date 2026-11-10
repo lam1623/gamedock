@@ -1,0 +1,409 @@
+"""Fake backends that follow docs/redesign-contract.md, for UI work before the real services land.
+
+Owner: the parent. The UI child may ask for additions in its handoff. tests/test_redesign_contract.py
+keeps every fake method's signature identical to the real one, so the UI cannot drift from the
+contract by building against these fakes.
+"""
+from __future__ import annotations
+
+import struct
+import threading
+import time
+import uuid
+import zlib
+from pathlib import Path
+
+from gamedock.errors import GameDockError
+from gamedock.settings import DEFAULTS
+
+# ---- deterministic PNG fixtures ---------------------------------------------------------------
+
+
+def write_png(path: Path, width: int, height: int, left: tuple, right: tuple, *, alpha: bool = False) -> Path:
+    """A horizontal gradient from ``left`` to ``right`` (RGB); edges keep their exact colours."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    channels = 4 if alpha else 3
+    rows = bytearray()
+    for y in range(height):
+        rows.append(0)
+        for x in range(width):
+            t = x / max(1, width - 1)
+            rgb = [round(a + (b - a) * t) for a, b in zip(left, right, strict=True)]
+            if alpha:
+                rgb.append(0 if (y < height // 6 or y > height * 5 // 6) else 255)
+            rows.extend(rgb)
+    raw = zlib.compress(bytes(rows), 6)
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    color_type = 6 if alpha else 2
+    header = struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", raw) + chunk(b"IEND", b""))
+    assert channels in (3, 4)
+    return path
+
+
+PALETTE = [
+    ((52, 40, 120), (190, 90, 60)), ((20, 90, 110), (230, 200, 90)), ((110, 30, 50), (240, 150, 170)),
+    ((30, 60, 40), (150, 220, 120)), ((60, 60, 70), (200, 200, 215)), ((90, 50, 20), (250, 190, 110)),
+]
+TITLES = [
+    "Northwind Foundry", "Cinder Valley", "Orbital Freight Co.", "The Last Lighthouse", "Glass Harbor",
+    "Rustbelt Rally", "Hollow Crown", "Deep Signal", "Ember & Ash", "Paper Kingdoms", "Tidal Engine",
+    "Moonlit Orchard", "Ironclad Tactics II", "Quiet Machines", "Velvet Circuit", "Sundial", "Frostline",
+    "Copper Sky", "Wayfarer's Inn", "Neon Drift", "Atlas Protocol", "Stone & Thread", "Lantern Fields",
+    "Red Meridian", "Saltmarsh", "Clockwork Bay", "Driftwood", "Polar Station", "Kite Runner Racing",
+    "Brass Monsoon", "Second Sun", "The Long Road North", "Mirror Lake", "Cobalt Nights", "Granite",
+]
+
+
+def art_set(root: Path, key: str, index: int) -> dict:
+    left, right = PALETTE[index % len(PALETTE)]
+    folder = root / "art" / key
+    return {
+        "cover_path": str(write_png(folder / "cover.png", 120, 180, left, right)),
+        "hero_path": str(write_png(folder / "hero.png", 384, 124, right, left)),
+        "logo_path": str(write_png(folder / "logo.png", 160, 60, (240, 240, 245), (200, 200, 210), alpha=True)),
+        "screenshot_paths": [str(write_png(folder / f"shot{i}.png", 256, 144, left, right)) for i in range(3)],
+    }
+
+
+# ---- library -----------------------------------------------------------------------------------
+
+
+class FakeGameService:
+    """Library facade with the contract's GameService surface."""
+
+    def __init__(self, root: Path, *, games: int = 3) -> None:
+        self.data_dir = Path(root)
+        self.calls: list[tuple] = []
+        self._settings = dict(DEFAULTS)
+        self._games: dict[str, dict] = {}
+        self.update_report = {
+            "checked_at": time.time(),
+            "app": {"current": "0.1.0+a5f0a58", "latest": "0.2.0+0c0ffee", "available": True,
+                    "can_apply": True, "reason": "",
+                    "commits": [{"sha": "0c0ffee", "title": "feat: redesign", "date": "2026-11-10"}]},
+            "catalog": {"refreshed": False, "age_seconds": 7200, "error": ""},
+            "games": [], "errors": [],
+        }
+        exe = self.data_dir / "games" / "fake.exe"
+        exe.parent.mkdir(parents=True, exist_ok=True)
+        exe.write_bytes(b"MZ")
+        states = ["prepared", "new", "failed"]
+        for i in range(games):
+            art = art_set(self.data_dir, f"lib{i}", i)
+            gid = str(uuid.UUID(int=i + 1))
+            self._games[gid] = {
+                "id": gid, "name": TITLES[i], "exe": str(exe), "platform": "windows",
+                "working_dir": str(exe.parent), "args": [], "engine": "unreal" if i == 0 else "generic",
+                "fullscreen": True, "renderer": "dx12", "runtime_id": "auto", "app_id": "",
+                "prefix_path": str(self.data_dir / "prefix" / gid), "userdata_path": str(self.data_dir / "ud" / gid),
+                "writable_game_dir": False, "cover_path": art["cover_path"], "hero_path": art["hero_path"],
+                "logo_path": art["logo_path"], "art_appid": "", "source_key": f"game{i}",
+                "source_entry_id": f"e{i}", "source_url": "", "installed_label": "v1.0",
+                "installed_at": 0.0, "install_dir": "", "previous_install_dir": "",
+                "installed_by": "gamedock" if i else "", "status": states[i % len(states)],
+                "last_error": "Preparación fallida: portal" if states[i % len(states)] == "failed" else "",
+            }
+        if games > 1:
+            first = next(iter(self._games.values()))
+            self.update_report["games"] = [{
+                "game_id": first["id"], "name": first["name"], "key": first["source_key"],
+                "entry_id": "e0-new", "current_label": "v1.0", "new_label": "v1.1",
+            }]
+
+    # library
+    def list_games(self) -> list[dict]:
+        return [dict(g) for g in self._games.values()]
+
+    def get_game(self, game_id: str) -> dict:
+        if game_id not in self._games:
+            raise GameDockError("Juego no encontrado")
+        return dict(self._games[game_id])
+
+    def add_game(self, values: dict) -> dict:
+        gid = str(uuid.uuid4())
+        self._games[gid] = {**next(iter(self._games.values()), {}), **values, "id": gid, "status": "new"}
+        return dict(self._games[gid])
+
+    def update_game(self, game_id: str, values: dict) -> dict:
+        self._games[game_id].update(values)
+        return dict(self._games[game_id])
+
+    def remove_game(self, game_id: str) -> None:
+        self.calls.append(("remove", game_id))
+        self._games.pop(game_id)
+
+    def list_runtimes(self) -> list[dict]:
+        return [{"id": "flatpak:Proton - Experimental", "name": "Proton - Experimental", "backend": "flatpak"}]
+
+    def prepare_game(self, game_id: str) -> dict:
+        self.calls.append(("prepare", game_id))
+        self._games[game_id]["status"] = "prepared"
+        return {"game_id": game_id, "status": "prepared", "message": "Preparado (no verificado en juego).",
+                "checks": [{"name": "portal", "passed": True, "detail": "/run/user/1000/doc"}], "log_path": ""}
+
+    def launch_game(self, game_id: str) -> dict:
+        self.calls.append(("launch", game_id))
+        self._games[game_id]["status"] = "running"
+        return self.game_status(game_id)
+
+    def game_status(self, game_id: str) -> dict:
+        game = self._games[game_id]
+        return {"game_id": game_id, "status": game["status"], "pid": 4242 if game["status"] == "running" else None,
+                "exit_code": None, "log_path": "", "message": ""}
+
+    def diagnose_game(self, game_id: str) -> dict:
+        return {"game_id": game_id, "checks": [], "log_tail": "", "status": self._games[game_id]["status"]}
+
+    def create_desktop(self, game_id: str, desktop: bool = True) -> dict:
+        self.calls.append(("desktop", game_id, desktop))
+        return {"game_id": game_id, "paths": []}
+
+    # redesign contract
+    def settings(self) -> dict:
+        return dict(self._settings)
+
+    def update_settings(self, values: dict) -> dict:
+        unknown = set(values) - set(DEFAULTS)
+        if unknown:
+            raise GameDockError(f"Ajuste desconocido: {sorted(unknown)[0]}")
+        self._settings.update(values)
+        return dict(self._settings)
+
+    def check_updates(self, *, progress=None, cancel=None) -> dict:
+        self.calls.append(("check_updates",))
+        return dict(self.update_report)
+
+    def apply_app_update(self, *, progress=None, cancel=None) -> dict:
+        self.calls.append(("apply_app_update",))
+        return {"updated": True, "from": "0.1.0+a5f0a58", "to": "0.2.0+0c0ffee", "deps_changed": False,
+                "restart": True, "message": "GameDock actualizado"}
+
+    def restart_argv(self) -> list[str]:
+        return ["python", "-m", "gamedock", "gui"]
+
+    def sandbox_health(self) -> dict:
+        return {"ok": True, "portal_path": "/run/user/1000/doc", "error": "", "message": ""}
+
+    def repair_sandbox(self) -> dict:
+        self.calls.append(("repair_sandbox",))
+        return {"ok": True, "steps": [], "message": "Portal reparado"}
+
+    def game_art(self, game_id: str, *, cancel=None) -> dict:
+        return self.get_game(game_id)
+
+
+# ---- catalog -----------------------------------------------------------------------------------
+
+
+class FakeCatalog:
+    """Catalog facade with the contract's grouped-game surface (plus stats/sync)."""
+
+    def __init__(self, root: Path, *, count: int = 35, delay: float = 0.0) -> None:
+        self.root = Path(root)
+        self.delay = delay
+        self.calls: list[tuple] = []
+        self.library: list[dict] = []
+        self._games: dict[str, dict] = {}
+        for i in range(count):
+            key = f"game{i}"
+            title = TITLES[i % len(TITLES)] + ("" if i < len(TITLES) else f" {i}")
+            art = art_set(self.root, key, i) if i % 7 != 3 else {
+                "cover_path": "", "hero_path": "", "logo_path": "", "screenshot_paths": []}
+            versions = [{
+                "entry_id": f"e{i}-{v}", "url": f"https://example.invalid/{key}-{v}", "label": f"v1.{3 - v}",
+                "version": f"1.{3 - v}", "edition": "Deluxe Edition" if v == 2 else "", "group": "",
+                "date": f"2026-{10 - v:02d}-{1 + i % 27:02d}", "details_loaded": v == 0,
+                "links": [
+                    {"url": "https://pixeldrain.com/u/abc", "label": "Pixeldrain", "kind": "auto", "host": "pixeldrain.com"},
+                    {"url": "https://gofile.io/d/x", "label": "Gofile", "kind": "manual", "host": "gofile.io"},
+                ] if v == 0 else [],
+                "recommended_link": "https://pixeldrain.com/u/abc" if v == 0 else "",
+            } for v in range(3)]
+            self._games[key] = {
+                "key": key, "title": title, "latest_label": versions[0]["label"],
+                "latest_date": versions[0]["date"], "versions": len(versions),
+                "cover_path": art["cover_path"], "art_state": "cached" if art["cover_path"] else "missing",
+                "installed_game_id": "", "update_available": False,
+                "description": "Construye, explora y automatiza en un mundo abierto.",
+                "hero_path": art["hero_path"], "logo_path": art["logo_path"],
+                "screenshot_paths": art["screenshot_paths"], "art_appid": "", "genres": ["Simulación"],
+                "release_date": "2024-09-10", "_versions": versions,
+            }
+
+    def _wait(self, cancel) -> None:
+        if self.delay:
+            end = time.monotonic() + self.delay
+            while time.monotonic() < end:
+                if cancel is not None and cancel.is_set():
+                    raise GameDockError("Cancelado")
+                time.sleep(0.005)
+
+    def _card(self, game: dict) -> dict:
+        card = {k: v for k, v in game.items() if not k.startswith("_") and k not in (
+            "description", "hero_path", "logo_path", "screenshot_paths", "art_appid", "genres", "release_date")}
+        for record in self.library:
+            if record.get("source_key") == game["key"]:
+                card["installed_game_id"] = record["id"]
+                card["update_available"] = record.get("installed_label") != game["latest_label"]
+        return card
+
+    def stats(self) -> dict:
+        return {"pages": 95780, "complete": True, "source": "repack-games.com", "last_sync": time.time() - 7200}
+
+    def sync_index(self, progress=None, cancel=None, *, incremental=False) -> dict:
+        self.calls.append(("sync", incremental))
+        self._wait(cancel)
+        return {"pages": 95780, "complete": True, "changed_sitemaps": 1 if incremental else 0}
+
+    def index_age(self) -> float | None:
+        return 7200.0
+
+    def search_games(self, query: str = "", *, sort: str = "recent", offset: int = 0,
+                     limit: int = 60, filter: str = "all") -> dict:
+        self._wait(None)
+        items = [self._card(g) for g in self._games.values() if query.casefold() in g["title"].casefold()]
+        if filter == "installed":
+            items = [c for c in items if c["installed_game_id"]]
+        elif filter == "updates":
+            items = [c for c in items if c["update_available"]]
+        items.sort(key=(lambda c: c["title"].casefold()) if sort == "az" else (lambda c: c["latest_date"]),
+                   reverse=sort != "az")
+        return {"total": len(items), "items": items[offset:offset + limit]}
+
+    def get_game(self, key: str) -> dict:
+        if key not in self._games:
+            raise GameDockError("Juego no encontrado en el catálogo")
+        game = self._games[key]
+        page = {**self._card(game), **{k: game[k] for k in (
+            "description", "hero_path", "logo_path", "screenshot_paths", "art_appid", "genres", "release_date")}}
+        page["versions"] = [dict(v) for v in game["_versions"]]
+        return page
+
+    def game_details(self, key: str, entry_id: str | None = None, *, cancel=None) -> dict:
+        self.calls.append(("details", key, entry_id))
+        self._wait(cancel)
+        for version in self._games[key]["_versions"]:
+            if entry_id in (None, version["entry_id"]):
+                version["details_loaded"] = True
+                version["links"] = version["links"] or [
+                    {"url": "https://pixeldrain.com/u/def", "label": "Pixeldrain", "kind": "auto", "host": "pixeldrain.com"}]
+                version["recommended_link"] = version["links"][0]["url"]
+                break
+        return self.get_game(key)
+
+    def game_art(self, key: str, *, hero: bool = False, screenshots: bool = False, cancel=None) -> dict:
+        self.calls.append(("art", key, hero, screenshots))
+        self._wait(cancel)
+        return self.get_game(key)
+
+    def set_library(self, games: list[dict]) -> None:
+        self.library = [dict(g) for g in games]
+
+    def check_game_updates(self, games: list[dict]) -> list[dict]:
+        out = []
+        for record in games:
+            game = self._games.get(record.get("source_key", ""))
+            if game and record.get("installed_label") != game["latest_label"]:
+                out.append({"game_id": record["id"], "name": record["name"], "key": game["key"],
+                            "entry_id": game["_versions"][0]["entry_id"],
+                            "current_label": record.get("installed_label", ""), "new_label": game["latest_label"]})
+        return out
+
+
+# ---- installs ----------------------------------------------------------------------------------
+
+
+class FakeInstalls:
+    """InstallService with scripted outcomes: ``scenario`` is "ok", "choice" or "fail"."""
+
+    STAGES = ("resolving", "downloading", "extracting", "installing", "detecting", "registering",
+              "preparing", "shortcut")
+
+    def __init__(self, games: FakeGameService, catalog: FakeCatalog, *, scenario: str = "ok",
+                 step_delay: float = 0.0) -> None:
+        self.games = games
+        self.catalog = catalog
+        self.scenario = scenario
+        self.step_delay = step_delay
+        self._items: dict[str, dict] = {}
+        self._lock = threading.Lock()
+
+    def _new(self, key: str, entry_id: str, mode: str | None) -> dict:
+        game = self.catalog.get_game(key) if key else {"title": "Local", "cover_path": "", "latest_label": ""}
+        now = time.time()
+        item = {"id": uuid.uuid4().hex, "key": key, "entry_id": entry_id, "title": game["title"],
+                "label": game.get("latest_label", ""), "cover_path": game.get("cover_path", ""),
+                "mode": mode or ("auto" if self.games.settings()["auto_install"] else "steps"),
+                "stage": "queued", "waiting_for": "", "next_stage": "resolving", "progress": 0.0,
+                "bytes_done": 0, "bytes_total": 4_500_000_000, "speed": 0.0, "eta_seconds": None,
+                "message": "", "error": "", "action": "", "candidates": [], "game_id": "", "job_id": "",
+                "created": now, "updated": now}
+        with self._lock:
+            self._items[item["id"]] = item
+        return item
+
+    def _emit(self, item: dict, report, **changes) -> None:
+        item.update(changes, updated=time.time())
+        if report is not None:
+            report(dict(item))
+
+    def _run(self, item: dict, progress, cancel, start_at: int = 0, choice: str | None = None) -> dict:
+        for index in range(start_at, len(self.STAGES)):
+            stage = self.STAGES[index]
+            if cancel is not None and cancel.is_set():
+                self._emit(item, progress, stage="cancelled", message="Cancelado")
+                return dict(item)
+            if item["mode"] == "steps" and index > start_at:
+                self._emit(item, progress, stage="waiting", waiting_for="next_stage", next_stage=stage)
+                return dict(item)
+            if stage == "downloading":
+                for part in range(1, 5):
+                    self._emit(item, progress, stage=stage, progress=part / 4,
+                               bytes_done=item["bytes_total"] * part // 4, speed=12_500_000.0, eta_seconds=(4 - part) * 90)
+            elif stage == "detecting" and self.scenario == "choice" and not choice:
+                self._emit(item, progress, stage="waiting", waiting_for="choice", next_stage="detecting",
+                           candidates=[{"path": "C:/Game/Game.exe", "score": 0.6, "reason": "nombre"},
+                                       {"path": "C:/Game/Launcher.exe", "score": 0.55, "reason": "raíz"}])
+                return dict(item)
+            elif stage == "preparing" and self.scenario == "fail":
+                self._emit(item, progress, stage="failed", error="El sandbox de Flatpak no pudo iniciar",
+                           next_stage="preparing", action="repair_sandbox")
+                return dict(item)
+            else:
+                self._emit(item, progress, stage=stage, progress=1.0, waiting_for="")
+            if self.step_delay:
+                time.sleep(self.step_delay)
+        game = self.games.add_game({"name": item["title"], "source_key": item["key"]})
+        self._emit(item, progress, stage="ready", game_id=game["id"], message="Listo para jugar", waiting_for="")
+        return dict(item)
+
+    def start(self, key, entry_id, *, link_url=None, mode=None, shortcut=None, update_game_id=None,
+              progress=None, cancel=None) -> dict:
+        return self._run(self._new(key, entry_id, mode), progress, cancel)
+
+    def start_local(self, path, *, name=None, mode=None, shortcut=None, progress=None,
+                    cancel=None) -> dict:
+        item = self._new("", "", mode)
+        item["title"] = name or Path(path).stem
+        return self._run(item, progress, cancel)
+
+    def resume(self, install_id, *, choice=None, progress=None, cancel=None) -> dict:
+        item = self._items[install_id]
+        start_at = self.STAGES.index(item["next_stage"]) if item["next_stage"] in self.STAGES else 0
+        # in steps mode _run performs exactly the stage at start_at, then waits before the next one
+        return self._run(item, progress, cancel, start_at, choice)
+
+    def list(self) -> list[dict]:
+        with self._lock:
+            return sorted((dict(i) for i in self._items.values()), key=lambda i: i["created"], reverse=True)
+
+    def get(self, install_id) -> dict:
+        return dict(self._items[install_id])
+
+    def dismiss(self, install_id) -> None:
+        with self._lock:
+            self._items.pop(install_id, None)
