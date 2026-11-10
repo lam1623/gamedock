@@ -195,7 +195,82 @@ def shoot_downloads(size) -> None:
 
 
 
-SCENES = {"library": shoot_library, "catalog": shoot_catalog, "downloads": shoot_downloads}
+def save_dialog(dialog, name: str, size) -> None:
+    settle(0.4)
+    path = out / f"{name}-{size[0]}x{size[1]}.png"
+    dialog.grab().save(str(path))
+    shots[f"{name}-{size[0]}x{size[1]}"] = str(path)
+
+
+def shoot_settings(size) -> None:
+    from PySide6.QtWidgets import QPushButton, QWidget
+
+    window, service, *_ = make(size, games=3)
+    window.check_updates_on_start()
+    wait_for(lambda: window.update_pill.isVisible(), 5)
+    save(window, "update-pill", size)
+    window.open_settings()
+    dialog = window.findChild(QWidget, "settingsDialog")
+    settle(0.6)
+    for tab in ("general", "install", "updates", "system", "about"):
+        button = dialog.findChild(QPushButton, f"settingsTab_{tab}")
+        button.click()
+        if tab == "about":
+            dialog.findChild(QPushButton, "checkUpdatesButton").click()
+            settle(0.6)
+        save_dialog(dialog, f"settings-{tab}", size)
+    dialog.reject()
+    window.update_pill.click()
+    wait_for(lambda: window.update_pill.text().startswith("Reiniciar"), 5)
+    save(window, "update-pill-restart", size)
+    close(window)
+
+
+def shoot_dialogs(size) -> None:
+    from PySide6.QtGui import QAction
+    from PySide6.QtWidgets import QWidget
+
+    window, service, *_ = make(size, games=3)
+    window.open_add()
+    dialog = window.findChild(QWidget, "gameDialog")
+    save_dialog(dialog, "dialog-add", size)
+    dialog.exe_input.setText("/home/lino/Descargas/Moonlit Orchard v1.2.zip")
+    save_dialog(dialog, "dialog-add-archive", size)
+    dialog.reject()
+    settle(0.2)
+    window.findChild(QAction, "editAction").trigger()
+    dialog = window.findChild(QWidget, "gameDialog")
+    save_dialog(dialog, "dialog-edit", size)
+    dialog.reject()
+    settle(0.2)
+    window.findChild(QAction, "diagnosticsAction").trigger()
+    wait_for(lambda: window.findChild(QWidget, "diagnosticsDialog") is not None, 5)
+    dialog = window.findChild(QWidget, "diagnosticsDialog")
+    save_dialog(dialog, "dialog-diagnostics", size)
+    dialog.reject()
+    settle(0.2)
+    original = service.prepare_game
+    service.prepare_game = lambda gid: {
+        "game_id": gid, "status": "failed", "message": "El sandbox de Flatpak no pudo iniciar",
+        "checks": [{"name": "Proton", "passed": True, "detail": "Proton - Experimental"},
+                   {"name": "portal", "passed": False, "detail": "ENOTCONN en /run/user/1000/doc",
+                    "action": "repair_sandbox"}], "log_path": "/tmp/prepare.log"}
+    window.game_list.setCurrentRow(0)
+    window.prepare_selected()
+    wait_for(lambda: window.findChild(QWidget, "prepareResultDialog") is not None, 5)
+    dialog = window.findChild(QWidget, "prepareResultDialog")
+    save_dialog(dialog, "dialog-prepare-failed", size)
+    dialog.reject()
+    service.prepare_game = original
+    window.findChild(QAction, "removeAction").trigger()
+    settle(0.3)
+    save(window, "dialog-remove", size)
+    window._remove_box.reject()
+    close(window)
+
+
+SCENES = {"library": shoot_library, "catalog": shoot_catalog, "downloads": shoot_downloads,
+          "settings": shoot_settings, "dialogs": shoot_dialogs}
 for size in sizes:
     for name, scene in SCENES.items():
         if want(name):

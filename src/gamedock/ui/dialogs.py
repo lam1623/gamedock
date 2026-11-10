@@ -259,6 +259,10 @@ class GameDialog(BaseDialog):
         form.addRow(self._form_label(tr("field.cover"), self.cover_input),
                     self._with_button(self.cover_input, cover_pick))
         outer.addLayout(form)
+        self._form = form
+        self._exe_widgets = [self.platform_input, self.engine_input, self.renderer_input,
+                             self.runtime_input, self.workdir_input, self.args_input,
+                             self.cover_input]
 
         self.advanced_toggle = button(tr("field.advanced"), "advancedToggle", role="quiet")
         self.advanced_toggle.setCheckable(True)
@@ -400,6 +404,16 @@ class GameDialog(BaseDialog):
         if hasattr(self, "save_button"):
             self.save_button.setText(self.tr_("action.install" if kind else "action.save"))
             self.save_button.setAccessibleName(self.save_button.text())
+            # an archive or installer only needs a name: the pipeline finds the rest
+            for row in range(self._form.rowCount()):
+                item = self._form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+                buddy = item.widget().buddy() if item and isinstance(item.widget(), QLabel) else None
+                if buddy in self._exe_widgets:
+                    self._form.setRowVisible(row, not kind)
+            self.advanced_toggle.setVisible(not kind)
+            if kind:
+                self.advanced_toggle.setChecked(False)
+            self.adjustSize()
         if not exe:
             return
         if not self._platform_touched:
@@ -603,10 +617,11 @@ def checks_widget(tr: Translator, checks: list[dict],
         passed = bool(check.get("passed"))
         dot = StatusDot()
         dot.set_color(tokens.OK if passed else tokens.FAIL)
-        state = label(tr("diag.passed" if passed else "diag.failed"), "pill", wrap=False)
-        state.setProperty("state", "prepared" if passed else "failed")
-        state.setMinimumWidth(84)
-        state.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        state = label(tr("diag.passed" if passed else "diag.failed"), "secondary", wrap=False)
+        state.setObjectName("checkState")
+        if not passed:
+            state.setStyleSheet(f"color: {tokens.FAIL};")
+        state.setMinimumWidth(72)
         text = QVBoxLayout()
         text.setSpacing(2)
         text.addWidget(label(str(check.get("name", ""))))
@@ -616,6 +631,7 @@ def checks_widget(tr: Translator, checks: list[dict],
         row.addWidget(dot, 0, Qt.AlignmentFlag.AlignTop)
         row.addWidget(state, 0, Qt.AlignmentFlag.AlignTop)
         row.addLayout(text, 1)
+        dot.setContentsMargins(0, 4, 0, 0)
         action = str(check.get("action") or "")
         if action and not passed and on_action is not None and action in ACTION_TEXT:
             run = push(tr(ACTION_TEXT[action]), "checkActionButton", icon_name="repair",

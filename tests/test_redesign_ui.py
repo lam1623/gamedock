@@ -725,6 +725,7 @@ def test_add_game_routes_archives_and_installers_to_start_local(harness, qtbot, 
     assert notice.isVisible() and "Descargas" in notice.text()
     save = child(dialog, QPushButton, "saveGameButton")
     assert save.text() == "Instalar"
+    assert not child(dialog, QWidget, "runtimeInput").isVisible()  # only the name is asked
     child(dialog, QWidget, "nameInput").setText("Moonlit Orchard")
     save.click()
     qtbot.waitUntil(lambda: calls == [(str(archive), "Moonlit Orchard")], timeout=3000)
@@ -775,6 +776,154 @@ def test_closing_with_an_install_running_exits_promptly(harness, qtbot):
     assert h.installs.list()[0]["stage"] == "cancelled"
 
 
+# --- Ajustes, updates and dialogs --------------------------------------------------------
+
+
+def open_settings(qtbot, h: Harness):
+    child(h.window, QPushButton, "settingsButton").click()
+    qtbot.waitUntil(lambda: h.window.findChild(QWidget, "settingsDialog") is not None, timeout=2000)
+    return h.window.findChild(QWidget, "settingsDialog")
+
+
+def test_settings_persist_through_update_settings(harness, qtbot):
+    from gamedock.ui.widgets import Switch
+
+    h = harness(games=1)
+    dialog = open_settings(qtbot, h)
+    for tab in ("general", "install", "updates", "system", "about"):
+        assert child(dialog, QPushButton, f"settingsTab_{tab}").isVisible()
+    auto = child(dialog, Switch, "setting_auto_install")
+    qtbot.waitUntil(auto.isChecked, timeout=2000)  # loaded from settings() off the GUI thread
+    child(dialog, QPushButton, "settingsTab_install").click()
+    auto.click()
+    qtbot.waitUntil(lambda: h.service.settings()["auto_install"] is False, timeout=2000)
+    shortcut = child(dialog, Switch, "setting_create_shortcut")
+    shortcut.click()
+    qtbot.waitUntil(lambda: h.service.settings()["create_shortcut"] is False, timeout=2000)
+    language = child(dialog, QWidget, "setting_language")
+    language.setCurrentIndex(language.findData("en"))
+    qtbot.waitUntil(lambda: h.service.settings()["language"] == "en", timeout=2000)
+    age = child(dialog, QWidget, "setting_catalog_max_age_hours")
+    age.setCurrentIndex(age.findData(24))
+    qtbot.waitUntil(lambda: h.service.settings()["catalog_max_age_hours"] == 24, timeout=2000)
+    # a refused change is undone and said in one line
+    original = h.service.update_settings
+
+    def refuse(values):
+        from gamedock.errors import GameDockError
+
+        raise GameDockError("disco lleno")
+
+    h.service.update_settings = refuse
+    child(dialog, QPushButton, "settingsTab_updates").click()
+    check = child(dialog, Switch, "setting_check_game_updates")
+    assert check.isChecked()
+    check.click()
+    error = child(dialog, QLabel, "settingsUpdatesError")
+    qtbot.waitUntil(lambda: error.isVisible() and "disco lleno" in error.text(), timeout=2000)
+    qtbot.waitUntil(check.isChecked, timeout=2000)
+    h.service.update_settings = original
+    dialog.reject()
+
+
+def test_settings_switches_are_neutral_and_dependent(harness, qtbot):
+    from gamedock.ui.widgets import Switch
+
+    h = harness(games=1)
+    dialog = open_settings(qtbot, h)
+    check = child(dialog, Switch, "setting_check_app_updates")
+    auto = child(dialog, Switch, "setting_auto_apply_app_updates")
+    qtbot.waitUntil(check.isChecked, timeout=2000)
+    assert auto.isEnabled()
+    check.click()
+    assert not auto.isEnabled()  # applying needs checking
+    dialog.reject()
+
+
+def test_about_checks_for_updates_and_says_the_result_in_one_line(harness, qtbot):
+    h = harness(games=1)
+    dialog = open_settings(qtbot, h)
+    child(dialog, QPushButton, "settingsTab_about").click()
+    child(dialog, QPushButton, "checkUpdatesButton").click()
+    result = child(dialog, QLabel, "checkUpdatesResult")
+    qtbot.waitUntil(lambda: "0.2.0" in result.text(), timeout=3000)
+    assert ("check_updates",) in h.service.calls
+    assert child(h.window, QPushButton, "updatePill").isVisible()
+    dialog.reject()
+
+
+def test_startup_checks_updates_when_enabled(harness, qtbot):
+    h = harness(games=2)
+    assert ("check_updates",) not in h.service.calls  # never at startup itself
+    h.window.check_updates_on_start()
+    qtbot.waitUntil(lambda: ("check_updates",) in h.service.calls, timeout=3000)
+    pill = child(h.window, QPushButton, "updatePill")
+    qtbot.waitUntil(pill.isVisible, timeout=2000)
+    h.service.calls.clear()
+    h.service.update_settings({"check_app_updates": False, "check_game_updates": False})
+    h.window.check_updates_on_start()
+    settle(10)
+    qtbot.wait(100)
+    assert ("check_updates",) not in h.service.calls
+
+
+def test_update_pill_applies_then_restarts_after_a_clean_close(harness, qtbot):
+    h = harness(games=1)
+    h.window.apply_update_report(h.service.update_report)
+    pill = child(h.window, QPushButton, "updatePill")
+    assert pill.isVisible() and pill.text() == "Actualizar GameDock"
+    pill.click()
+    qtbot.waitUntil(lambda: ("apply_app_update",) in h.service.calls, timeout=3000)
+    qtbot.waitUntil(lambda: pill.text() == "Reiniciar GameDock", timeout=3000)
+    assert h.launched == []
+    pill.click()
+    qtbot.waitUntil(lambda: not h.window.isVisible(), timeout=3000)
+    assert h.launched == [["python", "-m", "gamedock", "gui"]]
+
+
+def test_auto_apply_updates_and_asks_once_to_restart(harness, qtbot):
+    from PySide6.QtWidgets import QMessageBox
+
+    h = harness(games=1)
+    h.service.update_settings({"auto_apply_app_updates": True})
+    h.window.check_updates_on_start()
+    qtbot.waitUntil(lambda: ("apply_app_update",) in h.service.calls, timeout=3000)
+    qtbot.waitUntil(lambda: h.window.findChild(QMessageBox, "restartConfirm") is not None,
+                    timeout=3000)
+    box = h.window.findChild(QMessageBox, "restartConfirm")
+    later = [b for b in box.buttons() if b.text() == "Más tarde"][0]
+    later.click()
+    assert h.launched == [] and child(h.window, QPushButton, "updatePill").isVisible()
+
+
+def test_game_updates_mark_cards_and_hero_and_start_an_update_install(harness, qtbot):
+    h = harness(games=3, catalog_count=3)
+    starts = []
+    original = h.installs.start
+
+    def start(key, entry_id, **kwargs):
+        starts.append((key, entry_id, kwargs.get("update_game_id")))
+        return original(key, entry_id, **kwargs)
+
+    h.installs.start = start
+    h.window.apply_update_report(h.service.update_report)
+    grid = child(h.window, QListWidget, "gameList")
+    update = h.service.update_report["games"][0]
+    row = next(r for r in game_rows(grid)
+               if grid.item(r).data(covers.KEY_ROLE) == update["game_id"])
+    assert grid.item(row).data(covers.BADGE_ROLE) == "update"
+    assert "Actualización disponible" in grid.item(row).text()
+    grid.setCurrentRow(row)
+    assert child(h.window, QLabel, "detailStatus").text() == "Actualización disponible"
+    button = child(h.window, QPushButton, "updateGameButton")
+    assert button.isVisible() and button.text() == "Actualizar a v1.1"
+    child(h.window, QPushButton, "filterChip_updates").click()
+    assert [r for r in game_rows(grid) if not grid.item(r).isHidden()] == [row]
+    button.click()
+    qtbot.waitUntil(lambda: starts == [(update["key"], update["entry_id"], update["game_id"])],
+                    timeout=3000)
+    assert child(h.window, QLabel, "noticeLabel").isVisible()
+
 
 def test_prepare_report_offers_the_checks_repair_action(harness, qtbot):
     h = harness(games=3)
@@ -795,3 +944,10 @@ def test_prepare_report_offers_the_checks_repair_action(harness, qtbot):
     child(dialog, QPushButton, "checkActionButton").click()
     qtbot.waitUntil(lambda: ("repair_sandbox",) in h.service.calls, timeout=3000)
     dialog.reject()
+
+
+def test_english_parity_on_the_main_actions(harness):
+    h = harness(games=1, language="en")
+    assert child(h.window, QPushButton, "playButton").text() == "Play"
+    assert child(h.window, QLabel, "librarySection").text() == "Your library"
+    assert child(h.window, QPushButton, "filterChip_updates").text() == "Updates"

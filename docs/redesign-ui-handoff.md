@@ -1,6 +1,6 @@
 # Redesign UI handoff (child `ui`, branch `feat/4-redesign-ui`)
 
-Status: milestones 1-3 done (shell and library; grouped catalog and game page; Descargas and the install flows). This file is
+Status: milestones 1-4 done (shell and library; grouped catalog and game page; Descargas and the install flows; Ajustes, updates and dialogs). This file is
 updated after each milestone; the final version holds the score and the remaining defects.
 
 ## Milestone 1: tokens, font, icons, shell, library
@@ -101,6 +101,37 @@ Verification (milestone 3)
 - `tests/test_redesign_ui.py` 39 passed (adds Instalar to Listo with rows updating, stage line,
   steps mode, Solo descargar, choice, failure with Reparar, cancel, dismiss, unavailable pipeline,
   local archive routing, persisted list, installer hint, prompt close, check action).
+
+## Milestone 4: Ajustes, updates, dialogs
+
+What works
+- `ui/settings_dialog.py` (`settingsDialog`): left icon tabs (General, Instalación, Actualizaciones,
+  Sistema, Acerca de), rows with the label left and the control right, each group a card, neutral
+  switches (grey track, white thumb when on, 2 px white focus ring). Values load from `settings()` off
+  the GUI thread; every change calls `update_settings({key: value})`; a refused change is undone and
+  said in one line. "Aplicar automáticamente" follows "Buscar al iniciar"; the catalog age follows
+  "Refrescar el catálogo". Sistema keeps the detected runtimes and the data folder; Acerca de has the
+  version, "Buscar actualizaciones" with its one-line result, and Ayuda. Without `settings()` (old
+  services) only Sistema and Acerca de show.
+- Updates: 4 s after start the window reads the settings and, when `check_app_updates` or
+  `check_game_updates` is on, runs `check_updates(cancel=...)` in the background. An available app
+  update shows the "Actualizar GameDock" pill (tooltip: the version, or the reason when it cannot
+  apply); the pill runs `apply_app_update`, then becomes "Reiniciar GameDock", which asks
+  `restart_argv()`, closes the window cleanly and only then launches the argv (`restart_launcher`
+  seam, `QProcess.startDetached` by default). With `auto_apply_app_updates` it applies and asks once
+  (`restartConfirm`, Reiniciar / Más tarde). Game updates mark library cards (badge, status
+  "Actualización disponible", the Actualizaciones chip) and the hero ("Actualizar a v1.1"), which
+  starts `InstallService.start(key, entry_id, update_game_id=...)`.
+- Dialogs: same identity through the one style sheet; Añadir juego with an archive or installer only
+  asks the name; reports show checks as row tiles with a dot and word and offer the check's action.
+
+Verification (milestone 4)
+- `tests/test_redesign_ui.py` 48 passed (adds settings persistence and refusal, dependent switches,
+  Acerca de check, startup check honouring the settings, pill apply then restart after close,
+  auto-apply asking once, game update badges and update install, English parity).
+- Captures: `/home/lino/AI/personal/games/.tmp/gamedock-redesign/ui-shots/m4/` (each Ajustes tab, the
+  pill before and after applying, Añadir juego with an executable and with an archive, Editar,
+  Diagnóstico, a failed preparation with Reparar).
 
 ## Font
 
