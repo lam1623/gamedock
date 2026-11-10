@@ -1,8 +1,8 @@
 # Redesign UI handoff (child `ui`, branch `feat/4-redesign-ui`)
 
-Status: all five milestones done (shell and library; grouped catalog and game page; Descargas and
-the install flows; Ajustes, updates and dialogs; polish and keyboard pass). Final score, remaining
-defects, what is not verified and the requests for the parent are at the end.
+Status: all five milestones done, plus the parent's fix round of 2026-11-10 15:25 on top of the
+merged real backends (section "Fix round" below). Score, remaining defects, what is not verified
+and the requests for the parent are at the end and supersede the milestone-5 ones.
 
 ## Milestone 1: tokens, font, icons, shell, library
 
@@ -174,65 +174,118 @@ Verification (milestone 5)
   PySide6 6.12 and is used for `cv11 ss01 ss03` and `tnum`.
 - Packaging: `pyproject.toml` package-data already covers `assets/fonts/*` and `assets/icons/*`.
 
+## Fix round (parent, 2026-11-10 15:25), on the real backends
+
+Priority 1: suite green, invariants kept (commit e10b730, then ea45ae7)
+- `test_catalog_integration.py::test_controlled_catalog_download_to_real_ui_worker_and_desktop` (the
+  two allowed functions) now drives the real UI: Catálogo grid, game page, Instalar, the real
+  `InstallService` pipeline, Descargas, Jugar; it still proves nothing ran before the click, the
+  archive bytes and sha256, the bwrap worker surviving the UI exit and the trusted desktop entry. The
+  record is a GameDock-owned install (`installed_by="gamedock"`, writable, under the data dir).
+- `test_catalog_review_regressions.py::test_real_main_window_close_is_prompt_over_trickled_download_and_details`
+  drives a trickled pipeline download and a trickled game-page read in the workspace; same < 3 s
+  bound, owned work cancelled, job cancelled, no part files.
+- `test_visual_integration.py`: the source's own wide image is the page's hero art with both halves
+  intact; the explicit link choice survives a details redraw; Solo descargar downloads once and
+  registers nothing; one click per stage up to registration (stopping before preparing: no Wine).
+- My three tests use stub fakes for the unavailable cases.
+- Real bug found by the port: `game_details` can move a page to another key; the game page now
+  follows `page["key"]` (re-keys the page and card, re-asks its art).
+- Steam is an offline stub in every test I own (no public host); see the request about
+  `tests/test_integration.py` below.
+- Legacy `ui/catalog.py` is KEPT as the fallback for a catalog without `search_games`: its tests
+  (`test_catalog_ui.py`, CAT-R3/R4 in the review regressions: extraction retry after cancel and after
+  a crash, no extract without an archive) pin job-level behaviour no workspace test covers yet.
+
+Priority 2: real-data findings (commit 486ccf6, then adb3d1d)
+1. Game page never scrolls sideways at 1100/1440/1920: horizontal bar off, right column 300 px
+   minimum, screenshots fill the left column in full rows of three, scaled 16:9; pinned by
+   `test_game_page_never_scrolls_sideways_and_keeps_the_versions_visible[3 sizes]` with a long
+   description and six screenshots.
+2. A manual-only version says "Esta versión solo tiene enlaces manuales" by the source; Fuente now
+   sits above Versiones (it describes the chosen version and stayed below the fold at 1100);
+   versions show five rows plus "Ver las N versiones"; choosing a version with an automatic link
+   brings Instalar back.
+3. Logos: transparent margins trimmed (`images.trim_transparent`, C-speed bytes scan), contain-fit
+   in about 440 x 150 anchored bottom-left (library hero and game page).
+4. A landscape cover asks `game_art` once (even when the record has a hero), so `library_art`
+   swaps in Steam's portrait cover; verified on the real snapshot (card shows the portrait cover). A
+   landscape cover without replacement keeps the typographic cover, whose type shrinks until the
+   longest word fits.
+5. Facts line names the resolved runtime (first available for auto, e.g. "Proton - Experimental"),
+   omitted while unknown, never "Automático".
+6. Reparar shows after a failed Jugar or a status poll whose result carries
+   `action="repair_sandbox"`, and for a record whose `last_action` says so.
+
+Priority 3: earlier review items (commit dc5df99)
+1. Chip text-fit test at 1100x740.
+2. `ui-preview.py --real-art` uses the Steam fixtures under `.tmp/gamedock-redesign/real-art/`
+   (never committed): captures in `ui-shots/fix-real-art/`. White title and status keep >= 4.5:1
+   over a bright synthetic sky at the three sizes (measured per pixel behind the drawn text);
+   the left scrim was strengthened for that. Note: Steam's Stardew `library_hero.jpg` is a night
+   scene, so the bright case is tested with a synthetic sky.
+3. Check names: `sandbox` = Sandbox de Flatpak, `portal` = Portal de documentos; Reparar runs
+   `repair_sandbox()` then `sandbox_health()` and says the result in one line (report row and hero).
+4. Update progress `{"phase", "message"}` shows in the pill while applying and in Acerca de while
+   checking; Reiniciar only when `restart` is true, else the result's message in one line.
+5. Real shapes: `FakeCatalog.stats()/sync_index()` aligned (signatures unchanged); sync progress
+   fills the bar, errors are said in one line; skeleton cards during the first grouped query;
+   `latest_label == ""` shows the date; `set_library` runs before the next search after library
+   changes.
+6. Ajustes focuses the selected tab; the ring shows only after keyboard navigation.
+7. Screenshots take the full left column (two rows when six).
+8. Steps mode says what it waits for ("Listo para descargar", "Listo para extraer"...).
+9. One `InstallService(data_dir, service, catalog)` per window sharing the catalog; no fixed stage
+   list; a waiting installer window offers only Cancelar; Solo descargar as confirmed.
+
+Verification
+- Full suite through the gate: 862 passed, 0 failed (`gdgate-ui-161912`); ruff clean.
+- Scoped UI files: 150 passed (`tests/test_redesign_ui.py` 73).
+- One gate failed in between (`gdgate-ui-161250`): the subprocess driver clicked a skeleton card
+  under the niced gate; fixed in ea45ae7 (it waits for a game card) and green since.
+- Real-data captures (realpreview, real services, read-only copies):
+  `/home/lino/AI/personal/games/.tmp/gamedock-redesign/real-ui-1/` (1440, after P2),
+  `real-ui-2-<size>/` (after P3), `real-ui-3-<size>/` (final) for 1100x740, 1440x900, 1920x1080.
+
 ## Decisions
 
-- The legacy page-level catalog (`ui/catalog.py`, per-page results and download jobs) stays as the
-  fallback catalog when the catalog service's grouped API is still a stub; tests outside the ui row
-  (`test_catalog_integration.py`, `test_catalog_review_regressions.py`) drive it directly.
+- The legacy page-level catalog (`ui/catalog.py`) stays as the fallback when a catalog service lacks
+  `search_games` (kept for the job-level invariants its tests pin; see Fix round, Priority 1).
 - Library status words: Listo para jugar (prepared/exited), Jugando, Necesita preparación (new),
   Actualización disponible, the failure in one line (card: "No se pudo preparar").
 - Chip "Instalados" shows records that are ready to play (prepared, exited or running).
+- Fuente above Versiones on the game page.
 
-## Score and remaining defects (own review of the m5 captures)
+## Score per screen (own review of `real-ui-3-*`, real data)
 
-Score: 7.5 / 10 against the brief. The library, catalog grid, game page and Descargas read as one
-designed product in the Stallion identity at the three sizes; nothing clips or overlaps in the
-measured tests. What keeps it from higher:
-- Libraries with one to three games at 1920x1080 leave a large empty area under the grid.
-- The fake logos are solid bars (fixture), so logo composition over real art is only verified with
-  the wide-logo test image, not with real logos.
-- Icon-to-text spacing inside buttons is Qt's default (tight).
-- A small landscape header used as hero art is upscaled and soft until real hero art arrives
-  (meta's `library_art`).
-- The game page body at 1920 with a one-line description leaves the left column mostly empty.
-- The page-level catalog fallback (shown while the grouped API is a stub, so also on the real
-  snapshot today) keeps its older layout and monogram placeholders, only recoloured.
-- The first Ajustes tab keeps the keyboard focus ring after a mouse click on another tab when the
-  click comes from code (captures only).
+- Biblioteca 8/10: Steam portrait cover on the card, large trimmed logo, resolved runtime, clean
+  hero at the three sizes. Weak: one game leaves a large empty area under the grid at 1920.
+- Catálogo grid 7/10: layout, captions and counts are right. Weak: after 45 s most visible cards are
+  still typographic (Steam art arrives two at a time, rate-limited, and many repack titles have no
+  Steam match); build-number captions are long.
+- Catalog game page 7.5/10: no sideways scroll, source and note in view, five versions, screenshots in
+  two rows. Weak: for Satisfactory the primary action is a quiet "Abrir en el navegador" (latest
+  version is manual-only) and the newest version still carries "Recomendada".
+- Descargas 7/10: only the empty state exists on real data; every row state is verified on fakes
+  (`ui-shots/m2`, tests).
 
 ## Not verified
 
-- The real grouped catalog, install pipeline, update report, self-update and sandbox repair: only the
-  fakes (the base's stubs are hidden quietly, verified with the real `CatalogService` and
-  `InstallService` stubs).
-- HiDPI (device pixel ratio 2): images request `width x dpr` pixels, but offscreen runs at 1.
-- A real on-screen window (native frame, window manager focus), as the rules forbid opening one.
-- Whether style-sheet font rules keep Inter's `cv11 ss01 ss03` features on every label (the family
-  is verified, the features are set on the application font).
-- Screen reader output; catalog performance with the real ~95 000-page index.
+- Instalar on the owner's real catalog (never clicked in realpreview by design); the real pipeline
+  is exercised only with the controlled local ZIP.
+- Real self-update and real portal repair (fakes and the parent's backend tests only).
+- HiDPI (device pixel ratio 2); a real on-screen window; screen reader output.
+- Whether style-sheet font rules keep Inter's `cv11 ss01 ss03` on every label.
 
 ## Requests for the parent
 
-- Once the meta child's `search_games` lands, the window uses `CatalogWorkspace`, so two tests outside
-  my row that drive the page-level panel through the window need porting or pinning:
-  `tests/test_catalog_integration.py::test_controlled_catalog_download_to_real_ui_worker_and_desktop` (the
-  subprocess script clicks `catalogResultList` / `catalogDownloadButton` / `downloadExtractButton` /
-  `downloadRegisterButton` under `window.catalog_panel`) and
-  `tests/test_catalog_review_regressions.py::test_real_main_window_close_is_prompt_over_trickled_download_and_details`
-  (uses `win.catalog_panel.result_list` and `download_button`). The panel-level tests there construct
-  `CatalogPanel` directly and keep working. After that, `ui/catalog.py` (1 600 lines) can retire.
-- Contract: there is no download-only call. "Solo descargar" starts with `mode="steps"` and resumes
-  automatically until the record waits with `next_stage == "extracting"`. Confirm, or add a
-  `stop_before` argument to `InstallService.start`.
-- Updates child: a failed `launch_game` result (and `game_status`) could carry `action:
-  "repair_sandbox"` when the portal is the cause; the hero already shows Reparar for a record or
-  result with that action and for a failing check that carries it.
-- The default `install_service_factory` builds `InstallService(service.data_dir, service,
-  catalog_service)` without `runner` or `settings`; wire them in integration if the install child
-  needs them.
-- Packaging: `pyproject.toml` package-data already covers `assets/fonts/*` and `assets/icons/*`; the
-  static Inter cuts add about 1.7 MB.
-
-- `tests/fakes_redesign.py`: `write_png` is pure Python; a 35-game `FakeCatalog` costs about 3 s to
-  build. A cache of written fixtures (or smaller default shots) would speed every UI test that builds
-  one; meanwhile my harness builds 4-game catalogs except where the grid needs more.
+- `tests/test_integration.py` (yours) builds the real window over the real `GameService` with a
+  record that has no art, so the window's once-per-session `game_art` reaches Steam's public store
+  during the suite. Please stub Steam there (or add an autouse fixture in a conftest that replaces
+  `steam_store.SteamStore` with an offline stub, as my tests do).
+- `ui/catalog.py` can retire once a workspace-level test covers extraction retry after cancel and
+  after a crash (CAT-R3/R4); today they construct `CatalogPanel` directly.
+- "Recomendada" marks the newest version even when its links are manual-only: if the catalog marked
+  a recommended entry per game (newest with an automatic link), the UI would show that instead.
+- Packaging: `pyproject.toml` package-data covers `assets/fonts/*` and `assets/icons/*`; the static
+  Inter cuts add about 1.7 MB.
