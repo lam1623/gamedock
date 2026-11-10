@@ -59,6 +59,9 @@ ART_QUEUE = 8
 ART_RUNNING = 2
 PAD_X = 40
 SEARCH_DELAY_MS = 250
+# mirror labels that say nothing about the mirror (every link on the source's pages is "Download Here")
+_GENERIC_LINK_TEXT = frozenset({"", "download", "download here", "descargar", "descarga", "click here", "here",
+                                "link", "mirror"})
 
 
 class ShotDialog(QDialog):
@@ -699,9 +702,12 @@ class GamePageView(QScrollArea):
 
     def _link_text(self, link: dict) -> str:
         text = self.ws.text
-        host = link.get("label") or link.get("host") or ""
+        label = (link.get("label") or "").strip()
+        host = (link.get("host") or "").removeprefix("www.")
+        # the source's pages name every mirror "Download Here": the host is what tells them apart
+        name = host if (label.lower().rstrip(":.!") in _GENERIC_LINK_TEXT and host) else (label or host)
         manual = link.get("kind") == "manual"
-        return text("game.source.manual" if manual else "game.source.auto", host=host)
+        return text("game.source.manual" if manual else "game.source.auto", host=name)
 
     def link(self) -> dict:
         return next((link for link in self._links() if link.get("url") == self._link), {})
