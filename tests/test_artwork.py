@@ -378,3 +378,27 @@ def test_library_art_without_a_match_returns_the_record_unchanged(library, steam
     cancel.set()
     with pytest.raises(GameDockError, match="Cancelado"):
         library_art(service, game["id"], cancel=cancel)
+
+
+def test_library_art_replaces_a_landscape_cover_with_the_portrait_one(library, steam_site, tmp_path):
+    service, exe = library
+    full_satisfactory(steam_site)
+    splash = tmp_path / "Splash.png"
+    splash.write_bytes(raster(640, 360))  # the imported Satisfactory splash is landscape
+    game = service.add_game({"name": "Satisfactory (local)", "exe": str(exe), "app_id": APPID,
+                             "cover_path": str(splash)})
+    updated = service.game_art(game["id"])
+    assert updated["cover_path"].endswith(f"steam-{APPID}/cover.jpg")  # a 2:3 card can use it
+    assert updated["hero_path"] and updated["logo_path"]
+    assert splash.is_file()  # the old file is never deleted
+
+
+def test_library_art_keeps_a_landscape_cover_when_steam_has_only_a_landscape_header(library, steam_site,
+                                                                                    tmp_path):
+    service, exe = library
+    steam_site.routes["/cdn-b/1245620/header.jpg"] = jpg(460, 215)  # no library_600x900.jpg anywhere
+    splash = tmp_path / "Splash.png"
+    splash.write_bytes(raster(640, 360))
+    game = service.add_game({"name": "Hellblade", "exe": str(exe), "app_id": "1245620",
+                             "cover_path": str(splash)})
+    assert service.game_art(game["id"])["cover_path"] == str(splash)  # no landscape-for-landscape swap
