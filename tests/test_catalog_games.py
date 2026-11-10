@@ -391,3 +391,125 @@ def test_game_details_follows_a_page_that_its_heading_moves(tmp_path, site_facto
     game = svc.game_details("oddslug")
     # newest by sitemap lastmod first (the contract's order), even when the older page has the higher version
     assert game["key"] == "realgame" and [v["label"] for v in game["versions"]] == ["v2.0", "v3.0"]
+
+
+# ---- M5: incremental index and update detection -----------------------------------------------
+
+
+def dated_index(base: str, *rows: tuple[str, str]) -> str:
+    body = "".join(f"<sitemap><loc>{base}/{name}</loc><lastmod>{lastmod}</lastmod></sitemap>" for name, lastmod in rows)
+    return f'<?xml version="1.0"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</sitemapindex>'
+
+
+def pages_set(base: str, *rows: tuple[str, str]) -> str:
+    body = "".join(f"<url><loc>{base}/{slug}/</loc><lastmod>{lastmod}</lastmod></url>" for slug, lastmod in rows)
+    return f'<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+
+
+def sitemap_hits(site) -> list[str]:
+    return [h for h in site.hits if h.startswith("/post-sitemap")]
+
+
+def test_incremental_sync_reads_only_sitemaps_whose_lastmod_changed(tmp_path, site_factory):
+    site = site_factory({})
+    base = site.base
+    site.routes["/sitemap_index.xml"] = dated_index(base, ("post-sitemap.xml", "2026-11-01T00:00:00+00:00"),
+                                                    ("post-sitemap2.xml", "2026-11-02T00:00:00+00:00"))
+    site.routes["/post-sitemap.xml"] = pages_set(base, *PAGES[:5])
+    site.routes["/post-sitemap2.xml"] = pages_set(base, *PAGES[5:])
+    svc = make_service(tmp_path, site)
+    first = svc.sync_index(incremental=True)  # nothing known yet: everything is read
+    assert first["changed_sitemaps"] == 2 and first["complete"] and first["indexed"] == len(PAGES)
+    assert len(sitemap_hits(site)) == 2
+    assert svc.get_game("007firstlight")["latest_label"] == "Build 23685521"
+    events = []
+    again = svc.sync_index(progress=events.append, incremental=True)
+    assert again["changed_sitemaps"] == 0 and again["complete"] and again["sitemaps_done"] == 2
+    assert len(sitemap_hits(site)) == 2  # no sitemap was requested
+    assert events[-1]["done"] == 2 and "sin cambios" in events[-1]["message"]
+    site.routes["/sitemap_index.xml"] = dated_index(base, ("post-sitemap.xml", "2026-11-09T00:00:00+00:00"),
+                                                    ("post-sitemap2.xml", "2026-11-02T00:00:00+00:00"))
+    site.routes["/post-sitemap.xml"] = pages_set(base, *PAGES[:5], ("007-first-light-v1-4-0-p2p-free-download",
+                                                                    "2026-11-09T00:00:00+00:00"))
+    third = svc.sync_index(incremental=True)
+    assert third["changed_sitemaps"] == 1 and third["complete"]
+    assert sitemap_hits(site)[2:] == ["/post-sitemap.xml"]
+    assert svc.get_game("007firstlight")["latest_label"] == "v1.4.0"  # grouped at once
+    full = svc.sync_index()
+    assert full["changed_sitemaps"] == 0 and len(sitemap_hits(site)) == 5  # a full sync reads everything
+
+
+def test_a_failed_sitemap_is_read_again_by_the_next_incremental_sync(tmp_path, site_factory):
+    site = site_factory({})
+    base = site.base
+    site.routes["/sitemap_index.xml"] = dated_index(base, ("post-sitemap.xml", "2026-11-01"),
+                                                    ("post-sitemap2.xml", "2026-11-01"))
+    site.routes["/post-sitemap.xml"] = pages_set(base, *PAGES[:2])
+    site.routes["/post-sitemap2.xml"] = (503, {}, b"down")
+    svc = make_service(tmp_path, site)
+    first = svc.sync_index(incremental=True)
+    assert first["complete"] is False and first["sitemaps_done"] == 1
+    site.routes["/post-sitemap2.xml"] = pages_set(base, *PAGES[2:4])
+    second = svc.sync_index(incremental=True)
+    assert second["complete"] and second["changed_sitemaps"] == 1
+    assert sitemap_hits(site).count("/post-sitemap.xml") == 1  # the good one was not read again
+    assert second["indexed"] == 4
+
+
+def test_index_age_counts_from_the_last_complete_sync(tmp_path, site_factory, monkeypatch):
+    site = site_factory({})
+    base = site.base
+    site.routes["/sitemap_index.xml"] = dated_index(base, ("post-sitemap.xml", "2026-11-01"))
+    site.routes["/post-sitemap.xml"] = pages_set(base, *PAGES[:2])
+    svc = make_service(tmp_path, site)
+    assert svc.index_age() is None
+    svc.sync_index()
+    assert 0 <= svc.index_age() < 5
+    real = time.time
+    monkeypatch.setattr(time, "time", lambda: real() + 3600)
+    site.routes["/post-sitemap.xml"] = (500, {}, b"boom")
+    site.routes["/sitemap_index.xml"] = dated_index(base, ("post-sitemap.xml", "2026-11-05"))
+    assert svc.sync_index()["complete"] is False
+    assert 3595 < svc.index_age() < 3700  # a failed sync does not reset the age
+
+
+def test_index_age_of_an_index_completed_by_an_older_build(tmp_path):
+    svc = CatalogService(tmp_path / "data")
+    with svc.store.write() as conn:
+        svc.store.set_meta(conn, "complete", "1")
+        svc.store.set_meta(conn, "last_sync", "2026-11-02T23:28:57+00:00")
+    from datetime import datetime
+
+    expected = time.time() - datetime.fromisoformat("2026-11-02T23:28:57+00:00").timestamp()
+    assert abs(svc.index_age() - expected) < 5
+    with svc.store.write() as conn:
+        svc.store.set_meta(conn, "complete", "0")
+    assert svc.index_age() is None
+
+
+def test_check_game_updates_reports_newer_pages_in_the_contract_shape(tmp_path):
+    svc = seeded(tmp_path, [*PAGES, ("tiny-game-v1-9-free-download", "2026-08-27T11:16:24+00:00"),
+                            ("tiny-game-v1-10-free-download", "2026-08-27T11:16:24+00:00")])
+    old_007 = entry_id(svc, "007-first-light-v1-0-1-hypervisor-p2p-free-download")
+    new_007 = entry_id(svc, "007-first-light-build-23685521-hypervisor-p2p-free-download")
+    records = [
+        {"id": "g1", "name": "007 First Light", "source_key": "007firstlight", "source_entry_id": old_007,
+         "installed_label": "v1.0.1"},
+        {"id": "g2", "name": "Up to date", "source_key": "007firstlight", "source_entry_id": new_007},
+        {"id": "g3", "name": "Tiny", "source_key": "tinygame",
+         "source_entry_id": entry_id(svc, "tiny-game-v1-9-free-download")},
+        {"id": "g4", "name": "Gone", "source_key": "nosuchgame", "source_entry_id": "abc"},
+        {"id": "g5", "name": "Local", "source_key": "", "source_entry_id": ""},
+        {"id": "g6", "name": "Unknown page", "source_key": "elin", "source_entry_id": "deadbeef"},
+    ]
+    items = svc.check_game_updates(records)
+    assert items == [
+        {"game_id": "g1", "name": "007 First Light", "key": "007firstlight", "entry_id": new_007,
+         "current_label": "v1.0.1", "new_label": "Build 23685521"},
+        {"game_id": "g3", "name": "Tiny", "key": "tinygame",
+         "entry_id": entry_id(svc, "tiny-game-v1-10-free-download"), "current_label": "v1.9",
+         "new_label": "v1.10"},  # same lastmod: the higher version is newer
+    ]
+    assert svc.check_game_updates([]) == []
+    with pytest.raises(GameDockError):
+        svc.check_game_updates("nope")

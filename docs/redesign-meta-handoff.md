@@ -152,3 +152,60 @@ Verification:
        appdetails `header_image` fallback was added afterwards; it is covered by a local test, not by a live request.
   9. storesearch "Senuas Saga Hellblade II": no acceptable match (negative cache).
   10. storesearch "Core Keeper": matched app 1621690 "Core Keeper"; its cover request was refused by the budget.
+
+## M5 Incremental index and update detection
+
+What works:
+- `sync_index(progress=None, cancel=None, *, incremental=False)`: the sitemap index's per-sitemap `<lastmod>` is
+  stored in the `sitemaps` table only after that sitemap's pages were saved. With `incremental=True` a sitemap whose
+  lastmod equals the stored one is skipped (counted as done, progress message "<name> sin cambios"); a sitemap that
+  failed, is new, changed or has no lastmod is read. `changed_sitemaps` counts those in both modes. The existing
+  result keys are unchanged. The first incremental sync after this upgrade reads every sitemap once (no lastmod was
+  stored before).
+- `index_age()`: seconds since the last complete sync (`complete_at` meta, written on every complete sync); an
+  index completed by an older build falls back to its `last_sync` while `complete` is `1`; otherwise `None`. A failed
+  later sync does not reset the age.
+- `check_game_updates(records)`: one item per record with `source_key` and `source_entry_id` whose game's latest
+  page is newer than the installed page (later sitemap lastmod, then higher version), in the UpdateReport item shape.
+  `current_label` is the record's `installed_label`, else the installed page's label, else its date; `new_label` is
+  the latest page's label, else its date. The same rule drives `update_available` and the `updates` filter.
+
+Verification: 5 more tests in `tests/test_catalog_games.py` (incremental skips with zero sitemap requests, a changed
+sitemap read alone and its new page grouped at once, a full sync reading everything, a failed sitemap read again,
+`index_age` for new/complete/failed-after-complete/older-build indexes, update items incl. same-lastmod version
+order and records that must give none). `tests/test_catalog.py`'s exact result dict gains `changed_sitemaps`.
+
+Full suite: `run-gate.sh meta` at 14:08 under load average 20 to 28 gave 582 passed, 2 failed, both wall-clock
+budget tests of `tests/test_catalog_review_regressions.py` (`test_metadata_budget_bounds_partial_headers_after_a_redirect`,
+`test_a_legitimate_transfer_outlives_the_metadata_and_header_budgets`, 0.5 to 1 s budgets that include spawning the
+DNS helper interpreter). They passed alone right after (2 passed) and the rerun of the whole gate at 14:16 under load
+10 gave **584 passed, 0 failed** (`gdgate-meta-141652.log`). Their code paths (`catalog_http` budgets) are not
+changed by this branch apart from the `STEAM_HOSTS` constant.
+
+## Decisions
+
+- Latest page = newest sitemap lastmod, then version (the contract's rule). Measured consequence: the site re-touches
+  many pages at once (thousands share `2026-08-27T11:16:24`), and a re-touched older page can outrank a newer build
+  (Cyber Knights Flashpoint: Build 24742078 touched 2026-09-29 beats Build 24971131 touched 2026-08-28). Version
+  wins only inside the same lastmod.
+- `search` text of a game is its display title plus its key, so "007firstlight" and "first light 007" both find it.
+- Steam names replace the display title only when they normalize to the same key.
+- `GameCard.latest_label` stays `""` for pages without version or build; the UI shows `latest_date` then.
+
+## Requests for the parent
+
+1. `tests/fakes_redesign.py` `FakeCatalog.sync_index` returns `{"pages", "complete", "changed_sitemaps"}` and
+   `FakeCatalog.stats` returns `{"pages", "complete", "source", "last_sync": float}`; the real ones return
+   `{"indexed", "sitemaps_done", "sitemaps_total", "complete", "errors", "changed_sitemaps"}` and
+   `{"indexed", "last_sync": ISO str, "complete"}`. Please align the fakes (the signature test does not cover these).
+2. Contract note for `game_details`: when the real heading moves the page to another game, the returned page has a
+   different `key`; the UI should follow `page["key"]`.
+3. Contract note: `CatalogService` gains two helpers used by `artwork.library_art`, outside the contract:
+   `steam_art(appid, *, cover=True, hero=False, cancel=None) -> {"cover_path", "hero_path", "logo_path"}` and
+   `steam_appid_for(title, *, cancel=None) -> str`, plus the `steam` attribute (a `steam_store.SteamStore`, replaced
+   by tests).
+4. UI (via the parent): call `set_library(game_service.list_games())` before using the `installed`/`updates`
+   filters and after library changes; the first grouped call on the owner's 95,780 pages takes about 3.5 s
+   (one time per parser version), so run it in a worker with a loading state; `game_art` is network work for a worker.
+5. `CatalogService.__init__` now adds the new columns with metadata-only `ALTER TABLE`s: 166 ms once on the owner's
+   old database, instant afterwards.

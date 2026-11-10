@@ -213,7 +213,12 @@ class CatalogService:
     # ---- index --------------------------------------------------------------------------
 
     def _post_sitemaps(self, data: bytes) -> tuple[list[str], list[str]]:
-        urls: list[str] = []
+        rows, errors = self._post_sitemap_rows(data)
+        return [url for url, _lastmod in rows], errors
+
+    def _post_sitemap_rows(self, data: bytes) -> tuple[list[tuple[str, str]], list[str]]:
+        """(article sitemap URL, its <lastmod> or ''), errors. Lastmod drives the incremental sync."""
+        rows: dict[str, str] = {}
         errors: list[str] = []
         for node in _parse_xml(data, "sitemapindex"):
             loc = _child_text(node, "loc")
@@ -225,9 +230,9 @@ class CatalogService:
                 continue  # pages, categories and tags are not articles
             if parts.scheme not in ("http", "https") or (parts.hostname or "").lower() not in self.allowed_hosts:
                 errors.append(f"Sitemap fuera del sitio rechazado: {parts.hostname or 'sin host'}")
-            elif loc not in urls:
-                urls.append(loc)
-        return urls, errors
+            elif loc not in rows:
+                rows[loc] = _clean(_child_text(node, "lastmod"), 40)
+        return list(rows.items()), errors
 
     def _page_records(self, data: bytes) -> list[tuple[str, str]]:
         records: dict[str, str] = {}
@@ -272,7 +277,12 @@ class CatalogService:
                         f"SELECT game_key FROM entries WHERE url IN ({','.join('?' * len(part))})", part))
                 self._regroup(conn, keys)
 
-    def sync_index(self, progress=None, cancel=None) -> dict:
+    def sync_index(self, progress=None, cancel=None, *, incremental: bool = False) -> dict:
+        """Index every article sitemap; `incremental` skips sitemaps whose index lastmod did not change.
+
+        `changed_sitemaps` counts the sitemaps that are new, changed or carry no lastmod (in both modes).
+        A sitemap is remembered as synced only after its pages were saved, so a failed one is read again.
+        """
         def report(done: int, total: int, message: str) -> None:
             if progress:
                 progress({"phase": "index", "done": done, "total": total, "message": message})
@@ -285,13 +295,22 @@ class CatalogService:
         except Cancelled:
             sitemaps, errors = [], ["Cancelado"]
         else:
-            sitemaps, errors = self._post_sitemaps(data)
+            sitemaps, errors = self._post_sitemap_rows(data)
             if not sitemaps:
                 errors.append("El índice no publica sitemaps de artículos")
-        total, done = len(sitemaps), 0
+        with self.store.connect() as conn:
+            known = {r["url"]: (r["lastmod"], r["synced"]) for r in conn.execute("SELECT * FROM sitemaps")}
+        total, done, changed = len(sitemaps), 0, 0
         report(0, total, "Índice leído")
-        for url in sitemaps:
+        for url, lastmod in sitemaps:
             name = url.rsplit("/", 1)[-1]
+            stored, synced = known.get(url, ("", 0.0))
+            unchanged = bool(lastmod) and lastmod == stored and synced > 0
+            changed += not unchanged
+            if incremental and unchanged:
+                done += 1
+                report(done, total, f"{name} sin cambios")
+                continue
             if cancelled():
                 errors.append("Cancelado")
                 break
@@ -305,6 +324,10 @@ class CatalogService:
                 errors.append(f"{name}: {exc}")
                 report(done, total, f"Error en {name}")
                 continue
+            with self.store.write() as conn:
+                conn.execute(
+                    "INSERT INTO sitemaps (url, lastmod, synced) VALUES (?, ?, ?) ON CONFLICT(url) DO UPDATE"
+                    " SET lastmod=excluded.lastmod, synced=excluded.synced", (url, lastmod, time.time()))
             done += 1
             report(done, total, name)
         complete = not errors and done == total and total > 0
@@ -312,12 +335,15 @@ class CatalogService:
             self.store.set_meta(conn, "complete", "1" if complete else "0")
             if done:
                 self.store.set_meta(conn, "last_sync", datetime.now(UTC).isoformat(timespec="seconds"))
+            if complete:
+                self.store.set_meta(conn, "complete_at", repr(time.time()))
         return {
             "indexed": self._count(),
             "sitemaps_done": done,
             "sitemaps_total": total,
             "complete": complete,
             "errors": errors,
+            "changed_sitemaps": changed,
         }
 
     def _count(self) -> int:
@@ -1243,7 +1269,25 @@ class CatalogService:
         ]
 
     def check_game_updates(self, games: list[dict]) -> list[dict]:
-        raise NotImplementedError("CatalogService.check_game_updates: owned by the meta child")
+        """One item per library record whose catalog game has a newer page than the installed one.
+
+        Newer means a later sitemap lastmod, then a higher version (catalog_titles.version_sort). Records
+        without `source_key`/`source_entry_id`, or whose game or installed page left the catalog, give none.
+        """
+        if not isinstance(games, (list, tuple)):
+            raise GameDockError("La biblioteca debe ser una lista de juegos")
+        return self._update_items(games)
 
     def index_age(self) -> float | None:
-        raise NotImplementedError("CatalogService.index_age: owned by the meta child")
+        """Seconds since the last complete sync, or None when the index was never complete."""
+        stamp = self.store.meta("complete_at")
+        try:
+            when = float(stamp) if stamp else None
+        except ValueError:
+            when = None
+        if when is None and self.store.meta("complete") == "1":
+            try:  # an index completed by an older build only recorded last_sync
+                when = datetime.fromisoformat(self.store.meta("last_sync")).timestamp()
+            except ValueError:
+                when = None
+        return None if when is None else max(0.0, time.time() - when)
