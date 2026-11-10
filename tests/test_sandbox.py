@@ -59,7 +59,7 @@ def test_missing_portal_directory_is_ok_with_a_note(tmp_path):
 def test_other_stat_errors_do_not_claim_a_dead_portal():
     health = sandbox.portal_health(path="/run/user/1000/doc", stat=_raise(errno.EACCES))
     assert health["ok"] is True and health["error"] == ""
-    assert "no se pudo comprobar" in health["message"]
+    assert "no se pudo comprobar" in health["message"].lower()
 
 
 def test_default_health_uses_the_module_seam(monkeypatch, tmp_path):
