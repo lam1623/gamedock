@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import sys
 import threading
 import time
 from pathlib import Path
@@ -288,5 +287,4 @@ def test_proton_runner_without_a_runtime_explains_what_to_install(tmp_path):
 
 
 def test_module_never_imports_qt():
-    assert "PySide6" not in sys.modules or installers.__name__  # importing installers pulls no Qt
     assert "PySide6" not in Path(installers.__file__).read_text()
