@@ -21,6 +21,36 @@ base `4072623` (`feat/4-redesign-base`). Gate child `sandbox`.
 - Seams: module global `sandbox._stat` (tests replace it) plus keyword arguments; the default command seam
   `sandbox._run` never raises.
 
+### M2 portal check in preparation (`service._prepare_windows`)
+
+- When the record's runtime backend is `flatpak`, a `portal` check follows the `runtime` check and precedes
+  every sandboxed step: `{"name": "portal", "passed": bool, "detail": str}` plus `"action": "repair_sandbox"`
+  only when it fails. A failed portal skips the VC++ step entirely (flatpak is never started), so the prepare
+  message is `Preparación fallida: El portal de documentos de Flatpak no responde en <path>: ... (errno 107) ...`.
+- The portal check calls `self.sandbox_health()` (the contract's delegating method), so one seam serves both.
+- Native runtimes and Linux games get no portal check. A missing portal passes.
+- Checks may carry an optional `action` (the inner `check()` of `_prepare_locked` gained `action=""`).
+
+### M3 classification (`runner.sandbox_failure`)
+
+- `runner.sandbox_failure(output: str | Path, *, max_bytes=64 KiB) -> str | None`: first line showing the sandbox
+  failed to start: `^bwrap: `, any line with `Transport endpoint is not connected`, and flatpak's own run errors
+  (`error: <ref> not installed`, `error: Failed to execute child process ...`, `error: ldconfig failed`,
+  `error: Unable to allocate instance id`, `error: ...bwrap/bubblewrap/document portal...`). ANSI colours are
+  stripped, the line is clipped to 300 chars. A `Path` reads only the log's head: a sandbox fails before the game
+  prints. Narrow on purpose: `error: shader ...`, wine `err:` lines and UE fatal errors are not sandbox failures.
+- VC++ step: when the installer is classified as failed and this run's output (`prepare.log` is rewritten by
+  `run_captured` for each run) holds such a line, the failed check is
+  `{"name": "sandbox", "passed": false, "detail": "El sandbox de Flatpak no pudo iniciar: <line>",
+  "action": "repair_sandbox"}` instead of `vc_redist` / `El instalador de VC++ falló`. Native runtime wording:
+  `El sandbox del runtime de Steam no pudo iniciar: <line>`.
+- `run_game` (and so `launch_game`, whose result and status come from the worker's `last_error`): a non-zero exit
+  whose `run.log` holds such a line records `El sandbox de Flatpak no pudo iniciar: <line>` (flatpak command),
+  `El sandbox de solo lectura (bwrap) no pudo iniciar: <line>` (native Linux game under the read-only wrapper) or
+  `El sandbox del runtime de Steam no pudo iniciar: <line>` (native Proton). Otherwise the old exit-code message.
+- Tests replay the measured line verbatim:
+  `bwrap: Can't find source path /run/user/1000/doc/by-app/com.valvesoftware.Steam: Transport endpoint is not connected`.
+
 ## How it was verified
 
 - `tests/test_sandbox.py` (M1 part): 18 tests over a fake host (dead mount revived only after unmount and restart),

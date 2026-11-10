@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from gamedock import sandbox
+from gamedock import runner, sandbox
 from gamedock.service import GameService
 
 MEASURED = (
@@ -362,3 +362,106 @@ def test_native_runtime_and_linux_games_have_no_portal_check(svc, env, monkeypat
     exe = _script(env["tmp"] / "linux" / "game", "#!/bin/sh\nexit 0\n")
     res = svc.prepare_game(svc.add_game({"name": "L", "exe": str(exe)})["id"])
     assert res["status"] == "prepared" and "portal" not in [c["name"] for c in res["checks"]]
+
+
+# ---- M3: classification of sandbox failures ---------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    MEASURED,
+    f"\x1b[1;31m{MEASURED}\x1b[0m",
+    "error: app/com.valvesoftware.Steam/x86_64/stable not installed",
+    "error: Failed to execute child process \u201cbwrap\u201d (No such file or directory)",
+    "error: ldconfig failed, exit status 256",
+    "error: Unable to allocate instance id",
+    "ls: cannot access '/run/user/1000/doc': Transport endpoint is not connected",
+])
+def test_sandbox_failure_lines_are_found(text):
+    out = f"some setup noise\n{text}\nmore noise\n"
+    assert runner.sandbox_failure(out) == runner._ANSI_RE.sub("", text).strip()
+
+
+@pytest.mark.parametrize("text", [
+    "", "error: shader compilation failed", "0024:err:module:import_dll Library X not found",
+    "LowLevelFatalError [File:Unknown] [Line: 0]", "wine: Unhandled page fault",
+])
+def test_game_and_wine_errors_are_not_sandbox_failures(text):
+    assert runner.sandbox_failure(f"{text}\n") is None
+
+
+def test_sandbox_failure_reads_only_the_head_of_a_log(tmp_path):
+    log = tmp_path / "run.log"
+    log.write_text(f"{MEASURED}\n")
+    assert runner.sandbox_failure(log) == MEASURED
+    log.write_text("x" * 100 + f"\n{MEASURED}\n")
+    assert runner.sandbox_failure(log, max_bytes=50) is None
+    assert runner.sandbox_failure(tmp_path / "missing.log") is None
+    long = "bwrap: " + "y" * 1000
+    assert len(runner.sandbox_failure(long)) == 300
+
+
+def test_vc_redist_step_failing_in_the_sandbox_is_not_blamed_on_vc(svc, env):
+    (env["fake"] / "redist_out").write_text(MEASURED + "\n")
+    (env["fake"] / "redist_exit").write_text("1")
+    game = _flatpak_game(svc, env)
+    res = svc.prepare_game(game["id"])
+    assert res["status"] == "failed"
+    failed = [c for c in res["checks"] if not c["passed"]]
+    assert failed == [{"name": "sandbox", "passed": False, "action": "repair_sandbox",
+                       "detail": f"El sandbox de Flatpak no pudo iniciar: {MEASURED}"}]
+    assert res["message"] == f"Preparación fallida: El sandbox de Flatpak no pudo iniciar: {MEASURED}"
+    last_error = svc.get_game(game["id"])["last_error"]
+    assert "VC++" not in last_error and "El instalador de VC++ falló" not in str(res)
+    assert Path(res["log_path"]).read_text().startswith(MEASURED)  # first line, as measured
+
+
+def test_only_the_current_run_output_is_classified(svc, env):
+    game = _flatpak_game(svc, env)
+    (env["fake"] / "redist_out").write_text(MEASURED + "\n")
+    (env["fake"] / "redist_exit").write_text("1")
+    assert svc.prepare_game(game["id"])["checks"][-1]["name"] == "sandbox"
+    (env["fake"] / "redist_out").unlink()
+    (env["fake"] / "redist_exit").write_text("5")
+    res = svc.prepare_game(game["id"])
+    vc = res["checks"][-1]
+    assert vc["name"] == "vc_redist" and "El instalador de VC++ falló con código 5" in vc["detail"]
+
+
+def test_run_game_reports_the_sandbox_line(svc, env):
+    (env["fake"] / "game_out").write_text(MEASURED + "\n")
+    (env["fake"] / "game_exit").write_text("1")
+    game = _flatpak_game(svc, env, redist=False)
+    assert svc.run_game(game["id"]) == 1
+    expected = f"El sandbox de Flatpak no pudo iniciar: {MEASURED}"
+    assert svc.get_game(game["id"])["last_error"] == expected
+    status = svc.game_status(game["id"])
+    assert status["status"] == "failed" and status["message"] == expected and status["exit_code"] == 1
+
+
+def test_run_game_without_a_sandbox_line_keeps_the_exit_code_message(svc, env):
+    (env["fake"] / "game_out").write_text("error: shader compilation failed\n")
+    (env["fake"] / "game_exit").write_text("3")
+    game = _flatpak_game(svc, env, redist=False)
+    assert svc.run_game(game["id"]) == 3
+    assert svc.get_game(game["id"])["last_error"] == "El proceso terminó con código 3"
+
+
+def test_native_runtime_sandbox_failure_names_the_steam_runtime(svc, env):
+    _native_steam(env["home"])
+    (env["fake"] / "game_out").write_text("bwrap: execvp: No such file or directory\n")
+    (env["fake"] / "game_exit").write_text("1")
+    game = svc.add_game({"name": "N", "exe": str(_windows_game(env["tmp"], redist=False))})
+    assert svc.run_game(game["id"]) == 1
+    assert svc.get_game(game["id"])["last_error"] == (
+        "El sandbox del runtime de Steam no pudo iniciar: bwrap: execvp: No such file or directory"
+    )
+
+
+def test_launch_reports_the_sandbox_failure(svc, env):
+    (env["fake"] / "game_out").write_text(MEASURED + "\n")
+    (env["fake"] / "game_exit").write_text("1")
+    game = _flatpak_game(svc, env, redist=False)
+    res = svc.launch_game(game["id"])
+    expected = f"El sandbox de Flatpak no pudo iniciar: {MEASURED}"
+    final = _wait_for(lambda: (s := svc.game_status(game["id"]))["status"] == "failed" and s)
+    assert final["message"] == expected and final["exit_code"] == 1
+    assert res["status"] == "running" or res["message"] == expected

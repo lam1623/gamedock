@@ -458,6 +458,10 @@ class GameService:
                 "vc_redist", True,
                 f"Ya hay una versión de VC++ igual o más reciente instalada ({_msg(code)}); no es un fallo",
             )
+        elif line := runner.sandbox_failure(log_path):  # this run's output only (log rewritten)
+            where = "de Flatpak" if flatpak else "del runtime de Steam"
+            check("sandbox", False, f"El sandbox {where} no pudo iniciar: {line}",
+                  action="repair_sandbox")
         else:
             check("vc_redist", False, f"El instalador de VC++ falló con {_msg(code)}; revise {log_path}")
 
@@ -524,6 +528,14 @@ class GameService:
             raise
         if code == 0:
             self._finish(game_id, generation, "exited", "", 0)
+        elif line := runner.sandbox_failure(log_path):  # run.log holds this run's output only
+            if Path(cmd.argv[0]).name == "flatpak":
+                where = "de Flatpak"
+            elif game["platform"] == "linux":
+                where = "de solo lectura (bwrap)"
+            else:
+                where = "del runtime de Steam"
+            self._finish(game_id, generation, "failed", f"El sandbox {where} no pudo iniciar: {line}", code)
         else:
             self._finish(game_id, generation, "failed", f"El proceso terminó con {_msg(code)}", code)
         return code

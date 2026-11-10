@@ -380,6 +380,44 @@ def redact(text: str) -> str:
     return _SECRET_RES[2].sub(r"\1\2[REDACTED]", text)
 
 
+# ---- failure classification (issue #7) ------------------------------------------------------
+
+# Lines that show the sandbox itself failed to start, before Proton or the game ran: bwrap's own
+# fatal errors, a dead FUSE mount (the document portal), and flatpak's own run errors. Kept narrow
+# on purpose: a game that prints "error: ..." and crashes must not read as a sandbox failure.
+_SANDBOX_LINE_RES = (
+    re.compile(r"^bwrap: \S"),
+    re.compile(r"Transport endpoint is not connected"),
+    re.compile(
+        r"^error: (?:\S+/\S+ not installed\b|Failed to (?:execute child process|start command"
+        r"|sync with dbus proxy|determine parts from ref)|ldconfig failed|Unable to allocate "
+        r"instance id|.*\b(?:bwrap|bubblewrap|document portal)\b)"
+    ),
+)
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+SANDBOX_SCAN_BYTES = 64 * 1024
+_SANDBOX_LINE_CHARS = 300
+
+
+def sandbox_failure(output: str | Path, *, max_bytes: int = SANDBOX_SCAN_BYTES) -> str | None:
+    """First line of ``output`` showing the sandbox failed to start, or None.
+
+    ``output`` is captured text, or the path of a log written for one run (only its first
+    ``max_bytes`` are read: a sandbox fails before the game prints anything).
+    """
+    if isinstance(output, Path):
+        try:
+            with open(output, "rb") as fh:
+                output = fh.read(max_bytes).decode("utf-8", errors="replace")
+        except OSError:
+            return None
+    for raw in output[:max_bytes].splitlines():
+        line = _ANSI_RE.sub("", raw).strip()
+        if line and any(rx.search(line) for rx in _SANDBOX_LINE_RES):
+            return line if len(line) <= _SANDBOX_LINE_CHARS else line[: _SANDBOX_LINE_CHARS - 3] + "..."
+    return None
+
+
 def tail(path: Path, max_bytes: int = 16 * 1024) -> str:
     try:
         with open(path, "rb") as fh:
