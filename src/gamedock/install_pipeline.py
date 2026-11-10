@@ -42,6 +42,7 @@ WORK_STAGES = STAGES[:-1]  # a record found in one of these without its owner wa
 EMIT_INTERVAL = 0.25  # at most one transfer snapshot per this many seconds
 PERSIST_INTERVAL = 1.0  # transfer progress is written to SQLite at most this often
 MAX_CHOICES = 10
+CHOICE_FLOOR = 0.1  # below this a candidate is an installer, redistributable or helper: never the game
 STAGE_LABELS = {
     "queued": "En cola", "resolving": "Buscando el enlace", "downloading": "Descargando",
     "extracting": "Extrayendo", "installing": "Instalando", "detecting": "Buscando el ejecutable",
@@ -95,6 +96,15 @@ def _inside(path: Path | str, base: Path | str) -> bool:
 
 def _live(rec: dict) -> bool:
     return rec["stage"] in WORK_STAGES or rec.get("waiting_for") == "installer_window"
+
+
+def _game_candidates(roots: list[str], title: str = "") -> list[dict]:
+    """Executables that may be the game, best first: installers and helpers never are."""
+    found: list[dict] = []
+    for root in roots:
+        found += [c for c in exe_detect.rank_executables(root, title) if c["score"] >= CHOICE_FLOOR]
+    found.sort(key=lambda c: -c["score"])
+    return found
 
 
 class _Rate:
@@ -684,7 +694,7 @@ class _Run:
             self.update(stage="installing", waiting_for="", message=STAGE_LABELS["installing"])
         if code != 0:
             raise self._process_error(f"El instalador terminó con código {code}", log)
-        roots = [str(target)] if exe_detect.rank_executables(target) else []
+        roots = [str(target)] if _game_candidates([str(target)]) else []
         if not roots and window:
             roots = self._new_program_folders(prefix, since)
         if not roots:
@@ -709,20 +719,18 @@ class _Run:
                         continue
                     if (child.is_dir() and not child.is_symlink() and fresh
                             and child.name.casefold() not in _WINE_DEFAULTS
-                            and exe_detect.rank_executables(child)):
+                            and _game_candidates([str(child)])):
                         found.append(str(child))
         return found
 
     def _stage_detecting(self):
-        candidates: list[dict] = []
-        for root in self._roots():
-            candidates += exe_detect.rank_executables(root, self.rec["title"])
-        candidates.sort(key=lambda c: -c["score"])
+        candidates = _game_candidates(self._roots(), self.rec["title"])
         chosen = exe_detect.pick(candidates)
         if chosen is None:
-            shown = [c for c in candidates if c["score"] >= 0.1][:MAX_CHOICES] or candidates[:MAX_CHOICES]
+            shown = candidates[:MAX_CHOICES]
             if not shown:
-                raise GameDockError("No se encontró ningún ejecutable del juego")
+                raise GameDockError(
+                    "No se encontró el ejecutable del juego: solo hay instaladores o componentes")
             self.update(stage="waiting", waiting_for="choice", next_stage="detecting", candidates=shown,
                         message="Elige el ejecutable del juego", progress=0.0)
             return _STOP

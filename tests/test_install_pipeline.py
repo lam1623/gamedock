@@ -543,3 +543,31 @@ def test_records_live_in_their_own_sqlite_file(env):
     with sqlite3.connect(env.data / "catalog" / "installs.sqlite3") as conn:
         rows = conn.execute("SELECT record FROM installs").fetchall()
     assert len(rows) == 1 and json.loads(rows[0][0])["stage"] == "ready"
+
+
+# ---- hardening --------------------------------------------------------------------------------
+
+HELPERS_ONLY = make_zip({"Tools/unins000.exe": EXE, "Tools/_CommonRedist/vcredist_x64.exe": EXE, "Tools/a.txt": b""})
+
+
+def test_installers_and_helpers_are_never_offered_as_the_game(env):
+    entry = env.page("hl", "Helper Pack Free Download", "helpers.zip", HELPERS_ONLY)
+    rec = env.service.start("", entry, mode="auto")
+    assert rec["stage"] == "failed" and rec["next_stage"] == "detecting" and rec["candidates"] == []
+    assert "instaladores" in rec["error"]
+    assert env.games.list_games() == []
+
+
+def test_a_silent_installer_that_leaves_only_its_uninstaller_fails(env, monkeypatch):
+    entry = env.page("rp", "Repacked Game Free Download", "repack.zip", REPACK)
+
+    def only_uninstaller(game, exe, args, **kwargs):
+        target = Path(next(a for a in args if a.startswith("/DIR=")).split("=", 1)[1].removeprefix("Z:").replace("\\", "/"))
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "unins000.exe").write_bytes(EXE)
+        return 0
+
+    monkeypatch.setattr(env.runner, "run_windows", only_uninstaller)
+    rec = env.service.start("", entry, mode="auto")
+    assert rec["stage"] == "failed" and rec["next_stage"] == "installing"
+    assert env.games.list_games() == []
