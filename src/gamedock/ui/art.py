@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import zlib
+from functools import lru_cache
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
+    QFontMetrics,
     QImage,
     QImageReader,
+    QLinearGradient,
     QPainter,
     QPainterPath,
     QPen,
@@ -101,6 +105,24 @@ def controller_mark(width: int, height: int) -> QPixmap:
     return pixmap
 
 
+def brand_mark(size: int) -> QPixmap:
+    """The sidebar mark: the accent controller outline on a raised rounded tile."""
+    scale = 2
+    pixmap = QPixmap(size * scale, size * scale)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    tile = QPainterPath()
+    full = size * scale
+    tile.addRoundedRect(QRectF(0, 0, full, full), full * 0.26, full * 0.26)
+    painter.fillPath(tile, QColor(styles.RAISED))
+    painter.translate(full * 0.14, full * 0.30)
+    _draw_controller(painter, round(full * 0.72), round(full * 0.5), scale=1.0, top_ratio=0.0)
+    painter.end()
+    pixmap.setDevicePixelRatio(scale)
+    return pixmap
+
+
 def _draw_controller(
     painter: QPainter, width: int, height: int, scale: float = 0.46, top_ratio: float = 0.66
 ) -> None:
@@ -133,3 +155,79 @@ def cover_pixmap(game: dict, width: int, height: int) -> tuple[QPixmap, str]:
     if cover is not None:
         return cover, game["cover_path"]
     return monogram(game.get("name", ""), width, height), ""
+
+
+# --- typographic covers (redesign): the title on a dark gradient derived from the title ----
+
+
+def title_hue(title: str) -> int:
+    return zlib.crc32(title.casefold().encode("utf-8")) % 360
+
+
+def title_colors(title: str) -> tuple[QColor, QColor]:
+    hue = title_hue(title)
+    return QColor.fromHsl(hue, 70, 62), QColor.fromHsl((hue + 28) % 360, 56, 24)
+
+
+def _wrap(title: str, metrics: QFontMetrics, width: int, lines: int) -> list[str]:
+    words = title.split() or [title]
+    out: list[str] = []
+    current = ""
+    for index, word in enumerate(words):
+        candidate = f"{current} {word}".strip()
+        if metrics.horizontalAdvance(candidate) <= width or not current:
+            current = candidate
+            continue
+        out.append(current)
+        current = word
+        if len(out) == lines - 1:
+            rest = " ".join(words[index:])
+            out.append(metrics.elidedText(rest, Qt.TextElideMode.ElideRight, width))
+            return out
+    out.append(metrics.elidedText(current, Qt.TextElideMode.ElideRight, width))
+    return out[:lines]
+
+
+@lru_cache(maxsize=256)
+def typographic_cover(title: str, width: int, height: int, radius: int = 0) -> QPixmap:
+    """A designed fallback cover: the title set large on a gradient derived from the title.
+
+    Every title gets its own colour, so a page of games without artwork never shows one
+    repeated placeholder glyph.
+    """
+    from gamedock.ui import fonts  # lazy: fonts needs a QGuiApplication
+
+    pixmap = QPixmap(max(1, width), max(1, height))
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+    top, bottom = title_colors(title)
+    gradient = QLinearGradient(0, 0, width * 0.6, height)
+    gradient.setColorAt(0.0, top)
+    gradient.setColorAt(1.0, bottom)
+    shape = QPainterPath()
+    shape.addRoundedRect(QRectF(0, 0, width, height), radius, radius)
+    painter.fillPath(shape, gradient)
+    shade = QLinearGradient(0, height * 0.35, 0, height)
+    shade.setColorAt(0.0, QColor(0, 0, 0, 0))
+    shade.setColorAt(1.0, QColor(0, 0, 0, 110))
+    painter.fillPath(shape, shade)
+    pad = max(8, round(width * 0.09))
+    size = max(11, round(width * (0.15 if height >= width else 0.08)))
+    font = fonts.px_font(size, QFont.Weight.Bold)
+    font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 98)
+    metrics = QFontMetrics(font)
+    lines = _wrap(title or "?", metrics, width - pad * 2, 4)
+    painter.setFont(font)
+    painter.setPen(QColor(255, 255, 255, 235))
+    line_h = metrics.lineSpacing()
+    y = height - pad - line_h * len(lines)
+    for line in lines:
+        painter.drawText(QRectF(pad, y, width - pad * 2, line_h),
+                         Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, line)
+        y += line_h
+    painter.setPen(QPen(QColor(255, 255, 255, 46), 2))
+    painter.drawLine(pad, pad + 1, pad + max(16, width // 6), pad + 1)
+    painter.end()
+    return pixmap

@@ -184,7 +184,7 @@ def fully_visible_cards(listing: QListWidget) -> int:
 def test_sidebar_has_three_destinations_with_vector_icons(qtbot, tmp_path):
     win = make_window(qtbot, library_service(tmp_path, 2))
     rail = child(win, QWidget, "sideNav")
-    assert 160 <= rail.width() <= 200
+    assert 220 <= rail.width() <= 240
     for name in ("libraryNavButton", "catalogNavButton", "downloadsNavButton"):
         nav = child(win, QPushButton, name)
         assert nav.isCheckable() and nav.accessibleName()
@@ -193,9 +193,10 @@ def test_sidebar_has_three_destinations_with_vector_icons(qtbot, tmp_path):
         assert rail.isAncestorOf(nav)
     for name in ("helpButton", "settingsButton"):
         assert not child(win, QPushButton, name).icon().isNull()
-    bar = child(win, QWidget, "contextBar")
-    assert bar.height() <= 76
-    assert child(bar, QLabel, "viewTitle").text() == "Biblioteca"
+        assert child(win, QPushButton, name).accessibleName()
+    # the library opens on its full-bleed hero; other views carry a title bar
+    assert not child(win, QWidget, "contextBar").isVisible()
+    assert child(win, QWidget, "detailPanel").mapTo(win, child(win, QWidget, "detailPanel").rect().topLeft()).y() == 0
 
 
 def test_downloads_destination_shows_the_same_catalog_panel(qtbot, tmp_path, library):
@@ -219,7 +220,15 @@ def test_downloads_destination_shows_the_same_catalog_panel(qtbot, tmp_path, lib
     assert child(win, QListWidget, "gameList").isVisible()
 
 
-# --- library: grid, hero strip, measured geometry --------------------------------------
+# --- library: hero, cover grid, measured geometry --------------------------------------
+
+
+def library_names(win) -> list[QWidget]:
+    title = win.findChild(QWidget, "heroLogo")
+    if title is None or not title.isVisible():
+        title = win.findChild(QWidget, "detailName")
+    return [title] + [win.findChild(QWidget, n) for n in ("playButton", "prepareButton",
+                                                           "moreButton")]
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -228,22 +237,24 @@ def test_library_controls_fit_without_overlap_at_target_sizes(qtbot, tmp_path, s
     listing = child(win, QListWidget, "gameList")
     listing.setCurrentRow(0)
     settle_layout()
-    names = ("detailCover", "detailName", "playButton", "prepareButton", "desktopButton",
-             "diagnosticsButton", "editButton", "removeButton")
-    assert_inside_and_apart(win, [win.findChild(QWidget, n) for n in names])
+    assert_inside_and_apart(win, library_names(win) + [child(win, QLabel, "detailCover")])
     assert_inside_and_apart(win, [win.findChild(QWidget, n) for n in (
-        "searchInput", "platformFilter", "addGameButton", "viewTitle")])
+        "librarySection", "libraryFilter", "searchInput", "addGameButton")])
     assert_inside_and_apart(win, [win.findChild(QWidget, n) for n in (
         "libraryNavButton", "catalogNavButton", "downloadsNavButton", "helpButton",
         "settingsButton")])
+    for chip in ("filterChip_all", "filterChip_installed", "filterChip_updates"):
+        widget = child(win, QPushButton, chip)
+        assert widget.width() >= widget.sizeHint().width(), f"{chip} clipped"
     hero = child(win, QWidget, "detailPanel")
     play = child(win, QPushButton, "playButton")
-    name = child(win, QLabel, "detailName")
     assert hero.isAncestorOf(play)
-    # Primary actions sit beside the title, not at the bottom of a tall empty panel.
-    assert rect_in(win, play).top() - rect_in(win, name).bottom() < 200
+    assert rect_in(win, play).bottom() <= rect_in(win, hero).bottom()
+    # the hero takes about 40 % of the height, clamped
+    assert 300 <= hero.height() <= 460
+    assert hero.width() == child(win, QWidget, "libraryPage").width(), "hero is full-bleed"
     cover = child(win, QLabel, "detailCover")
-    assert cover.width() > cover.height(), "selected art is a landscape slot"
+    assert cover.height() > cover.width(), "the cover beside the title is a 2:3 portrait"
     assert listing.viewMode() == QListView.ViewMode.IconMode
     assert fully_visible_cards(listing) >= 3
     assert rect_in(win, listing).bottom() <= win.height()
@@ -255,26 +266,36 @@ def test_composition_at_1100x740_shows_readable_cards_and_large_art(qtbot, tmp_p
     listing.setCurrentRow(0)
     settle_layout()
     cover = child(win, QLabel, "detailCover")
-    assert cover.width() * cover.height() >= 300 * 160
-    from gamedock.ui import cards
-
-    card = listing.visualItemRect(listing.item(0))
-    assert card.width() >= cards.CardGrid.MIN_W and card.height() >= 150
+    assert cover.width() * cover.height() >= 140 * 210
+    size = listing.cover_size()
+    assert size.width() >= 150 and abs(size.height() - size.width() * 1.5) <= 1
     assert fully_visible_cards(listing) >= 3
 
 
-def test_single_game_library_gets_a_large_feature_not_a_vacant_table(qtbot, tmp_path):
+def test_cover_cards_are_about_176_by_264_at_1440(qtbot, tmp_path):
+    win = make_window(qtbot, library_service(tmp_path, 12), (1440, 900))
+    size = child(win, QListWidget, "gameList").cover_size()
+    assert 160 <= size.width() <= 196 and abs(size.height() - size.width() * 1.5) <= 1
+
+
+def test_single_game_library_gets_composed_cards_not_a_vacant_table(qtbot, tmp_path):
+    from gamedock.ui.covers import KEY_ROLE, KIND_ROLE
+
     single = make_window(qtbot, library_service(tmp_path, 1), (1440, 900))
-    many = make_window(qtbot, library_service(tmp_path / "m", 12), (1440, 900))
-    one_hero = child(single, QWidget, "detailPanel")
-    many_hero = child(many, QWidget, "detailPanel")
-    assert child(single, QListWidget, "gameList").isVisible()
-    assert one_hero.height() > many_hero.height()
-    assert (child(single, QLabel, "detailCover").height()
-            > child(many, QLabel, "detailCover").height())
     listing = child(single, QListWidget, "gameList")
-    # The shelf is sized to its content, not a giant empty pane.
-    assert listing.height() <= listing.visualItemRect(listing.item(0)).height() + 80
+    kinds = [(listing.item(r).data(KIND_ROLE), listing.item(r).data(KEY_ROLE))
+             for r in range(listing.count())]
+    assert kinds[0][0] == "game"
+    assert [k for k, _ in kinds[1:]] == ["action", "action"]
+    assert fully_visible_cards(listing) == 3
+    # Enter on the Añadir juego card opens the add dialog; on Explorar it opens the catalog
+    listing.setCurrentRow(1)
+    listing.itemActivated.emit(listing.item(1))
+    qtbot.waitUntil(lambda: single.findChild(QWidget, "gameDialog") is not None, timeout=2000)
+    single.findChild(QWidget, "gameDialog").reject()
+    many = make_window(qtbot, library_service(tmp_path / "m", 3), (1440, 900))
+    many_list = child(many, QListWidget, "gameList")
+    assert all(many_list.item(r).data(KIND_ROLE) == "game" for r in range(many_list.count()))
 
 
 def test_readable_font_floors(qtbot, tmp_path):
@@ -288,32 +309,46 @@ def test_readable_font_floors(qtbot, tmp_path):
         if isinstance(widget, QLabel) and not widget.text():
             continue
         px = QFontInfo(widget.font()).pixelSize()
-        assert px >= 13, f"{widget.objectName() or type(widget).__name__} {px}px"
-    assert QFontInfo(child(win, QLabel, "detailName").font()).pixelSize() >= 20
-    assert QFontInfo(child(win, QPushButton, "playButton").font()).pixelSize() >= 16
-    from gamedock.ui import cards
-
-    assert cards.TITLE_PX >= 16 and cards.META_PX >= 13
+        assert px >= 12, f"{widget.objectName() or type(widget).__name__} {px}px"
+    assert QFontInfo(child(win, QLabel, "detailName").font()).pixelSize() >= 26
+    assert QFontInfo(child(win, QPushButton, "playButton").font()).pixelSize() >= 14
 
 
-def test_wide_logo_is_contained_in_hero_and_card(qtbot, tmp_path):
+def test_inter_is_the_interface_font(qtbot, tmp_path):
+    win = make_window(qtbot, library_service(tmp_path, 1), (1100, 740))
+    assert QFontInfo(child(win, QPushButton, "playButton").font()).family().startswith("Inter")
+    assert QFontInfo(child(win, QLabel, "detailName").font()).family().startswith("Inter")
+
+
+def test_wide_logo_stays_whole_and_covers_fill_their_card(qtbot, tmp_path):
+    from gamedock.ui.covers import ART_ROLE
+
     logo = write_image(tmp_path / "wide.png", 800, 120, "white", edges=True)
-    service = FakeService(tmp_path, [make_game("Wide", "/g/w.exe", cover_path=logo)])
+    hero = write_image(tmp_path / "hero.png", 1920, 620, "#334455")
+    wide_cover = write_image(tmp_path / "widecover.png", 460, 215, "#22aa66")
+    service = FakeService(tmp_path, [make_game("Wide", "/g/w.exe", cover_path=wide_cover,
+                                               hero_path=hero, logo_path=logo)])
     win = make_window(qtbot, service, (1100, 740))
-    cover = child(win, QLabel, "detailCover")
-    assert cover.property("coverSource") == logo
-    image = cover.pixmap().toImage()
+    logo_label = child(win, QLabel, "heroLogo")
+    qtbot.waitUntil(lambda: logo_label.isVisible() and logo_label.pixmap() is not None
+                    and not logo_label.pixmap().isNull(), timeout=3000)
+    image = logo_label.pixmap().toImage()
     middle = image.height() // 2
     row = [image.pixelColor(x, middle) for x in range(image.width())]
     assert QColor("red") in row[: image.width() // 4]
     assert QColor("blue") in row[-image.width() // 4:]
-    from gamedock.ui import cards
-
+    assert not child(win, QLabel, "detailName").isVisible()  # the logo replaces the title
     item = child(win, QListWidget, "gameList").item(0)
-    art = item.data(cards.ART_ROLE).toImage()
-    row = [art.pixelColor(x, art.height() // 2) for x in range(art.width())]
-    assert QColor("red") in row[: art.width() // 4]
-    assert QColor("blue") in row[-art.width() // 4:]
+    qtbot.waitUntil(lambda: item.data(ART_ROLE) is not None, timeout=3000)
+    art = item.data(ART_ROLE).toImage()
+    size = child(win, QListWidget, "gameList").cover_size()
+    assert (art.width(), art.height()) == (size.width(), size.height())
+    for x, y in ((1, 1), (art.width() - 2, 1), (1, art.height() - 2),
+                 (art.width() - 2, art.height() - 2)):
+        assert art.pixelColor(x, y) == QColor("#22aa66"), "2:3 cover is cropped, not letterboxed"
+    hero_panel = child(win, QWidget, "detailPanel")
+    qtbot.waitUntil(lambda: hero_panel.property("heroSource") == hero, timeout=3000)
+    assert not child(win, QLabel, "detailCover").isVisible()
 
 
 def test_long_title_never_overlaps_art_or_actions(qtbot, tmp_path):
@@ -329,10 +364,11 @@ def test_long_title_never_overlaps_art_or_actions(qtbot, tmp_path):
         settle_layout()
         title = child(win, QLabel, "detailName")
         assert title.text().startswith("Un juego")
-        assert title.toolTip().strip() == name.strip() or title.accessibleName() == name.strip()
+        assert title.accessibleName() == name.strip()
         assert_inside_and_apart(win, [title, child(win, QLabel, "detailCover"),
                                       child(win, QPushButton, "playButton"),
                                       child(win, QPushButton, "prepareButton")])
+        assert rect_in(win, title).top() >= rect_in(win, child(win, QWidget, "detailPanel")).top()
         win.close()
 
 
@@ -349,7 +385,7 @@ def test_keyboard_moves_through_the_grid_and_updates_the_feature(qtbot, tmp_path
     assert child(win, QLabel, "detailName").text() != first
     QTest.keyClick(listing, Qt.Key.Key_End)
     assert listing.currentRow() == listing.count() - 1
-    for name in ("playButton", "prepareButton", "removeButton", "downloadsNavButton"):
+    for name in ("playButton", "prepareButton", "moreButton", "downloadsNavButton"):
         assert child(win, QPushButton, name).focusPolicy() & Qt.FocusPolicy.TabFocus
 
 

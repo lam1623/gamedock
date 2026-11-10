@@ -228,6 +228,24 @@ def select_game(win, name: str) -> None:
     raise AssertionError(f"{name} not listed")
 
 
+def game_items(game_list: QListWidget) -> list:
+    """The cards that are games (the grid may add Añadir juego / Explorar catálogo cards)."""
+    from gamedock.ui.covers import KIND_ROLE
+
+    return [game_list.item(i) for i in range(game_list.count())
+            if game_list.item(i).data(KIND_ROLE) == "game"]
+
+
+def trigger(win, name: str) -> None:
+    """Run one entry of the game's overflow menu (Acceso directo, Diagnóstico, Editar, Quitar)."""
+    from PySide6.QtGui import QAction
+
+    action = win.findChild(QAction, name)
+    assert action is not None, f"missing action {name}"
+    assert action.isEnabled() and action.text()
+    action.trigger()
+
+
 # --- strings ---------------------------------------------------------------------------
 
 
@@ -246,33 +264,39 @@ def test_create_window_returns_main_window_with_library(window, service):
     assert isinstance(window, QMainWindow)
     assert window.objectName() == "mainWindow"
     assert window.width() >= 1100 and window.height() >= 700
-    assert child(window, QListWidget, "gameList").count() == 2
+    assert len(game_items(child(window, QListWidget, "gameList"))) == 2
     assert "2" in child(window, QLabel, "libraryCount").text()
-    for name in ("addGameButton", "playButton", "prepareButton", "desktopButton",
-                 "diagnosticsButton", "settingsButton"):
+    for name in ("addGameButton", "playButton", "prepareButton", "moreButton",
+                 "settingsButton"):
         button = child(window, QPushButton, name)
         assert button.accessibleName()
         assert button.minimumHeight() >= 36
+    from PySide6.QtGui import QAction
+
+    for name in ("desktopAction", "diagnosticsAction", "editAction", "removeAction"):
+        assert window.findChild(QAction, name).text()
     assert child(window, QPushButton, "playButton").minimumHeight() >= 40
     assert child(window, QPushButton, "playButton").text() == "Jugar"
 
 
 def test_selection_shows_details(window):
     select_game(window, "Satisfactory")
-    details = child(window, QLabel, "detailFacts").text()
-    assert "FactoryGameSteam.exe" in details
-    assert "Unreal" in details
-    assert "Pantalla completa" in details
+    facts = child(window, QLabel, "detailFacts").text()
+    assert "Pantalla completa" in facts and "DirectX 12" in facts and "Windows" in facts
+    # paths and the profile live behind the Detalles fold
+    assert "FactoryGameSteam.exe" in child(window, QLabel, "detail_exe").text()
+    assert "Unreal" in child(window, QLabel, "detail_profile").text()
+    child(window, QPushButton, "detailsToggle").click()
+    assert child(window, QLabel, "detail_exe").isVisible()
     assert child(window, QLabel, "detailName").text() == "Satisfactory"
-    assert child(window, QLabel, "detailStatus").text() == "Nuevo"
+    assert child(window, QLabel, "detailStatus").text() == "Necesita preparación"
 
 
 def test_search_filters_rows_and_shows_no_match(window, qtbot):
     search = child(window, QLineEdit, "searchInput")
     game_list = child(window, QListWidget, "gameList")
     qtbot.keyClicks(search, "hollow")
-    visible = [game_list.item(i) for i in range(game_list.count())
-               if not game_list.item(i).isHidden()]
+    visible = [i for i in game_items(game_list) if not i.isHidden()]
     assert [i.text().split("\n")[0] for i in visible] == ["Hollow Tree"]
     search.clear()
     qtbot.keyClicks(search, "zzz")
@@ -280,13 +304,18 @@ def test_search_filters_rows_and_shows_no_match(window, qtbot):
     assert child(window, QLabel, "noMatchLabel").isVisible()
 
 
-def test_platform_filter(window):
-    combo = child(window, QComboBox, "platformFilter")
+def test_filter_chips(window, service):
     game_list = child(window, QListWidget, "gameList")
-    combo.setCurrentIndex(combo.findData("linux"))
-    visible = [game_list.item(i).text().split("\n")[0] for i in range(game_list.count())
-               if not game_list.item(i).isHidden()]
+    hollow = next(g for g in service.games.values() if g["name"] == "Hollow Tree")
+    hollow["status"] = "prepared"
+    window.reload()
+    child(window, QPushButton, "filterChip_installed").click()
+    visible = [i.text().split("\n")[0] for i in game_items(game_list) if not i.isHidden()]
     assert visible == ["Hollow Tree"]
+    child(window, QPushButton, "filterChip_updates").click()
+    assert all(i.isHidden() for i in game_items(game_list))
+    child(window, QPushButton, "filterChip_all").click()
+    assert len([i for i in game_items(game_list) if not i.isHidden()]) == 2
 
 
 def test_empty_state_explains_first_step(qtbot, tmp_path):
@@ -337,7 +366,7 @@ def test_add_game_with_file_picker_and_inference(window, qtbot, service, monkeyp
     assert added["args"] == ["-log", "-dx 12"]
     assert added["engine"] == "unreal"
     assert "id" not in added and "status" not in added
-    assert child(window, QListWidget, "gameList").count() == 3
+    assert len(game_items(child(window, QListWidget, "gameList"))) == 3
     assert child(window, QLabel, "detailName").text() == "Mi juego"
 
 
@@ -379,7 +408,7 @@ def test_service_error_on_save_is_visible(window, qtbot, service):
 
 def test_edit_game_sends_only_configuration(window, qtbot, service):
     select_game(window, "Satisfactory")
-    qtbot.mouseClick(child(window, QPushButton, "editButton"), _left())
+    trigger(window, "editAction")
     dialog = open_game_dialog(qtbot, window)
     assert child(dialog, QLineEdit, "nameInput").text() == "Satisfactory"
     assert child(dialog, QComboBox, "engineInput").currentData() == "unreal"
@@ -412,8 +441,9 @@ def test_prepare_runs_off_gui_thread_and_blocks_duplicates(window, qtbot, servic
     prepare_calls = [c for c in service.calls if c[0] == "prepare_game"]
     assert len(prepare_calls) == 1
     assert prepare_calls[0][2] != threading.main_thread().name
-    assert child(window, QLabel, "detailStatus").text() == "Preparado"
+    assert child(window, QLabel, "detailStatus").text() == "Listo para jugar"
     assert play.isEnabled()
+    assert not prepare.isVisible()  # Preparar shows only while a game needs it
 
 
 def test_prepare_error_recovers_controls(window, qtbot, service):
@@ -430,7 +460,7 @@ def test_prepare_error_recovers_controls(window, qtbot, service):
 def test_play_reports_started_process_not_verified_and_polls(window, qtbot, service):
     select_game(window, "Hollow Tree")
     qtbot.mouseClick(child(window, QPushButton, "playButton"), _left())
-    qtbot.waitUntil(lambda: child(window, QLabel, "detailStatus").text() == "En ejecución",
+    qtbot.waitUntil(lambda: child(window, QLabel, "detailStatus").text() == "Jugando",
                     timeout=3000)
     text = child(window, QLabel, "operationMessage").text().lower()
     assert "4242" in text
@@ -438,8 +468,9 @@ def test_play_reports_started_process_not_verified_and_polls(window, qtbot, serv
     service.status_value = {"game_id": "", "status": "exited", "pid": None,
                             "exit_code": 0, "log_path": "", "message": ""}
     window.poll_status_now()
-    qtbot.waitUntil(lambda: child(window, QLabel, "detailStatus").text() == "Cerrado",
+    qtbot.waitUntil(lambda: child(window, QLabel, "detailStatus").text() == "Listo para jugar",
                     timeout=3000)
+    assert "código 0" in child(window, QLabel, "operationMessage").text()
     assert any(c[0] == "game_status" for c in service.calls)
 
 
@@ -473,7 +504,7 @@ def test_close_waits_for_running_work_and_never_stops_games(qtbot, service):
 
 def test_desktop_result_lists_paths_and_warnings(window, qtbot, service):
     select_game(window, "Satisfactory")
-    qtbot.mouseClick(child(window, QPushButton, "desktopButton"), _left())
+    trigger(window, "desktopAction")
     qtbot.waitUntil(lambda: window.findChild(QDialog, "desktopResultDialog") is not None,
                     timeout=3000)
     dialog = window.findChild(QDialog, "desktopResultDialog")
@@ -488,7 +519,7 @@ def test_desktop_result_lists_paths_and_warnings(window, qtbot, service):
 
 def test_diagnostics_dialog_shows_checks_and_log_with_copy(window, qtbot, service):
     select_game(window, "Satisfactory")
-    qtbot.mouseClick(child(window, QPushButton, "diagnosticsButton"), _left())
+    trigger(window, "diagnosticsAction")
     qtbot.waitUntil(lambda: window.findChild(QDialog, "diagnosticsDialog") is not None,
                     timeout=3000)
     dialog = window.findChild(QDialog, "diagnosticsDialog")
@@ -506,17 +537,17 @@ def test_diagnostics_dialog_shows_checks_and_log_with_copy(window, qtbot, servic
 
 def test_remove_requires_confirmation_and_preserves_data(window, qtbot, service):
     select_game(window, "Hollow Tree")
-    qtbot.mouseClick(child(window, QPushButton, "removeButton"), _left())
+    trigger(window, "removeAction")
     box = window.findChild(QMessageBox, "removeConfirm")
     assert box is not None and box.isVisible()
     assert "no se borra" in (box.text() + box.informativeText()).lower()
     box.button(QMessageBox.StandardButton.Cancel).click()
     assert not [c for c in service.calls if c[0] == "remove_game"]
-    qtbot.mouseClick(child(window, QPushButton, "removeButton"), _left())
+    trigger(window, "removeAction")
     box = window.findChild(QMessageBox, "removeConfirm")
     box.button(QMessageBox.StandardButton.Yes).click()
     assert [c for c in service.calls if c[0] == "remove_game"]
-    assert child(window, QListWidget, "gameList").count() == 1
+    assert len(game_items(child(window, QListWidget, "gameList"))) == 1
 
 
 def test_settings_lists_detected_runtimes(window, qtbot, service):
@@ -551,7 +582,8 @@ def test_cover_path_is_used_when_present(qtbot, tmp_path):
     qtbot.addWidget(win)
     win.show()
     art = child(win, QLabel, "detailCover")
-    assert art.property("coverSource") == str(cover)
+    # covers decode off the GUI thread, then the label shows the record's own image
+    qtbot.waitUntil(lambda: art.property("coverSource") == str(cover), timeout=3000)
     assert art.accessibleName()
 
 

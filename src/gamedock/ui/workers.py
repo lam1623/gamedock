@@ -18,6 +18,49 @@ Callback = Callable[[Any], None]
 ErrorCallback = Callable[[str], None]
 
 
+class _Unsupported:
+    """Returned in place of a result when a backend method is a frozen stub."""
+
+    def __repr__(self) -> str:
+        return "UNSUPPORTED"
+
+    def __bool__(self) -> bool:
+        return False
+
+
+UNSUPPORTED = _Unsupported()
+
+
+def guarded(work: Callable[[], Any]) -> Callable[[], Any]:
+    """Wrap ``work`` so ``NotImplementedError`` becomes :data:`UNSUPPORTED` (feature hidden)."""
+
+    def run() -> Any:
+        try:
+            return work()
+        except NotImplementedError:
+            return UNSUPPORTED
+
+    return run
+
+
+def supports(obj: Any, name: str) -> bool:
+    """True when ``obj.name`` exists and is not a contract stub that only raises.
+
+    The redesign base ships stubs whose whole body is ``raise NotImplementedError(...)``; the
+    UI hides a feature behind such a stub without calling it (no backend work on the GUI
+    thread). Runtime ``NotImplementedError`` from a delegating method is still handled by
+    :func:`guarded`.
+    """
+    method = getattr(obj, name, None)
+    if not callable(method):
+        return False
+    func = getattr(method, "__func__", method)
+    code = getattr(func, "__code__", None)
+    if code is None:
+        return True
+    return set(code.co_names) != {"NotImplementedError"}
+
+
 class _Signals(QObject):
     done = Signal(str, object)
     failed = Signal(str, str)

@@ -360,7 +360,7 @@ def test_navigation_switches_views_and_hides_library_only_controls(qtbot, window
     panel = open_catalog(qtbot, window)
     assert panel.isVisible()
     assert child(window, QPushButton, "catalogNavButton").isChecked()
-    for name in ("searchInput", "platformFilter", "addGameButton", "libraryCount"):
+    for name in ("searchInput", "libraryFilter", "addGameButton", "libraryCount"):
         assert not window.findChild(QWidget, name).isVisible(), name
     assert not child(window, QListWidget, "gameList").isVisible()
     visible_inputs = [w for w in window.findChildren(QLineEdit) if w.isVisible()]
