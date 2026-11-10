@@ -20,7 +20,7 @@ import defusedxml.ElementTree as SafeET
 from bs4 import BeautifulSoup
 from defusedxml import DefusedXmlException
 
-from . import archives, catalog_http, catalog_media, catalog_titles, downloads
+from . import archives, catalog_http, catalog_media, catalog_titles, downloads, steam_store
 from .catalog_http import Cancelled
 from .catalog_store import CatalogStore, entry_dict, job_dict, owned_art, redact
 from .downloads import classify
@@ -101,6 +101,7 @@ SORTS = ("recent", "az")
 FILTERS = ("all", "installed", "updates")
 MAX_GAME_LIMIT = 200
 MAX_KEY_CHARS = 300
+NEGATIVE_SECONDS = 7 * 24 * 3600.0  # Steam has no match for a title: ask again after a week
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 # recommended mirror: direct HTTP over Pixeldrain over MediaFire, else the first manual link
 _LINK_RANK = {"direct": 0, "pixeldrain": 1, "mediafire": 2}
@@ -175,6 +176,7 @@ class CatalogService:
         self._robots_lock = threading.Lock()
         self._art_locks: dict[str, threading.Lock] = {}
         self._art_guard = threading.Lock()
+        self.steam = steam_store.SteamStore()
         self._games_lock = threading.Lock()
         self._games_ready = False
         self._library: list[dict] = []
@@ -1005,9 +1007,231 @@ class CatalogService:
             row = conn.execute("SELECT game_key FROM entries WHERE id=?", (target,)).fetchone()
         return self.get_game(row["game_key"] if row is not None else key)
 
+    # ---- artwork for games (Steam store, then the page's own image) ---------------------------
+
+    def _steam_match(self, title: str, cancel, edition: str = "") -> dict | None:
+        """{"id", "name"} of the store item for this title, cached: found forever, not found for a week.
+
+        Transient failures (network, Steam cooldown) raise GameDockError and are not cached.
+        """
+        key = catalog_titles.game_key(title)
+        if not key:
+            return None
+        with self.store.connect() as conn:
+            row = conn.execute("SELECT appid, name, tried FROM steam_matches WHERE key=?", (key,)).fetchone()
+        if row is not None:
+            if row["appid"]:
+                return {"id": row["appid"], "name": row["name"]}
+            if time.time() - row["tried"] < NEGATIVE_SECONDS:
+                return None
+        try:
+            found = steam_store.match(self.steam.search(title, cancel), title, edition)
+        except Cancelled as exc:
+            raise catalog_media.ArtworkCancelled("Cancelado") from exc
+        with self.store.write() as conn:
+            conn.execute(
+                "INSERT INTO steam_matches (key, appid, name, tried) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE"
+                " SET appid=excluded.appid, name=excluded.name, tried=excluded.tried",
+                (key, found["id"] if found else "", found["name"] if found else "", time.time()),
+            )
+        return found
+
+    def _steam_stem(self, appid: str, stem: str) -> str:
+        """The cached art/steam-<appid>/<stem>.(jpg|png) relative path, or ''."""
+        for ext in ("jpg", "png"):
+            relative = f"art/steam-{appid}/{stem}.{ext}"
+            if owned_art(self.root, relative):
+                return relative
+        return ""
+
+    def _steam_images(self, appid: str, wanted: dict, cancel) -> dict[str, str]:
+        """Cache Steam images under art/steam-<appid>/ (stem -> sources); stem -> relative path.
+
+        A source is a CDN file name (tried on every CDN) or a full Steam image URL. Already cached files
+        are reused without a request. Sources every CDN refuses (403/404) or that fail validation are not
+        asked for again for a week; a network failure or a cooldown for RETRY_SECONDS.
+        """
+        appid = steam_store.valid_appid(appid)
+        out: dict[str, str] = {}
+        now = time.time()
+        with self.store.connect() as conn:
+            tried = {r["stem"]: (r["state"], r["tried"]) for r in conn.execute(
+                "SELECT stem, state, tried FROM steam_images WHERE appid=?", (appid,))}
+        marks: list[tuple] = []
+        for stem, sources in wanted.items():
+            sources = [sources] if isinstance(sources, str) else list(sources)
+            cached = self._steam_stem(appid, stem)
+            if cached:
+                out[stem] = cached
+                continue
+            mark = stem if all("://" not in src for src in sources) else f"{stem}-url"
+            state, when = tried.get(mark, ("", 0.0))
+            wait = NEGATIVE_SECONDS if state == "missing" else catalog_media.RETRY_SECONDS
+            if when and now - when < wait:
+                continue
+            self._art_check(cancel)
+            try:
+                data = self.steam.image(appid, sources, cancel)
+            except Cancelled as exc:
+                raise catalog_media.ArtworkCancelled("Cancelado") from exc
+            except GameDockError:
+                self._art_check(cancel)
+                marks.append((appid, mark, "failed", now))
+                continue
+            if data is None:
+                marks.append((appid, mark, "missing", now))
+                continue
+            try:
+                image, kind = catalog_media.decode_bounded(data)
+                encoded, ext = catalog_media.encode(image, kind)
+                out[stem] = catalog_media.store(self.root, f"steam-{appid}", stem, encoded, ext)
+            except (GameDockError, OSError):
+                marks.append((appid, mark, "missing", now))
+        if marks:
+            with self.store.write() as conn:
+                conn.executemany(
+                    "INSERT INTO steam_images (appid, stem, state, tried) VALUES (?, ?, ?, ?) ON CONFLICT(appid, stem)"
+                    " DO UPDATE SET state=excluded.state, tried=excluded.tried", marks)
+        return out
+
+    def _appdetails(self, appid: str, cancel) -> dict | None:
+        """Steam appdetails, or None on a transient failure (only cancellation raises)."""
+        try:
+            return self.steam.appdetails(appid, cancel)
+        except Cancelled as exc:
+            raise catalog_media.ArtworkCancelled("Cancelado") from exc
+        except GameDockError:
+            self._art_check(cancel)
+            return None
+
+    def _tried_recently(self, appid: str, mark: str) -> bool:
+        with self.store.connect() as conn:
+            row = conn.execute("SELECT state, tried FROM steam_images WHERE appid=? AND stem=?", (appid, mark)).fetchone()
+        if row is None:
+            return False
+        wait = NEGATIVE_SECONDS if row["state"] == "missing" else catalog_media.RETRY_SECONDS
+        return time.time() - row["tried"] < wait
+
+    def steam_art(self, appid: str, *, cover: bool = True, hero: bool = False, cancel=None) -> dict:
+        """Absolute cached paths {"cover_path", "hero_path", "logo_path"} for a Steam app (library records).
+
+        Missing art is '' (never an error); only cancellation raises.
+        """
+        appid = steam_store.valid_appid(appid)
+        self._art_check(cancel)
+        wanted: dict = {"cover": steam_store.COVER} if cover else {}
+        if hero:
+            wanted.update(hero=steam_store.HERO, logo=steam_store.LOGO)
+        with self._art_lock(f"steam-{appid}", cancel):
+            paths = self._steam_images(appid, wanted, cancel)
+            if cover and "cover" not in paths and not self._tried_recently(appid, "cover-url"):
+                meta = self._appdetails(appid, cancel)  # newer apps: only appdetails names the header
+                header = (meta or {}).get("header_image", "")
+                if header:
+                    paths.update(self._steam_images(appid, {"cover": [header]}, cancel))
+                elif meta is not None:
+                    with self.store.write() as conn:
+                        conn.execute(
+                            "INSERT INTO steam_images (appid, stem, state, tried) VALUES (?, 'cover-url', 'missing', ?)"
+                            " ON CONFLICT(appid, stem) DO UPDATE SET state=excluded.state, tried=excluded.tried",
+                            (appid, time.time()))
+        return {f"{stem}_path": owned_art(self.root, paths.get(stem, "")) for stem in ("cover", "hero", "logo")}
+
+    def steam_appid_for(self, title: str, *, cancel=None) -> str:
+        """The Steam app id matched for a free title ('' when none or Steam is unreachable)."""
+        self._art_check(cancel)
+        name = catalog_titles.parse_title(title)["game"] or title
+        try:
+            found = self._steam_match(name, cancel)
+        except catalog_media.ArtworkCancelled:
+            raise
+        except GameDockError:
+            self._art_check(cancel)
+            return ""
+        return found["id"] if found else ""
+
+    def _set_game(self, key: str, **fields) -> None:
+        columns = ", ".join(f"{name}=?" for name in fields)
+        with self.store.write() as conn:
+            conn.execute(f"UPDATE games SET {columns} WHERE key=?", [*fields.values(), key])
+
     def game_art(self, key: str, *, hero: bool = False, screenshots: bool = False,
                  cancel=None) -> dict:
-        raise NotImplementedError("CatalogService.game_art: owned by the meta child")
+        """The game page with cached artwork: Steam (matched by title) first, then the page's own image.
+
+        `hero` also caches the hero, the logo and the Spanish description, genres and release date;
+        `screenshots` caches up to six screenshot thumbnails. Never raises for missing art (empty paths,
+        `art_state="missing"` once Steam had no match and the page no image); only cancellation raises.
+        """
+        key = self._check_key(key)
+        self._art_check(cancel)
+        self._ensure_games()
+        with self._art_lock(f"game:{key}", cancel):
+            with self.store.connect() as conn:
+                row = conn.execute("SELECT * FROM games WHERE key=?", (key,)).fetchone()
+            if row is None:
+                raise GameDockError("Juego no encontrado en el catálogo")
+            now = time.time()
+            appid = row["art_appid"]
+            waiting = (row["art_state"] == "missing" and now - row["art_tried"] < NEGATIVE_SECONDS) or (
+                row["art_state"] == "unknown" and now - row["art_tried"] < catalog_media.RETRY_SECONDS)
+            if not appid and not waiting:
+                try:
+                    found = self._steam_match(row["title"], cancel)
+                except catalog_media.ArtworkCancelled:
+                    raise
+                except GameDockError:  # network or Steam cooldown: try again later, keep what exists
+                    self._art_check(cancel)
+                    self._set_game(key, art_tried=now)
+                else:
+                    if found:
+                        appid = found["id"]
+                        fields = {"art_appid": appid, "art_state": "matched", "art_tried": 0.0}
+                        if catalog_titles.game_key(found["name"]) == key:  # same game, better spelling
+                            fields.update(art_name=found["name"], title=found["name"],
+                                          search=_search_key(found["name"], key, row["title"]))
+                        self._set_game(key, **fields)
+                    else:
+                        self._set_game(key, art_state="missing", art_tried=now)
+            if appid:
+                self._game_steam_art(key, appid, row, hero=hero, screenshots=screenshots, cancel=cancel)
+            if not self.get_game(key)["cover_path"]:  # no Steam cover: the page's own image
+                try:
+                    self.artwork(row["latest_entry"], screenshots=screenshots, cancel=cancel)
+                except catalog_media.ArtworkCancelled:
+                    raise
+                except GameDockError:
+                    self._art_check(cancel)
+            return self.get_game(key)
+
+    def _game_steam_art(self, key: str, appid: str, row, *, hero: bool, screenshots: bool, cancel) -> None:
+        wanted = {"cover": steam_store.COVER}
+        if hero:
+            wanted.update(hero=steam_store.HERO, logo=steam_store.LOGO)
+        paths = self._steam_images(appid, wanted, cancel)
+        fields = {f"{stem}_path": paths[stem] for stem in ("cover", "hero", "logo") if stem in paths}
+        shot_urls = _json_strings(row["shot_urls"])
+        header_url = row["header_url"]
+        if (hero or screenshots or "cover" not in paths) and not row["meta_loaded"]:
+            meta = self._appdetails(appid, cancel)
+            if meta is not None:
+                shot_urls = meta.get("screenshots", [])
+                header_url = meta.get("header_image", "")
+                fields.update(description=meta.get("description", ""), genres=json.dumps(meta.get("genres", [])),
+                              release_date=meta.get("release_date", ""), shot_urls=json.dumps(shot_urls),
+                              header_url=header_url, meta_loaded=1)
+        if "cover" not in paths and header_url:
+            header = self._steam_images(appid, {"cover": [header_url]}, cancel)
+            if "cover" in header:
+                fields["cover_path"] = header["cover"]
+        if screenshots and shot_urls:
+            shots = self._steam_images(
+                appid, {f"shot{i}": url for i, url in enumerate(shot_urls[:steam_store.MAX_SCREENSHOTS], 1)}, cancel)
+            if shots:
+                fields["screenshot_paths"] = json.dumps(
+                    [shots[f"shot{i}"] for i in range(1, steam_store.MAX_SCREENSHOTS + 1) if f"shot{i}" in shots])
+        if fields:
+            self._set_game(key, **fields)
 
     def set_library(self, games: list[dict]) -> None:
         """Library records used for the installed and update badges (kept in memory, never stored)."""

@@ -104,3 +104,51 @@ What works:
 Verification: 4 more tests in `tests/test_catalog_games.py` against a local server (kinds and recommendation, host
 order, chosen version, cancel with zero requests, a page moved by its heading). `tests/test_catalog_games.py` +
 `tests/test_catalog.py`: 34 passed.
+
+## M4 Artwork (`steam_store.py`, `artwork.py`, `catalog.py`, `catalog_http.py` allowlist)
+
+What works:
+- `catalog_http.STEAM_HOSTS` (allowlist addition only): store.steampowered.com and the Steam CDN hosts.
+- `steam_store.SteamStore`: `search` (storesearch), `appdetails` (Spanish short description cleaned of tags and
+  entities, genres, release date, up to six screenshot thumbnails, `header_image`), `image` (CDN file names tried on
+  every CDN, or a full Steam image URL). Every request goes through `catalog_http.fetch_bytes` (public addresses,
+  bounded, cancellable) and its final URL must stay on the allowlist. A process-wide token bucket (1 request/s,
+  burst 4) paces requests; a 429 or 5xx starts a 15-minute process-wide cooldown during which no Steam request is made.
+- `steam_store.match`: exact normalized name first, then title plus edition, then a store name that parses to the
+  same key once its own edition is removed; soundtrack, OST, DLC, demo, modeler, expansion, season pass, artbook,
+  playtest, dedicated server, SDK, editor, pack, prologue and benchmark items are refused unless the title names them.
+- `CatalogService.game_art(key, hero=, screenshots=)`: Steam match by title (cached in `steam_matches`: found forever,
+  not found retried after 7 days, network failures not cached and retried after 5 minutes), then cover
+  `library_600x900.jpg`, else `header.jpg`, else appdetails' `header_image` (newer apps keep their art under hashed
+  paths, measured live: see the probe), hero `library_hero.jpg` and `logo.png` with `hero=True`, appdetails metadata
+  with `hero` or `screenshots`, six screenshot thumbnails with `screenshots=True`. Images reuse
+  `catalog_media.decode_bounded/encode/store` (4 MiB, 16 MP, raster only, owned files) under
+  `art/steam-<appid>/`, shared by catalog games and library records; per-image failures are remembered in
+  `steam_images` (refused/invalid: 7 days, transient: 5 minutes). When Steam gives no cover the page's own
+  og/featured image comes from the existing `artwork()`. Missing everywhere: empty paths and `art_state="missing"`.
+  A Steam name that normalizes to the same key replaces the slug-derived display title ("Senua's Saga: Hellblade II"
+  instead of "Senuas Saga Hellblade II") and survives regrouping.
+- `artwork.library_art(service, game_id)`: `art_appid` or `app_id` first, else `source_key` (through `game_art`),
+  else the record's name (parsed, so "(local)" and "(instalador)" are ignored). It writes only empty art fields
+  (`cover_path`, `hero_path`, `logo_path`, and `art_appid` when matched by title) through `update_game`, so the
+  owner's cover or the Satisfactory splash is never replaced. Cancellation raises `GameDockError("Cancelado")`.
+
+Verification:
+- `tests/test_artwork.py` (15 tests, local server on 127.0.0.1:18741 with a free-port fallback, recorded-shape JSON,
+  images generated in memory): matching rules, token bucket timing with a fake clock, the default client refusing
+  non-Steam hosts, full art (cover from the second CDN, hero, logo, metadata, 6 of 8 screenshots, then zero requests
+  when cached), header fallback and better spelling kept on regroup, appdetails `header_image` fallback, negative
+  cache for a week then retried, missing everywhere, cooldown after 429 and 503 shared by other games, hostile
+  bytes and an off-allowlist redirect storing nothing, cancel before any request, `library_art` by app id (owner's
+  cover kept, nothing else changed), by source key then by name (one title search for both), no match.
+- Live probe, `live_probe.py` on the scratch copy of the catalog, page fallbacks disabled, hard budget of 10. All 10
+  requests were used. The probe's own log was lost when its budget guard raised on the 11th request, so the results
+  below are read back from what the run stored (`steam_matches`, `steam_images`, the cached files); the arithmetic
+  (3 + 1 + 4 + 1 + 1 = 10, the 11th refused) matches:
+  1-3. `shared.akamai.steamstatic.com/.../526870/library_600x900.jpg`, `library_hero.jpg`, `logo.png`: 200, cached
+       (re-encoded copies: cover 38,786 B, hero 128,963 B, logo 123,869 B).
+  4. storesearch "007 First Light": matched app 3768760 "007 First Light".
+  5-8. 3768760 `library_600x900.jpg` and `header.jpg` on both CDNs: 403/404 (stored as refused). This is why the
+       appdetails `header_image` fallback was added afterwards; it is covered by a local test, not by a live request.
+  9. storesearch "Senuas Saga Hellblade II": no acceptable match (negative cache).
+  10. storesearch "Core Keeper": matched app 1621690 "Core Keeper"; its cover request was refused by the budget.

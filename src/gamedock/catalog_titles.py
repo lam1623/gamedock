@@ -64,7 +64,7 @@ _PAREN = re.compile(r"[(\[]([^()\[\]]*)[)\]]")
 _PAREN_VERSION = re.compile(r"(?<![a-z])v\s?(\d[\w.\-]*)", re.IGNORECASE)
 _PAREN_BUILD = re.compile(r"\bbuild\s*(\d{3,})", re.IGNORECASE)
 _PAREN_NOISE = re.compile(r"\b(?:dlcs?|co-?op|multiplayer|online|update|repack|bonus|ost|"
-                          r"soundtrack|crack|fix|uncensored)\b", re.IGNORECASE)
+                          r"soundtrack|crack|fix|uncensored|local|instalador|installer)\b", re.IGNORECASE)
 _VERSION_TOKEN = re.compile(r"^v(\d[\w.]*)$", re.IGNORECASE)
 _VERSION_PART = re.compile(r"^(?:\d[\da-z]*|[a-z]|[0-9a-f]{6,}|r\d+|b\d+|h\d+|f\d+|hf\d*|rc\d*)$",
                            re.IGNORECASE)

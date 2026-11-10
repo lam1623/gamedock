@@ -81,6 +81,19 @@ CREATE TABLE IF NOT EXISTS sitemaps (
     lastmod TEXT NOT NULL DEFAULT '',
     synced REAL NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS steam_matches (
+    key TEXT PRIMARY KEY,
+    appid TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL DEFAULT '',
+    tried REAL NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS steam_images (
+    appid TEXT NOT NULL,
+    stem TEXT NOT NULL,
+    state TEXT NOT NULL,
+    tried REAL NOT NULL,
+    PRIMARY KEY (appid, stem)
+);
 """
 
 # Columns added after the first release. A database created by an older build lacks them; they are
@@ -108,6 +121,11 @@ GAME_COLUMNS = {
     "vsort": "TEXT NOT NULL DEFAULT ''",
     "parsed": "INTEGER NOT NULL DEFAULT 0",
 }
+# Columns the games table gained after it was first created.
+GAMES_TABLE_COLUMNS = {
+    "shot_urls": "TEXT NOT NULL DEFAULT '[]'",
+    "header_url": "TEXT NOT NULL DEFAULT ''",
+}
 
 
 class CatalogStore:
@@ -124,15 +142,16 @@ class CatalogStore:
         """Add the columns an older database lacks (metadata only, no row is rewritten).
 
         Idempotent and safe across processes."""
-        have = {row["name"] for row in conn.execute("PRAGMA table_info(entries)")}
-        for name, definition in {**MEDIA_COLUMNS, **GAME_COLUMNS}.items():
-            if name in have:
-                continue
-            try:
-                conn.execute(f"ALTER TABLE entries ADD COLUMN {name} {definition}")
-            except sqlite3.OperationalError as exc:
-                if "duplicate column" not in str(exc):  # another process migrated first
-                    raise
+        for table, columns in (("entries", {**MEDIA_COLUMNS, **GAME_COLUMNS}), ("games", GAMES_TABLE_COLUMNS)):
+            have = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+            for name, definition in columns.items():
+                if name in have:
+                    continue
+                try:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+                except sqlite3.OperationalError as exc:
+                    if "duplicate column" not in str(exc):  # another process migrated first
+                        raise
 
     @contextmanager
     def connect(self):
