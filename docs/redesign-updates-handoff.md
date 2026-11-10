@@ -60,14 +60,55 @@ base `4072623` (`feat/4-redesign-base`). Gate child `sandbox`.
 
 ## How it was verified
 
-- `tests/test_sandbox.py` (M1 part): 18 tests over a fake host (dead mount revived only after unmount and restart),
-  fallback to `fusermount`, missing tools, failed steps, recheck window, healthy and missing mounts untouched.
+- Scoped: `QT_QPA_PLATFORM=offscreen PYTHONPATH=src /home/lino/.venv/bin/python -m pytest tests/test_sandbox.py -q
+  -p no:cacheprovider`: 45 passed, 0 failed.
+  - M1 (17): fake host (dead mount revived only after unmount plus restart), `fusermount` fallback, missing tools,
+    failed steps, recheck window, healthy and missing mounts untouched, default command seam never raises.
+  - M2 (4): dead portal fails preparation with `action`, flatpak never started, no `vc_redist` step; healthy and
+    missing portal pass; native runtime and Linux games have no portal check.
+  - M3 (19): the measured line, ANSI-coloured, flatpak's own errors and `Transport endpoint` are found; game, wine
+    and UE errors are not; only the log head is read; VC++ step replay gives `sandbox` / `El sandbox de Flatpak no
+    pudo iniciar: <measured line>` and never `El instalador de VC++ falló`; only the current run's output counts;
+    `run_game`, `launch_game` (detached worker) and native Proton wording.
+  - M4 (5): diagnose `sandbox` key and `portal` check, CLI `check-sandbox` / `repair-sandbox` through `cli.main`.
+- RED proof: the M2-M4 tests run against the base `service.py` and `runner.py` (copied to a scratch tree, no stash):
+  20 failed, 20 passed (the passing ones are the guard cases that must hold on both).
+- Full suite through the gate: `bash docs/evidence/2026-11-10-redesign/run-gate.sh sandbox "$PWD"` on `3d58109`:
+  427 passed, 0 failed in 127.5 s (base 382 + 45 new); unit `gdgate-sandbox-134130`.
+  `sandbox-result.json` names that gated code head; the docs-only commit holding it follows.
+- `ruff check src scripts tests`: All checks passed.
+- Live, read-only: `PYTHONPATH=src python -m gamedock --data-dir <scratch> check-sandbox` on his machine returned
+  `{"ok": true, "portal_path": "/run/user/1000/doc", "error": "", "message": ""}` (the portal he repaired by hand is
+  healthy). Only a stat; nothing was unmounted or restarted.
+
+## Not verified
+
+- `repair_portal` against a real dead FUSE mount: never produced on purpose (it would break his running Flatpak
+  Steam session and Satisfactory). The command sequence is the one that repaired it by hand on 2026-11-10.
+- Whether AppArmor still denies `fusermount3`'s auto-unmount check on his kernel: the lazy unmount (`-u -z`) is the
+  form that worked by hand; a refusal shows up as a failed `unmount` step with the manual commands in the message.
+- No UI button yet: the UI child must render `action: "repair_sandbox"` (see requests).
 
 ## Decisions
 
-- Backend messages are Spanish only, like every other `GameService` message; the UI translates by check `name` /
-  `action` where it keeps English strings.
+- Backend messages are Spanish only, like every other `GameService` message (no English strings exist in
+  `service.py`); the UI translates by check `name` / `action` where it keeps English strings.
+- A VC++ step that fails in the sandbox reports a check named `sandbox` (not `vc_redist`), so no UI row can label it
+  as a VC++ failure.
+- `sandbox_failure` is deliberately narrow (bwrap fatal lines, `Transport endpoint is not connected`, a fixed list of
+  flatpak run errors) and scans only the first 64 KiB of one run's log.
+- Unknown stat errors (EACCES...) count as healthy-with-a-note: repair never acts on a mount it cannot prove dead.
+- `repair_portal` does not refuse while a game runs: it only acts on a dead mount, which no running flatpak game can
+  be using.
 
 ## Requests for the parent
 
-None yet.
+1. UI child: when a prepare check, a diagnose check or an `Install` record carries `action: "repair_sandbox"`, offer
+   a "Reparar sandbox" / "Repair sandbox" button that calls `GameService.repair_sandbox()` in a worker and shows its
+   `message`; then offer to retry preparation.
+2. UI child: the failed check named `sandbox` (detail `El sandbox de Flatpak no pudo iniciar: ...`) should be labelled
+   "Sandbox de Flatpak" / "Flatpak sandbox".
+3. Contract note: `diagnose_game` now returns an extra top-level key `sandbox` (the `sandbox_health()` dict); worth
+   adding to `docs/redesign-contract.md`.
+4. Install child: the pipeline's `preparing` stage can copy `action` from the first failed prepare check into
+   `Install["action"]` (the fake already models `action="repair_sandbox"`).
