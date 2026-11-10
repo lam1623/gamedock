@@ -288,3 +288,27 @@ def test_proton_runner_without_a_runtime_explains_what_to_install(tmp_path):
 
 def test_module_never_imports_qt():
     assert "PySide6" not in Path(installers.__file__).read_text()
+
+
+def test_run_setup_cancel_does_not_wait_for_an_escaped_child_holding_the_output(tmp_path, monkeypatch):
+    # a descendant in its own session keeps stdout open: the cancel must not wait for the timeout
+    monkeypatch.setattr(installers, "CANCEL_GRACE", 0.5)
+    pidfile = tmp_path / "escaped.pid"
+    cancel = threading.Event()
+    threading.Timer(0.5, cancel.set).start()
+    began = time.monotonic()
+    try:
+        with pytest.raises(Cancelled):
+            installers.run_setup(sh(f"setsid sh -c 'echo $$ > {pidfile}; exec sleep 30' & sleep 30", tmp_path),
+                                 log_path=tmp_path / "e.log", timeout=20, cancel=cancel)
+        assert time.monotonic() - began < 5
+    finally:
+        for _ in range(50):
+            if pidfile.exists() and pidfile.read_text().strip():
+                break
+            time.sleep(0.05)
+        if pidfile.exists() and pidfile.read_text().strip():
+            try:
+                os.kill(int(pidfile.read_text()), 9)  # exactly the process this test started
+            except ProcessLookupError:
+                pass

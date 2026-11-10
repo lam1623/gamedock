@@ -606,3 +606,15 @@ def test_a_silent_installer_that_leaves_only_its_uninstaller_fails(env, monkeypa
     rec = env.service.start("", entry, mode="auto")
     assert rec["stage"] == "failed" and rec["next_stage"] == "installing"
     assert env.games.list_games() == []
+
+
+def test_program_folder_scan_after_a_window_is_bounded_and_skips_wine_defaults(tmp_path, monkeypatch):
+    drive = tmp_path / "prefix/pfx/drive_c"
+    for name in ("Alpha Game", "Beta Game", "Internet Explorer"):
+        (drive / "Program Files" / name).mkdir(parents=True)
+        (drive / "Program Files" / name / f"{name.split()[0]}.exe").write_bytes(EXE)
+    scan = install_pipeline._Run._new_program_folders
+    assert [Path(p).name for p in scan(str(tmp_path / "prefix"), 0.0)] == ["Alpha Game", "Beta Game"]
+    assert scan(str(tmp_path / "prefix"), time.time() + 60) == []  # older than the installer run
+    monkeypatch.setattr(install_pipeline, "MAX_PROGRAM_FOLDERS", 1)
+    assert len(scan(str(tmp_path / "prefix"), 0.0)) == 1

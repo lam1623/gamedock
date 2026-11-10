@@ -14,6 +14,7 @@ import re
 import shutil
 import signal
 import threading
+import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -29,6 +30,7 @@ MAX_REDIST_ENTRIES = 20_000
 SETUP_TIMEOUT = 4 * 3600.0  # a silent installer of a big game can take long; cancel still works
 REDIST_TIMEOUT = 900.0
 WINDOW_TIMEOUT = 24 * 3600.0  # an installer window waits for the user; cancel still works
+CANCEL_GRACE = 5.0  # after a cancel kill, stop waiting for output an escaped child keeps open
 
 _OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # MSI databases are OLE compound files
 _INNO = (b"Inno Setup Setup Data", b"rDlPtS", b"JR.Inno.Setup", b"Inno Setup Messages")
@@ -267,15 +269,19 @@ def run_setup(
 
     thread = threading.Thread(target=work, name="gamedock-setup", daemon=True)
     thread.start()
-    killed = False
+    killed_at: float | None = None
     while thread.is_alive():
         thread.join(poll)
-        if not killed and cancel is not None and cancel.is_set() and "pid" in owner:
+        if killed_at is None and cancel is not None and cancel.is_set() and "pid" in owner:
             _kill_group(owner["pid"], owner["start"])
-            killed = True
+            killed_at = time.monotonic()
+        if killed_at is not None and time.monotonic() - killed_at >= CANCEL_GRACE:
+            # A descendant that left the session still holds the output pipe: the owned group is
+            # dead, so stop waiting; the daemon reader ends when that pipe closes or at its timeout.
+            break
     if "error" in outcome:
         raise outcome["error"]
-    if killed or (cancel is not None and cancel.is_set()):
+    if killed_at is not None or (cancel is not None and cancel.is_set()):
         raise Cancelled
     return outcome["code"]
 

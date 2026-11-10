@@ -43,6 +43,7 @@ EMIT_INTERVAL = 0.25  # at most one transfer snapshot per this many seconds
 PERSIST_INTERVAL = 1.0  # transfer progress is written to SQLite at most this often
 MAX_CHOICES = 10
 CHOICE_FLOOR = 0.1  # below this a candidate is an installer, redistributable or helper: never the game
+MAX_PROGRAM_FOLDERS = 256  # children of each Program Files-like folder looked at after an installer window
 STAGE_LABELS = {
     "queued": "En cola", "resolving": "Buscando el enlace", "downloading": "Descargando",
     "extracting": "Extrayendo", "installing": "Instalando", "detecting": "Buscando el ejecutable",
@@ -113,7 +114,7 @@ class _Rate:
 
     def __init__(self, window: float = 3.0) -> None:
         self.window = window
-        self.samples: deque[tuple[float, int]] = deque()
+        self.samples: deque[tuple[float, int]] = deque(maxlen=4096)
 
     def add(self, done: int) -> float:
         now = time.monotonic()
@@ -734,7 +735,8 @@ class _Run:
                 folder = drive / base
                 if folder.is_symlink() or not folder.is_dir():
                     continue
-                for child in sorted(folder.iterdir()):
+                children = sorted(folder.iterdir())[:MAX_PROGRAM_FOLDERS]
+                for child in children:
                     try:
                         fresh = child.stat().st_mtime >= since - 2
                     except OSError:
