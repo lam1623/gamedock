@@ -377,8 +377,11 @@ class GameService:
             raise GameDockError("El juego está en ejecución; ciérrelo antes de prepararlo")
         checks: list[dict] = []
 
-        def check(name: str, passed: bool, detail: str) -> bool:
-            checks.append({"name": name, "passed": passed, "detail": detail})
+        def check(name: str, passed: bool, detail: str, action: str = "") -> bool:
+            entry = {"name": name, "passed": passed, "detail": detail}
+            if action:  # a GameService method the UI can offer as a button (redesign contract)
+                entry["action"] = action
+            checks.append(entry)
             return passed
 
         state = self._state_dir(game_id)
@@ -415,7 +418,19 @@ class GameService:
             check("runtime", False, str(exc))
             return
         check("runtime", True, f"{runtime['name']} ({runtime['backend']})")
+        flatpak = runtime["backend"] == "flatpak"
+        portal_ok = True
+        if flatpak:
+            # Before any sandboxed step: a dead document portal makes every flatpak run fail in
+            # bwrap, which used to surface as a failed VC++ installer (#7).
+            health = self.sandbox_health()
+            portal_ok = check(
+                "portal", health["ok"], health["message"] or health["portal_path"],
+                action="" if health["ok"] else "repair_sandbox",
+            )
         check("prefix", Path(game["prefix_path"]).is_dir(), game["prefix_path"])
+        if not portal_ok:
+            return  # the VC++ step would only fail in the sandbox; nothing was run
         redist = runner.find_redist(runner.install_root(Path(game["exe"])))
         if redist is None:
             check("vc_redist", True, "VC++ x64 no incluido con el juego; no se instaló nada")
