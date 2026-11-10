@@ -35,10 +35,11 @@ RECORD_DEFAULTS: dict[str, Any] = {
     "hero_path": "", "logo_path": "", "art_appid": "", "source_key": "", "source_entry_id": "",
     "source_url": "", "installed_label": "", "installed_at": 0.0, "install_dir": "",
     "previous_install_dir": "", "installed_by": "",
+    "last_action": "",  # set by failures only (protected): a GameService method that can fix it
 }
 _IMAGE_FIELDS = ("cover_path", "hero_path", "logo_path")
 _TEXT_FIELDS = ("source_key", "source_entry_id", "source_url", "installed_label")
-_PROTECTED = ("id", "status", "pid", "last_error")
+_PROTECTED = ("id", "status", "pid", "last_error", "last_action")
 _SATISFACTORY_APP_ID = "526870"
 _LAUNCH_WAIT = 3.0
 _LOCK_WAIT = 15.0
@@ -141,13 +142,20 @@ class GameService:
         return generation
 
     def _finish(
-        self, game_id: str, generation: str, state: str, message: str, exit_code: int | None
+        self, game_id: str, generation: str, state: str, message: str, exit_code: int | None,
+        action: str = "",
     ) -> bool:
-        """Terminal update, applied only if ``generation`` still owns the run."""
+        """Terminal update, applied only if ``generation`` still owns the run.
+
+        ``action`` names a GameService method that can fix the failure (``repair_sandbox``); it
+        is kept as the record's ``last_action`` and reported by ``game_status``.
+        """
+        failed = state == "failed"
         return self.storage.update_owned(
             game_id, generation,
             {"state": state, "exit_code": exit_code, "message": message, "ended_at": time.time()},
-            {"status": state, "last_error": message if state == "failed" else ""},
+            {"status": state, "last_error": message if failed else "",
+             "last_action": action if failed else ""},
         )
 
     def _state_dir(self, game_id: str) -> Path:
@@ -377,8 +385,11 @@ class GameService:
             raise GameDockError("El juego está en ejecución; ciérrelo antes de prepararlo")
         checks: list[dict] = []
 
-        def check(name: str, passed: bool, detail: str) -> bool:
-            checks.append({"name": name, "passed": passed, "detail": detail})
+        def check(name: str, passed: bool, detail: str, action: str = "") -> bool:
+            entry = {"name": name, "passed": passed, "detail": detail}
+            if action:  # a GameService method the UI can offer as a button (redesign contract)
+                entry["action"] = action
+            checks.append(entry)
             return passed
 
         state = self._state_dir(game_id)
@@ -397,11 +408,12 @@ class GameService:
         failed = [c for c in checks if not c["passed"]]
         if failed:
             message = f"Preparación fallida: {failed[0]['detail']}"
-            self.storage.update_game(game_id, {"status": "failed", "last_error": message})
+            self.storage.update_game(game_id, {"status": "failed", "last_error": message,
+                                               "last_action": failed[0].get("action", "")})
             status = "failed"
         else:
             message = "Preparado (no verificado en juego)."
-            self.storage.update_game(game_id, {"status": "prepared", "last_error": ""})
+            self.storage.update_game(game_id, {"status": "prepared", "last_error": "", "last_action": ""})
             status = "prepared"
         return {
             "game_id": game_id, "status": status, "message": message,
@@ -415,7 +427,19 @@ class GameService:
             check("runtime", False, str(exc))
             return
         check("runtime", True, f"{runtime['name']} ({runtime['backend']})")
+        flatpak = runtime["backend"] == "flatpak"
+        portal_ok = True
+        if flatpak:
+            # Before any sandboxed step: a dead document portal makes every flatpak run fail in
+            # bwrap, which used to surface as a failed VC++ installer (#7).
+            health = self.sandbox_health()
+            portal_ok = check(
+                "portal", health["ok"], health["message"] or health["portal_path"],
+                action="" if health["ok"] else "repair_sandbox",
+            )
         check("prefix", Path(game["prefix_path"]).is_dir(), game["prefix_path"])
+        if not portal_ok:
+            return  # the VC++ step would only fail in the sandbox; nothing was run
         redist = runner.find_redist(runner.install_root(Path(game["exe"])))
         if redist is None:
             check("vc_redist", True, "VC++ x64 no incluido con el juego; no se instaló nada")
@@ -443,6 +467,10 @@ class GameService:
                 "vc_redist", True,
                 f"Ya hay una versión de VC++ igual o más reciente instalada ({_msg(code)}); no es un fallo",
             )
+        elif line := runner.sandbox_failure(log_path):  # this run's output only (log rewritten)
+            where = "de Flatpak" if flatpak else "del runtime de Steam"
+            check("sandbox", False, f"El sandbox {where} no pudo iniciar: {line}",
+                  action="repair_sandbox")
         else:
             check("vc_redist", False, f"El instalador de VC++ falló con {_msg(code)}; revise {log_path}")
 
@@ -459,7 +487,7 @@ class GameService:
     def _fail(self, game_id: str, message: str, exit_code: int | None = None) -> None:
         """Record a failure that happened before any launch generation was reserved."""
         self.storage.set_run(game_id, {"state": "failed", "exit_code": exit_code, "message": message})
-        self.storage.update_game(game_id, {"status": "failed", "last_error": message})
+        self.storage.update_game(game_id, {"status": "failed", "last_error": message, "last_action": ""})
 
     def run_game(self, game_id: str) -> int:
         """Synchronous worker. Used by ``_run`` (adopting the generation reserved by
@@ -509,6 +537,15 @@ class GameService:
             raise
         if code == 0:
             self._finish(game_id, generation, "exited", "", 0)
+        elif line := runner.sandbox_failure(log_path):  # run.log holds this run's output only
+            if Path(cmd.argv[0]).name == "flatpak":
+                where = "de Flatpak"
+            elif game["platform"] == "linux":
+                where = "de solo lectura (bwrap)"
+            else:
+                where = "del runtime de Steam"
+            self._finish(game_id, generation, "failed", f"El sandbox {where} no pudo iniciar: {line}", code,
+                         action="repair_sandbox")
         else:
             self._finish(game_id, generation, "failed", f"El proceso terminó con {_msg(code)}", code)
         return code
@@ -607,6 +644,7 @@ class GameService:
             "game_id": game_id, "status": status, "pid": pid, "exit_code": run.get("exit_code"),
             "log_path": run.get("log_path") or str(self._log_path(game_id)),
             "message": labels.get(status, status),
+            "action": (game.get("last_action") or "") if status == "failed" else "",
         }
 
     # ---- diagnostics --------------------------------------------------------------------
@@ -615,9 +653,13 @@ class GameService:
         game = self.get_game(game_id)
         checks: list[dict] = []
 
-        def check(name: str, passed: bool, detail: str) -> None:
-            checks.append({"name": name, "passed": passed, "detail": detail})
+        def check(name: str, passed: bool, detail: str, action: str = "") -> None:
+            entry = {"name": name, "passed": passed, "detail": detail}
+            if action:
+                entry["action"] = action
+            checks.append(entry)
 
+        sandbox = self.sandbox_health()  # cheap stat; reported for every game (#7)
         exe = Path(game["exe"])
         check("exe", exe.is_file(), str(exe))
         if game["platform"] == "linux":
@@ -627,6 +669,9 @@ class GameService:
             try:
                 runtime = self._runtime_for(game)
                 check("runtime", True, f"{runtime['name']} ({runtime['backend']})")
+                if runtime["backend"] == "flatpak":
+                    check("portal", sandbox["ok"], sandbox["message"] or sandbox["portal_path"],
+                          action="" if sandbox["ok"] else "repair_sandbox")
             except GameDockError as exc:
                 check("runtime", False, str(exc))
             check("prefix", Path(game["prefix_path"]).is_dir(), game["prefix_path"])
@@ -634,7 +679,7 @@ class GameService:
         log_path = self._log_path(game_id)
         shown = log_path if log_path.exists() else log_path.with_name("prepare.log")
         return {
-            "game_id": game_id, "checks": checks,
+            "game_id": game_id, "checks": checks, "sandbox": sandbox,
             "log_tail": runner.tail(shown), "log_path": str(log_path),
         }
 

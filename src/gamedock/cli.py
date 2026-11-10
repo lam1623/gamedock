@@ -62,6 +62,8 @@ def make_parser() -> argparse.ArgumentParser:
     desktop.add_argument("--menu-only", action="store_true")
     imported = commands.add_parser("import-satisfactory", help="Importar la configuración existente")
     imported.add_argument("--workspace", required=True, type=Path)
+    commands.add_parser("check-sandbox", help="Comprobar el portal de documentos de Flatpak")
+    commands.add_parser("repair-sandbox", help="Reparar el portal de documentos de Flatpak")
     return parser
 
 
@@ -89,6 +91,11 @@ def main(argv: list[str] | None = None) -> int:
             result = service.import_satisfactory(args.workspace)
         elif args.command == "desktop":
             result = service.create_desktop(args.game_id, desktop=not args.menu_only)
+        elif args.command in ("check-sandbox", "repair-sandbox"):
+            result = (service.sandbox_health() if args.command == "check-sandbox"
+                      else service.repair_sandbox())
+            print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
+            return 0 if result.get("ok") else 1
         else:
             methods = {
                 "prepare": service.prepare_game,
