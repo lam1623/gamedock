@@ -1,0 +1,26 @@
+{
+  "child": "meta",
+  "branch": "feat/4-catalog-games",
+  "head": "f2d38104076cfad24c763b6508ca7ed3b523d579",
+  "tests": {
+    "scoped": {"passed": 253, "failed": 0},
+    "full": {"passed": 584, "failed": 0}
+  },
+  "ruff": "ok",
+  "unverified": [
+    "appdetails header_image cover fallback against live Steam (local test only; added after the live probe showed app 3768760 has no plain CDN files)",
+    "why live storesearch gave no acceptable match for 'Senuas Saga Hellblade II' (response not recorded, probe budget spent)",
+    "live cover for Core Keeper 1621690 (matched; cover request cut by the 10-request budget)",
+    "Steam tolerance of the 1 request/s pace over a long session; store robots.txt not re-read at runtime",
+    "page-image fallback against the live source site (local server only; reuses the existing artwork() path)",
+    "UI use of search_games/get_game/game_details/game_art/check_game_updates (no screen rendered by this child)",
+    "first full gate run under load average 20-28 had 2 wall-clock budget failures in test_catalog_review_regressions.py; they passed alone and in the rerun (584/0)"
+  ],
+  "requests": [
+    "Align tests/fakes_redesign.py FakeCatalog.sync_index and FakeCatalog.stats with the real return shapes (real sync_index: indexed, sitemaps_done, sitemaps_total, complete, errors, changed_sitemaps; real stats: indexed, last_sync ISO str, complete)",
+    "Contract note: game_details may return a page whose key differs from the requested one when the real heading moves the page to another game; the UI should follow page['key']",
+    "Contract note: CatalogService gains helpers steam_art(appid, *, cover=True, hero=False, cancel=None) and steam_appid_for(title, *, cancel=None) plus a 'steam' attribute, used by artwork.library_art",
+    "UI: call set_library(game_service.list_games()) before installed/updates filters and after library changes; run the first grouped call (about 3.5 s on 95,780 pages, once per parser version) and game_art in workers",
+    "Note: the first incremental sync after the upgrade reads every sitemap once (no sitemap lastmod was stored before)"
+  ]
+}
