@@ -77,7 +77,9 @@ def test_search_games_groups_pages_into_games_with_the_contract_card(tmp_path):
 def test_sort_recent_and_az_offset_and_limit(tmp_path):
     svc = seeded(tmp_path)
     recent = svc.search_games("", sort="recent")
-    assert titles(recent)[:4] == ["007 First Light", "Elin", "027", "Satisfactory"]
+    # "recent" follows each game's latest release date; Satisfactory's latest release is now its versioned page
+    # (2025-06-01), not the unversioned page re-dated 2025-09-10
+    assert titles(recent)[:4] == ["007 First Light", "Elin", "027", "Hollow Knight Silksong"]
     az = svc.search_games("", sort="az")
     assert titles(az) == sorted(titles(az), key=str.casefold)
     page = svc.search_games("", sort="az", offset=2, limit=2)
@@ -389,8 +391,8 @@ def test_game_details_follows_a_page_that_its_heading_moves(tmp_path, site_facto
     svc = make_service(tmp_path, site)
     svc.sync_index()
     game = svc.game_details("oddslug")
-    # newest by sitemap lastmod first (the contract's order), even when the older page has the higher version
-    assert game["key"] == "realgame" and [v["label"] for v in game["versions"]] == ["v2.0", "v3.0"]
+    # release identity first (steer 1): v3.0 is newer although its page carries the older lastmod
+    assert game["key"] == "realgame" and [v["label"] for v in game["versions"]] == ["v3.0", "v2.0"]
 
 
 # ---- M5: incremental index and update detection -----------------------------------------------
@@ -513,3 +515,93 @@ def test_check_game_updates_reports_newer_pages_in_the_contract_shape(tmp_path):
     assert svc.check_game_updates([]) == []
     with pytest.raises(GameDockError):
         svc.check_game_updates("nope")
+
+
+# ---- steer 1: release identity before sitemap lastmod --------------------------------------------
+
+
+def labels(svc, key) -> list[str]:
+    return [v["label"] for v in svc.get_game(key)["versions"]]
+
+
+def test_a_retouched_older_build_is_never_the_latest_cyber_knights_flashpoint(tmp_path):
+    # the real pages and lastmods of the owner's snapshot (2026-11-10)
+    svc = seeded(tmp_path, [
+        ("cyber-knights-flashpoint-build-24742078-free-download", "2026-09-29T17:32:30+00:00"),
+        ("cyber-knights-flashpoint-free-download", "2026-09-14T06:27:33+00:00"),
+        ("cyber-knights-flashpoint-v1-9-81-free-download", "2026-09-06T07:11:42+00:00"),
+        ("cyber-knights-flashpoint-build-24971131-free-download", "2026-08-28T12:25:34+00:00"),
+        ("cyber-knights-flashpoint-build-20625807-free-download", "2026-08-27T11:16:24+00:00"),
+    ])
+    card = svc.search_games("cyber knights")["items"][0]
+    assert card["latest_label"] == "Build 24971131" and card["latest_date"] == "2026-08-28"
+    assert labels(svc, "cyberknightsflashpoint")[:3] == ["Build 24971131", "Build 24742078", "Build 20625807"]
+
+
+def test_a_newer_version_with_an_older_lastmod_is_the_latest(tmp_path):
+    svc = seeded(tmp_path, [
+        ("tiny-quest-v2-0-free-download", "2026-01-01T00:00:00+00:00"),
+        ("tiny-quest-v1-5-free-download", "2026-03-01T00:00:00+00:00"),  # re-dated older release
+        ("tiny-quest-deluxe-edition-v1-9-free-download", "2026-04-01T00:00:00+00:00"),
+    ])
+    assert labels(svc, "tinyquest") == ["v2.0", "v1.9 Deluxe Edition", "v1.5"]  # editions compare by version
+    assert svc.get_game("tinyquest")["latest_label"] == "v2.0"
+
+
+def test_pages_without_comparable_identity_fall_back_to_lastmod(tmp_path):
+    svc = seeded(tmp_path, [
+        ("mixed-game-build-500-free-download", "2026-02-01T00:00:00+00:00"),
+        ("mixed-game-v1-0-free-download", "2026-03-01T00:00:00+00:00"),
+        ("other-mix-build-500-free-download", "2026-03-01T00:00:00+00:00"),
+        ("other-mix-v1-0-free-download", "2026-02-01T00:00:00+00:00"),
+        ("plain-game-free-download", "2026-01-01T00:00:00+00:00"),
+        ("plain-game-free-download-2", "2026-05-01T00:00:00+00:00"),
+    ])
+    assert labels(svc, "mixedgame") == ["v1.0", "Build 500"]
+    assert labels(svc, "othermix") == ["Build 500", "v1.0"]
+    plain = svc.get_game("plaingame")["versions"]
+    assert [v["date"] for v in plain] == ["2026-05-01", "2026-01-01"]
+
+
+def test_a_redated_same_or_lower_build_never_offers_an_update(tmp_path):
+    svc = seeded(tmp_path, [
+        ("knight-run-build-100-free-download", "2026-01-01T00:00:00+00:00"),
+        ("knight-run-build-99-free-download", "2026-05-01T00:00:00+00:00"),  # older build, re-dated
+        ("knight-run-build-100-free-download-2", "2026-06-01T00:00:00+00:00"),  # same build, re-dated copy
+    ])
+    installed = entry_id(svc, "knight-run-build-100-free-download")
+    record = {"id": "g", "name": "Knight Run", "source_key": "knightrun", "source_entry_id": installed}
+    assert svc.check_game_updates([record]) == []
+    svc.set_library([record])
+    card = svc.search_games("knight")["items"][0]
+    assert card["latest_label"] == "Build 100" and card["update_available"] is False
+    assert svc.search_games("", filter="updates") == {"total": 0, "items": []}
+
+
+def test_a_higher_build_offers_an_update_even_with_an_older_lastmod(tmp_path):
+    svc = seeded(tmp_path, [
+        ("knight-run-build-100-free-download", "2026-05-01T00:00:00+00:00"),
+        ("knight-run-build-101-free-download", "2026-01-01T00:00:00+00:00"),
+    ])
+    installed = entry_id(svc, "knight-run-build-100-free-download")
+    newer = entry_id(svc, "knight-run-build-101-free-download")
+    record = {"id": "g", "name": "Knight Run", "source_key": "knightrun", "source_entry_id": installed}
+    assert svc.check_game_updates([record]) == [{
+        "game_id": "g", "name": "Knight Run", "key": "knightrun", "entry_id": newer,
+        "current_label": "Build 100", "new_label": "Build 101"}]
+    svc.set_library([record])
+    assert [c["key"] for c in svc.search_games("", filter="updates")["items"]] == ["knightrun"]
+
+
+def test_the_new_rule_regroups_a_database_grouped_by_the_old_one(tmp_path):
+    svc = seeded(tmp_path, [
+        ("knight-run-build-100-free-download", "2026-01-01T00:00:00+00:00"),
+        ("knight-run-build-99-free-download", "2026-05-01T00:00:00+00:00"),
+    ])
+    svc.search_games("")
+    with svc.store.write() as conn:  # what the lastmod-first build stored
+        old = entry_id(svc, "knight-run-build-99-free-download")
+        conn.execute("UPDATE games SET latest_entry=?, latest_label='Build 99' WHERE key='knightrun'", (old,))
+        conn.execute("UPDATE meta SET value='1' WHERE key='games_parser'")
+        conn.execute("UPDATE entries SET parsed=1")
+    assert CatalogService(tmp_path / "data").get_game("knightrun")["latest_label"] == "Build 100"
