@@ -57,6 +57,8 @@ def make_parser() -> argparse.ArgumentParser:
     ):
         command = commands.add_parser(name, help=help_text)
         command.add_argument("game_id")
+    commands.add_parser("check-updates", help="Buscar actualizaciones de GameDock, el catálogo y los juegos")
+    commands.add_parser("update", help="Actualizar GameDock a la última versión")
     desktop = commands.add_parser("desktop", help="Crear accesos de escritorio")
     desktop.add_argument("game_id")
     desktop.add_argument("--menu-only", action="store_true")
@@ -85,6 +87,12 @@ def main(argv: list[str] | None = None) -> int:
                 if value is not None:
                     values[field] = value
             result = service.add_game(values)
+        elif args.command == "check-updates":
+            result = service.check_updates()
+            print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
+            return 1 if result.get("errors") else 0
+        elif args.command == "update":
+            result = service.apply_app_update()
         elif args.command == "import-satisfactory":
             result = service.import_satisfactory(args.workspace)
         elif args.command == "desktop":

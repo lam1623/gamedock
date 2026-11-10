@@ -55,6 +55,15 @@ base `4072623` (`feat/4-redesign-base`), without part A's commits. Gate child `u
   - `auto_apply_app_updates` is not acted on here: `check_all` only reports; the caller (UI) decides to call
     `apply_app_update` when the setting is on and `app.can_apply` is true.
 
+### M3 CLI (`cli.py`)
+
+- `gamedock check-updates` prints `GameService.check_updates()` (the `UpdateReport`) as JSON; exit 0, or 1 when
+  `errors` is not empty (the report is still printed in full).
+- `gamedock update` prints `GameService.apply_app_update()` as JSON (exit 0, also when already up to date); a
+  refusal prints `{"error": "<Spanish reason>"}` on stderr with exit 1 (the CLI's existing error path).
+- The two parser lines sit before `desktop` and the dispatch before `import-satisfactory`, a few lines away from
+  where part A adds `check-sandbox` / `repair-sandbox`, so the two branches merge without a conflict.
+
 ## How it was verified
 
 - `tests/test_selfupdate.py`: 26 tests over a bare repo plus two clones in tmp (isolated HOME and

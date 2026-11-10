@@ -6,6 +6,7 @@ the test if anything reaches the real git checkout.
 """
 from __future__ import annotations
 
+import json
 import threading
 import time
 
@@ -248,3 +249,40 @@ def test_unimplemented_catalog_methods_are_reported_not_raised(service, app_chec
     report = updates.check_all(service, catalog=Stubs())
     assert report["app"] == APP and report["games"] == []
     assert [e.split(":")[0] for e in report["errors"]] == ["Catálogo", "Juegos"]
+
+
+# ---- M3: CLI ----------------------------------------------------------------------------
+
+def _cli(argv, capsys):
+    from gamedock import cli
+
+    code = cli.main(argv)
+    captured = capsys.readouterr()
+    return code, json.loads(captured.out or captured.err)
+
+
+def test_cli_check_updates_prints_the_report(service, tmp_path, app_check, monkeypatch, capsys):
+    import gamedock.catalog as catalog_mod
+
+    monkeypatch.setattr(catalog_mod, "CatalogService", lambda data_dir: Catalog(tmp_path / "cat"))
+    code, report = _cli(["--data-dir", str(service.data_dir), "check-updates"], capsys)
+    assert code == 0 and report["app"] == APP and report["errors"] == []
+    assert [g["key"] for g in report["games"]] == ["game0"]
+
+
+def test_cli_check_updates_exits_non_zero_when_a_part_failed(service, tmp_path, app_check,
+                                                              monkeypatch, capsys):
+    import gamedock.catalog as catalog_mod
+
+    monkeypatch.setattr(catalog_mod, "CatalogService",
+                        lambda data_dir: Catalog(tmp_path / "cat", fail={"games"}))
+    code, report = _cli(["--data-dir", str(service.data_dir), "check-updates"], capsys)
+    assert code == 1 and report["errors"][0].startswith("Juegos: ") and report["app"] == APP
+
+
+def test_cli_parser_lists_the_update_commands():
+    from gamedock import cli
+
+    parser = cli.make_parser()
+    assert parser.parse_args(["check-updates"]).command == "check-updates"
+    assert parser.parse_args(["update"]).command == "update"

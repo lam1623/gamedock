@@ -6,6 +6,7 @@ Nothing here runs git against the real checkout, pip, or a network remote.
 """
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import threading
@@ -344,3 +345,31 @@ def test_service_delegates_to_the_discovered_checkout(repos, tmp_path, monkeypat
     service.storage.update_game(game["id"], {"status": "exited"})
     assert service.apply_app_update()["updated"] is True and repos.head() == tip
     assert service.restart_argv() == [sys.executable, "-m", "gamedock", "gui"]
+
+
+# ---- CLI --------------------------------------------------------------------------------
+
+def _cli(argv, capsys):
+    from gamedock import cli
+
+    code = cli.main(argv)
+    captured = capsys.readouterr()
+    return code, json.loads(captured.out or captured.err)
+
+
+def test_cli_update_applies_and_prints_the_result(repos, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(selfupdate, "checkout_dir", lambda package_dir=None: repos.installed)
+    monkeypatch.setattr(selfupdate, "_pip", Pip())
+    tip = repos.commit({"a.txt": "a"}, "feat: Change")
+    code, out = _cli(["--data-dir", str(tmp_path / "data"), "update"], capsys)
+    assert code == 0 and out["updated"] is True and out["restart"] is True and repos.head() == tip
+    code, out = _cli(["--data-dir", str(tmp_path / "data"), "update"], capsys)
+    assert code == 0 and out["updated"] is False
+
+
+def test_cli_update_refusal_is_a_json_error(repos, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(selfupdate, "checkout_dir", lambda package_dir=None: repos.installed)
+    repos.commit({"a.txt": "a"}, "feat: Change")
+    (repos.installed / "pyproject.toml").write_text("edited")
+    code, out = _cli(["--data-dir", str(tmp_path / "data"), "update"], capsys)
+    assert code == 1 and "cambios locales" in out["error"]
