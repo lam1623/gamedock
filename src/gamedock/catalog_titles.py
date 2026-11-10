@@ -15,11 +15,12 @@ import re
 import unicodedata
 from urllib.parse import unquote, urlsplit
 
-__all__ = ["PARSER_VERSION", "game_key", "label_of", "parse_entry", "parse_title", "slug_text",
-           "version_sort"]
+__all__ = ["PARSER_VERSION", "game_key", "label_of", "parse_entry", "parse_title", "release_identity",
+           "slug_text", "version_sort"]
 
 # Bump when the parsing rules change: stored pages are re-parsed lazily on the next grouped query.
-PARSER_VERSION = 1
+# 2: letters sort below numbers in version_sort (steer 1 measurement: 1.0.hf4 ranked over 1.0.2.0).
+PARSER_VERSION = 2
 
 # Release groups and distribution tags seen on the source (measured on the 2026-11-10 snapshot).
 # English words that are also real titles ("Anomaly", "Reloaded", "Venom") are left out on purpose.
@@ -91,11 +92,31 @@ def game_key(title: str) -> str:
 def version_sort(version: str, build: str = "") -> str:
     """Sortable text for a version: numeric parts zero-padded, so a plain string order is right."""
     parts = re.findall(r"\d+|[a-z]+", f"{version or ''}".casefold())
-    padded = [p.zfill(12) if p.isdigit() else p for p in parts]
+    # 'n' numbers sort above 'a' letters at the same position: 1.0.hf4 (a hotfix of 1.0) is older than
+    # 1.0.2.0, while an extension (1.0.8 -> 1.0.8.hf1, 0.7.053 -> 0.7.053a) is newer than its base
+    padded = [f"n{p.zfill(12)}" if p.isdigit() else f"a{p}" for p in parts]
     text = ".".join(padded)
     if build:
         text = f"{text}~{build.zfill(12)}" if text else f"~{build.zfill(12)}"
     return text
+
+
+def release_identity(version: str, build: str) -> tuple[str, str]:
+    """(scheme, sortable value) of one release: two pages compare by value only within one scheme.
+
+    Schemes: "build" (a store build number), "date" (v20250317), "number" (one integer, v162837),
+    "dotted" (v1.3.2, v0.9.3p1, 1.0.8.hf1), or "" when the page names no release at all.
+    """
+    if build and build.isdigit():
+        return "build", build.zfill(12)
+    text = (version or "").casefold()
+    if not text or not text[0].isdigit():
+        return "", ""
+    if re.fullmatch(r"(?:19|20)\d{6}", text):
+        return "date", text
+    if text.isdigit():
+        return "number", text.zfill(12)
+    return "dotted", version_sort(text)
 
 
 def label_of(parsed: dict) -> str:

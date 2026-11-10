@@ -120,6 +120,8 @@ GAME_COLUMNS = {
     "label": "TEXT NOT NULL DEFAULT ''",
     "vsort": "TEXT NOT NULL DEFAULT ''",
     "parsed": "INTEGER NOT NULL DEFAULT 0",
+    # newest-first sort text of the page inside its game, set when the game is regrouped
+    "rank_key": "TEXT NOT NULL DEFAULT ''",
 }
 # Columns the games table gained after it was first created.
 GAMES_TABLE_COLUMNS = {

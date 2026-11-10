@@ -8,6 +8,7 @@ from gamedock.catalog_titles import (
     label_of,
     parse_entry,
     parse_title,
+    release_identity,
     slug_text,
     version_sort,
 )
@@ -433,6 +434,9 @@ def test_game_key_and_version_sort():
     assert game_key("Senua’s Saga: Hellblade II") == "senuassagahellbladeii"
     assert version_sort("1.10") > version_sort("1.9") > version_sort("1.2.3")
     assert version_sort("1.3.2") > version_sort("1.3.1hf")
+    assert version_sort("1.0.2.0") > version_sort("1.0.hf4")  # Resident Evil 2 pages of the snapshot
+    assert version_sort("1.0.8.hf1") > version_sort("1.0.8") and version_sort("0.7.053a") > version_sort("0.7.053")
+    assert version_sort("2.0.11") > version_sort("2.0.8")
     assert version_sort("", "23685521") > version_sort("", "23531465")
     assert version_sort("1.0", "5") > version_sort("1.0")
 
@@ -442,3 +446,15 @@ def test_label_of():
     assert label_of({"version": "", "build": "23531465", "edition": ""}) == "Build 23531465"
     assert label_of({"version": "1.1.1", "build": "", "edition": "Deluxe Edition"}) == "v1.1.1 Deluxe Edition"
     assert label_of({"version": "", "build": "", "edition": ""}) == ""
+
+
+def test_release_identity_schemes():
+    assert release_identity("", "24971131") == ("build", "000024971131")
+    assert release_identity("1.2", "500")[0] == "build"  # a build number wins when a page has both
+    assert release_identity("20250317", "") == ("date", "20250317")
+    assert release_identity("162837", "")[0] == "number"
+    assert release_identity("1.3.2", "")[0] == "dotted" and release_identity("0.9.3p1", "")[0] == "dotted"
+    assert release_identity("", "") == ("", "")
+    assert release_identity("a7007c8f", "") == ("", "")
+    assert release_identity("1.10", "")[1] > release_identity("1.9", "")[1]
+    assert release_identity("", "101")[1] > release_identity("", "99")[1]

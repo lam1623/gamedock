@@ -25,7 +25,7 @@ What works:
 - Key = casefolded alphanumerics of the game title with `&` read as `and` (so `Command & Conquer` and the slug
   `command-and-conquer` agree) and `™®©` removed before NFKC.
 - `version_sort` (zero-padded sortable text; builds after versions) and `label_of` (`v1.3.2`, `Build N`, plus edition).
-- `PARSER_VERSION = 1`: bump it to re-parse stored pages lazily.
+- `PARSER_VERSION` (now 2, see Steer 1): bump it to re-parse stored pages lazily.
 
 Verification:
 - `tests/test_catalog_titles.py`: 156 real snapshot pages (all 18 verified headings plus 6 random pages from each of
@@ -70,7 +70,7 @@ What works:
 - `search_games(query, sort=recent|az, offset, limit<=200, filter=all|installed|updates)` -> `{total, items}` with
   the contract's GameCard; every query word must match (literal LIKE with escaping). `cover_path` is the game's own
   art (M4) or, until then, a cover already cached for one of its pages by the existing `artwork()`.
-- `get_game(key)` -> GamePage, local only, versions newest first (sitemap lastmod, then `version_sort`, then id).
+- `get_game(key)` -> GamePage, local only, versions newest first (release identity first since Steer 1, see below).
   Display title: the newest verified heading, else the newest page's parsed title.
 - `set_library(records)`: in-memory; `installed_game_id` and `update_available` come from it (update rule: M5).
 - `_save_batch` (one sitemap) parses every page it writes and, once grouping exists, regroups the touched keys in the
@@ -166,7 +166,7 @@ What works:
   index completed by an older build falls back to its `last_sync` while `complete` is `1`; otherwise `None`. A failed
   later sync does not reset the age.
 - `check_game_updates(records)`: one item per record with `source_key` and `source_entry_id` whose game's latest
-  page is newer than the installed page (later sitemap lastmod, then higher version), in the UpdateReport item shape.
+  page is strictly newer than the installed page by the Steer 1 rule, in the UpdateReport item shape.
   `current_label` is the record's `installed_label`, else the installed page's label, else its date; `new_label` is
   the latest page's label, else its date. The same rule drives `update_available` and the `updates` filter.
 
@@ -184,9 +184,10 @@ changed by this branch apart from the `STEAM_HOSTS` constant.
 
 ## Final counts
 
-- Scoped (owned test files `test_catalog_titles.py`, `test_catalog_games.py`, `test_artwork.py`, `test_catalog.py`,
-  `test_catalog_media.py`): **253 passed, 0 failed**.
-- Full suite through `run-gate.sh meta`: **584 passed, 0 failed** (`gdgate-meta-141652.log`).
+- After Steer 1 (head of the GREEN commit): scoped (owned test files `test_catalog_titles.py`,
+  `test_catalog_games.py`, `test_artwork.py`, `test_catalog.py`, `test_catalog_media.py`) **260 passed, 0 failed**;
+  full suite through `run-gate.sh meta` **591 passed, 0 failed** (`gdgate-meta-144738.log`); ruff clean.
+- Before Steer 1 (`f2d3810`): scoped 253 passed, full 584 passed (`gdgate-meta-141652.log`).
 - `ruff check src scripts tests`: clean.
 
 ## Not verified
@@ -204,10 +205,10 @@ changed by this branch apart from the `STEAM_HOSTS` constant.
 
 ## Decisions
 
-- Latest page = newest sitemap lastmod, then version (the contract's rule). Measured consequence: the site re-touches
-  many pages at once (thousands share `2026-08-27T11:16:24`), and a re-touched older page can outrank a newer build
-  (Cyber Knights Flashpoint: Build 24742078 touched 2026-09-29 beats Build 24971131 touched 2026-08-28). Version
-  wins only inside the same lastmod.
+- SUPERSEDED by Steer 1 (parent decision, the owner did not state the rule): the contract's "newest page by sitemap
+  lastmod, then version" let a re-dated older build show as the latest (Cyber Knights Flashpoint: Build 24742078
+  re-touched 2026-09-29 over Build 24971131). A re-dated old build must never show as the latest, and update
+  detection must never offer an older build than the one installed. The parent updates the contract.
 - `search` text of a game is its display title plus its key, so "007firstlight" and "first light 007" both find it.
 - Steam names replace the display title only when they normalize to the same key.
 - `GameCard.latest_label` stays `""` for pages without version or build; the UI shows `latest_date` then.
@@ -225,7 +226,59 @@ changed by this branch apart from the `STEAM_HOSTS` constant.
    `steam_appid_for(title, *, cancel=None) -> str`, plus the `steam` attribute (a `steam_store.SteamStore`, replaced
    by tests).
 4. UI (via the parent): call `set_library(game_service.list_games())` before using the `installed`/`updates`
-   filters and after library changes; the first grouped call on the owner's 95,780 pages takes about 3.5 s
+   filters and after library changes; the first grouped call on the owner's 95,780 pages takes about 5.2 s
    (one time per parser version), so run it in a worker with a loading state; `game_art` is network work for a worker.
 5. `CatalogService.__init__` now adds the new columns with metadata-only `ALTER TABLE`s: 166 ms once on the owner's
    old database, instant afterwards.
+
+## Steer 1: release identity before sitemap lastmod (commits after `f2d3810`)
+
+Rule, one comparator for every consumer (versions order, `latest_*` on cards and the games table, `update_available`,
+the `updates` filter, `check_game_updates`):
+- `catalog_titles.release_identity(version, build) -> (scheme, value)`: `build` (a build number; wins when a page has
+  both), `date` (v20250317), `number` (a single integer, v162837), `dotted` (v1.3.2, v0.9.3p1, 1.0.8.hf1), or none.
+- Pairwise (`catalog._newer`, used for updates): same scheme -> strictly higher value; otherwise strictly later
+  lastmod. An installed record is outdated only when the latest page is strictly newer than its `source_entry_id`
+  page, so a re-dated page with the same or a lower build/version never yields an update.
+- Total order inside a game (`catalog._rank_keys`, stored per page as `entries.rank_key`, `get_game` orders by it,
+  `games.latest_entry` is its maximum). The pairwise rule is not transitive across schemes, so whole schemes are
+  ranked: the scheme most of the game's pages use first, a tie to the scheme of the most recently dated page, pages
+  naming no release last; inside a scheme by value, then lastmod, then page id. With one build page and one version
+  page this is exactly "the later lastmod decides". Editions do not order by themselves (Deluxe v1.9 sorts between
+  v2.0 and v1.5).
+- `search_games(sort="recent")` follows each game's latest release date (the date its card shows), so a bulk
+  re-dating no longer floods "recent".
+- Regrouping: the grouping stamp in meta is now `"<PARSER_VERSION>:<GROUPING_VERSION>"` (`2:2`); any database grouped
+  by the old rule (stamp `1`) re-parses and regroups on the next grouped call. `PARSER_VERSION` is 2 because the
+  measurement found a `version_sort` bug: letters sorted above numbers, so Resident Evil 2 `v1.0.hf4` (a hotfix of
+  1.0) outranked `v1.0.2.0`. Letters now sort below numbers at the same position, while an extension stays newer
+  (1.0.8 < 1.0.8.hf1, 0.7.053 < 0.7.053a).
+
+Tests: RED commit `4bb9dcb` (7 failing on the lastmod-first code): Cyber Knights Flashpoint's real five pages and
+lastmods (Build 24971131 latest, not the re-touched 24742078), a newer version with an older lastmod (and an edition
+between), mixed schemes falling back to lastmod (both directions) and unversioned pages by lastmod, an installed
+Build 100 with a re-dated Build 99 and a re-dated duplicate Build 100 giving no update and no badge, Build 101 with
+an older lastmod giving one, a database grouped by the old rule regrouped on the next call. GREEN adapts three
+expectations that encoded the old rule (007 order: builds before versions; recent sort; a heading-moved page with
+v3.0 now first) and adds `release_identity`/`version_sort` unit tests.
+
+Measurement (`measure_steer1.py` on a fresh scratch copy of the snapshot): first grouped call 5.2 s (was 3.5 s: every
+page's `rank_key` is written); **4,290 of 27,278 games (15.7 %) change their latest page** versus lastmod-first; in
+none of them is the label the same (each change picks another release), and in 1,078 the old latest named no release
+at all. 20 random changed games read by hand (seed 20261110): 12 are a re-dated older build or version replaced by
+the higher one of the same scheme; 5 swap a build page for a version page by the dominant-scheme rule (Dont Die In
+The West, System Shock 2 25th Anniversary Remaster, Driftwood, Eerie 2, Into The Emberlands); 3 replace a page naming
+no release by a labelled one (Omori, Volkolak, Monster Jam Showdown). Five of them:
+
+| Game | Old latest (lastmod-first) | New latest |
+|---|---|---|
+| Space Engineers | v20240523, re-dated 2026-08-27 | v1.207.021, 2025-09-17 |
+| Hexarchy | Build 21867816, re-dated 2026-09-06 | Build 24696779, 2026-08-31 |
+| Somber Echoes | Build 21603545, re-dated 2026-09-06 | Build 21802321, 2026-02-06 |
+| Captain Blood | v82473, re-dated 2026-08-27 | v83901, 2025-10-06 |
+| Jet Runner | v1.0.4, re-dated 2026-09-06 | v1.0.5, 2025-09-29 |
+
+Cross-scheme cases stay a judgement of the dominant scheme and can be wrong: Eerie 2's Build 21951321 (2026-05-23)
+gives way to v20250421 (2025-04-24) because most of its pages carry date versions, although that build is probably
+newer. The site publishes no release date to do better; the parent may prefer to let a cross-scheme page win when
+its lastmod is much later, at the cost of letting re-dated pages back in.

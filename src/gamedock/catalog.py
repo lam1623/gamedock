@@ -124,9 +124,50 @@ def _game_columns(title: str, url: str, verified: bool) -> dict:
     }
 
 
-def _order(row) -> tuple:
-    """Newest page first: sitemap lastmod, then version, then id (deterministic)."""
-    return (row["lastmod"], row["vsort"], row["id"])
+# Bump when the ordering of pages inside a game changes: stored games regroup on the next grouped call.
+GROUPING_VERSION = 2
+
+
+def _grouping_stamp() -> str:
+    return f"{catalog_titles.PARSER_VERSION}:{GROUPING_VERSION}"
+
+
+def _rank_keys(rows) -> dict[str, str]:
+    """Newest-first sort text for every page of ONE game (descending string order = newest first).
+
+    Release identity decides before the sitemap lastmod (the site re-dates old pages). Pages of the same
+    scheme compare by their build or version. Pairwise comparison across schemes is not transitive, so
+    the total order ranks whole schemes: the scheme most of the game's pages use comes first, a tie goes
+    to the scheme of the most recently dated page, and pages naming no release come last. Inside a
+    scheme: value, then lastmod, then page id. With one page per scheme (a build page and a version
+    page) this is exactly "the later lastmod decides".
+    """
+    identity = {r["id"]: catalog_titles.release_identity(r["version"], r["build"]) for r in rows}
+    stats: dict[str, list] = {}
+    for row in rows:
+        scheme = identity[row["id"]][0]
+        if scheme:
+            count, newest = stats.get(scheme, (0, ""))
+            stats[scheme] = (count + 1, max(newest, row["lastmod"]))
+    order = sorted(stats, key=lambda scheme: (stats[scheme][0], stats[scheme][1], scheme), reverse=True)
+    rank = {scheme: len(order) - index for index, scheme in enumerate(order)}
+    # ' ' sorts below '.', '0'-'9' and 'a'-'z': a shorter value ("1") is older than its extension ("1.2")
+    return {
+        r["id"]: f"{rank.get(identity[r['id']][0], 0)} {identity[r['id']][1]} {r['lastmod']} {r['id']}"
+        for r in rows
+    }
+
+
+def _newer(a, b) -> bool:
+    """True when page `a` is a strictly newer release than page `b` of the same game.
+
+    Same scheme: strictly higher build or version. No comparable identity: strictly later lastmod.
+    """
+    scheme_a, value_a = catalog_titles.release_identity(a["version"], a["build"])
+    scheme_b, value_b = catalog_titles.release_identity(b["version"], b["build"])
+    if scheme_a and scheme_a == scheme_b:
+        return value_a > value_b
+    return a["lastmod"] > b["lastmod"]
 
 
 def _iso_date(lastmod: str) -> str:
@@ -774,7 +815,7 @@ class CatalogService:
 
     def _grouped(self, conn) -> bool:
         row = conn.execute("SELECT value FROM meta WHERE key='games_parser'").fetchone()
-        return row is not None and row["value"] == str(catalog_titles.PARSER_VERSION)
+        return row is not None and row["value"] == _grouping_stamp()
 
     def _ensure_games(self) -> None:
         """Parse every page not parsed by the current parser and rebuild the games (once per service)."""
@@ -800,12 +841,12 @@ class CatalogService:
                     )
                     conn.execute("CREATE INDEX IF NOT EXISTS entries_game ON entries (game_key)")
                     self._regroup(conn, None)
-                    self.store.set_meta(conn, "games_parser", str(version))
+                    self.store.set_meta(conn, "games_parser", _grouping_stamp())
             self._games_ready = True
 
     def _regroup(self, conn, keys) -> None:
         """Recompute the games rows of `keys` (None: every key) from their pages; artwork is kept."""
-        select = "SELECT id, game_key, game_title, title_verified, lastmod, vsort, label FROM entries"
+        select = "SELECT id, game_key, game_title, title_verified, lastmod, version, build, label FROM entries"
         if keys is None:
             rows = conn.execute(select).fetchall()
         else:
@@ -818,10 +859,13 @@ class CatalogService:
         for row in rows:
             groups.setdefault(row["game_key"], []).append(row)
         values = []
+        ranks: list[tuple[str, str]] = []
         for key, items in groups.items():
-            latest = max(items, key=_order)
+            rank = _rank_keys(items)
+            ranks.extend((value, entry) for entry, value in rank.items())
+            latest = max(items, key=lambda r: rank[r["id"]])
             verified = [r for r in items if r["title_verified"]]
-            title = max(verified, key=_order)["game_title"] if verified else latest["game_title"]
+            title = max(verified, key=lambda r: rank[r["id"]])["game_title"] if verified else latest["game_title"]
             values.append((key, title, _search_key(title, key), latest["id"], latest["label"], latest["lastmod"],
                            len(items)))
         conn.executemany(
@@ -833,6 +877,7 @@ class CatalogService:
             "lastmod=excluded.lastmod, versions=excluded.versions",
             values,
         )
+        conn.executemany("UPDATE entries SET rank_key=? WHERE id=?", ranks)
         if keys is None:
             conn.execute("DELETE FROM games WHERE key NOT IN (SELECT game_key FROM entries)")
         else:
@@ -882,7 +927,8 @@ class CatalogService:
             for start in range(0, len(ids), _CHUNK):
                 part = ids[start:start + _CHUNK]
                 for row in conn.execute(
-                    f"SELECT id, lastmod, vsort, label FROM entries WHERE id IN ({','.join('?' * len(part))})", part
+                    f"SELECT id, lastmod, version, build, label FROM entries WHERE id IN ({','.join('?' * len(part))})",
+                    part,
                 ):
                     pages[row["id"]] = row
         items = []
@@ -894,7 +940,7 @@ class CatalogService:
             installed = pages.get(record["source_entry_id"])
             if latest is None or installed is None or latest["id"] == installed["id"]:
                 continue
-            if _order(latest)[:2] <= _order(installed)[:2]:
+            if not _newer(latest, installed):  # a re-dated same or older release is never an update
                 continue
             items.append({
                 "game_id": str(record.get("id") or ""),
@@ -993,7 +1039,7 @@ class CatalogService:
             if game is None:
                 raise GameDockError("Juego no encontrado en el catálogo")
             pages = conn.execute(
-                "SELECT * FROM entries WHERE game_key=? ORDER BY lastmod DESC, vsort DESC, id DESC", (key,)
+                "SELECT * FROM entries WHERE game_key=? ORDER BY rank_key DESC, id DESC", (key,)
             ).fetchall()
         page = self._card(game, self._library_state())
         description = game["description"] or next((p["description"] for p in pages if p["description"]), "")

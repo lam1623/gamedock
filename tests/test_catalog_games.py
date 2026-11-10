@@ -18,7 +18,7 @@ from test_catalog import (  # noqa: F401  (fixtures are re-exported on purpose)
     sitemap_index,
 )
 
-from gamedock import catalog_titles
+from gamedock import catalog, catalog_titles
 from gamedock.catalog import CatalogService
 from gamedock.errors import GameDockError
 
@@ -109,13 +109,15 @@ def test_get_game_lists_every_version_newest_first_without_network(tmp_path):
                   "release_date", "versions"):
         assert field in game
     labels = [v["label"] for v in game["versions"]]
-    assert labels == ["Build 23685521", "v1.1.1 Deluxe Edition", "Build 23531465", "v1.0.1", ""]
+    # builds and versions tie 2-2 and the newest dated page is a build: builds first, then versions, then
+    # the page naming no release (steer 1 ordering)
+    assert labels == ["Build 23685521", "Build 23531465", "v1.1.1 Deluxe Edition", "v1.0.1", ""]
     first = game["versions"][0]
     assert set(first) == {"entry_id", "url", "label", "version", "edition", "group", "date", "details_loaded",
                           "links", "recommended_link"}
     assert first["group"] == "HYPERVISOR-P2P" and first["date"] == "2026-10-30"
     assert first["details_loaded"] is False and first["links"] == [] and first["recommended_link"] == ""
-    assert game["versions"][1]["edition"] == "Deluxe Edition" and game["versions"][1]["version"] == "1.1.1"
+    assert game["versions"][2]["edition"] == "Deluxe Edition" and game["versions"][2]["version"] == "1.1.1"
     with pytest.raises(GameDockError):
         svc.get_game("nope")
     for bad in ("", None, "Not A Key", "x" * 400, "a\nb"):
@@ -141,7 +143,7 @@ def test_grouping_is_lazy_never_in_init_and_runs_once(tmp_path):
     with fresh.store.connect() as conn:
         assert conn.execute("SELECT COUNT(*) FROM games").fetchone()[0] == 0
     assert fresh.search_games("")["total"] == 7
-    assert fresh.store.meta("games_parser") == str(catalog_titles.PARSER_VERSION)
+    assert fresh.store.meta("games_parser") == catalog._grouping_stamp()
 
 
 def test_an_old_database_is_migrated_then_backfilled_on_the_first_grouped_call(tmp_path):
