@@ -154,7 +154,8 @@ def test_sync_complete_when_every_advertised_sitemap_is_ok(tmp_path, site_factor
     site.routes["/post-sitemap.xml"] = urlset(f"{base}/a-free-download/", f"{base}/b-free-download/")
     svc = make_service(tmp_path, site)
     result = svc.sync_index()
-    assert result == {"indexed": 2, "sitemaps_done": 1, "sitemaps_total": 1, "complete": True, "errors": []}
+    assert result == {"indexed": 2, "sitemaps_done": 1, "sitemaps_total": 1, "complete": True, "errors": [],
+                      "changed_sitemaps": 1}  # the index gives no lastmod: the sitemap counts as changed
     assert svc.stats()["complete"] is True
     # survives a new service instance (durable) and a second sync does not duplicate
     again = make_service(tmp_path, site)

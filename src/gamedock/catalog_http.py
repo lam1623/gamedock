@@ -38,6 +38,16 @@ MAX_REDIRECTS = 5
 METADATA_BUDGET = 30.0  # seconds for one whole metadata request (robots, article, resolver API)
 SLICE = 0.2  # longest single blocking wait between two cancellation/deadline checks
 ADDRESS_CONNECT_LIMIT = 10.0  # one silent address must not use the whole budget: try the next one
+# Host allowlist for Steam store metadata and artwork (steam_store; docs/redesign-contract.md, "Artwork").
+STEAM_HOSTS = frozenset({
+    "store.steampowered.com",
+    "shared.akamai.steamstatic.com",
+    "cdn.akamai.steamstatic.com",
+    "cdn.cloudflare.steamstatic.com",
+    "shared.cloudflare.steamstatic.com",
+    "shared.fastly.steamstatic.com",
+    "steamcdn-a.akamaihd.net",
+})
 
 
 class HTTPStatusError(GameDockError):

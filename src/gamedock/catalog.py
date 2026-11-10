@@ -20,9 +20,9 @@ import defusedxml.ElementTree as SafeET
 from bs4 import BeautifulSoup
 from defusedxml import DefusedXmlException
 
-from . import archives, catalog_http, catalog_media, downloads
+from . import archives, catalog_http, catalog_media, catalog_titles, downloads, steam_store
 from .catalog_http import Cancelled
-from .catalog_store import CatalogStore, entry_dict, job_dict, redact
+from .catalog_store import CatalogStore, entry_dict, job_dict, owned_art, redact
 from .downloads import classify
 from .errors import GameDockError
 
@@ -93,6 +93,119 @@ def _child_text(node, name: str) -> str:
     return ""
 
 
+# ---- redesign: games grouped from pages ----------------------------------------------------
+
+_GAME_FIELDS = ("game_key", "game_title", "version", "edition", "grp", "build", "label", "vsort", "parsed")
+_CHUNK = 500  # SQL host parameters per IN (...) list
+SORTS = ("recent", "az")
+FILTERS = ("all", "installed", "updates")
+MAX_GAME_LIMIT = 200
+MAX_KEY_CHARS = 300
+NEGATIVE_SECONDS = 7 * 24 * 3600.0  # Steam has no match for a title: ask again after a week
+_ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+# recommended mirror: direct HTTP over Pixeldrain over MediaFire, else the first manual link
+_LINK_RANK = {"direct": 0, "pixeldrain": 1, "mediafire": 2}
+
+
+def _game_columns(title: str, url: str, verified: bool) -> dict:
+    """The parsed-game columns of one stored page (catalog_titles), in _GAME_FIELDS order."""
+    parsed = catalog_titles.parse_entry(title, url, verified)
+    key = parsed["key"] or "page" + _entry_id(url)
+    return {
+        "game_key": key,
+        "game_title": parsed["game"] or title,
+        "version": parsed["version"],
+        "edition": parsed["edition"],
+        "grp": parsed["group"],
+        "build": parsed["build"],
+        "label": catalog_titles.label_of(parsed),
+        "vsort": catalog_titles.version_sort(parsed["version"], parsed["build"]),
+        "parsed": catalog_titles.PARSER_VERSION,
+    }
+
+
+# Bump when the ordering of pages inside a game changes: stored games regroup on the next grouped call.
+GROUPING_VERSION = 2
+
+
+def _grouping_stamp() -> str:
+    return f"{catalog_titles.PARSER_VERSION}:{GROUPING_VERSION}"
+
+
+def _rank_keys(rows) -> dict[str, str]:
+    """Newest-first sort text for every page of ONE game (descending string order = newest first).
+
+    Release identity decides before the sitemap lastmod (the site re-dates old pages). Pages of the same
+    scheme compare by their build or version. Pairwise comparison across schemes is not transitive, so
+    the total order ranks whole schemes: the scheme most of the game's pages use comes first, a tie goes
+    to the scheme of the most recently dated page, and pages naming no release come last. Inside a
+    scheme: value, then lastmod, then page id. With one page per scheme (a build page and a version
+    page) this is exactly "the later lastmod decides".
+    """
+    identity = {r["id"]: catalog_titles.release_identity(r["version"], r["build"]) for r in rows}
+    stats: dict[str, list] = {}
+    for row in rows:
+        scheme = identity[row["id"]][0]
+        if scheme:
+            count, newest = stats.get(scheme, (0, ""))
+            stats[scheme] = (count + 1, max(newest, row["lastmod"]))
+    order = sorted(stats, key=lambda scheme: (stats[scheme][0], stats[scheme][1], scheme), reverse=True)
+    rank = {scheme: len(order) - index for index, scheme in enumerate(order)}
+    # ' ' sorts below '.', '0'-'9' and 'a'-'z': a shorter value ("1") is older than its extension ("1.2")
+    return {
+        r["id"]: f"{rank.get(identity[r['id']][0], 0)} {identity[r['id']][1]} {r['lastmod']} {r['id']}"
+        for r in rows
+    }
+
+
+def _newer(a, b) -> bool:
+    """True when page `a` is a strictly newer release than page `b` of the same game.
+
+    Same scheme: strictly higher build or version. No comparable identity: strictly later lastmod.
+    """
+    scheme_a, value_a = catalog_titles.release_identity(a["version"], a["build"])
+    scheme_b, value_b = catalog_titles.release_identity(b["version"], b["build"])
+    if scheme_a and scheme_a == scheme_b:
+        return value_a > value_b
+    return a["lastmod"] > b["lastmod"]
+
+
+def _iso_date(lastmod: str) -> str:
+    return lastmod[:10] if _ISO_DATE.match(lastmod or "") else ""
+
+
+def _json_strings(text: str) -> list[str]:
+    try:
+        value = json.loads(text or "[]")
+    except (TypeError, ValueError):
+        return []
+    return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
+
+
+def _json_list_of_dicts(text: str) -> list[dict]:
+    try:
+        value = json.loads(text or "[]")
+    except (TypeError, ValueError):
+        return []
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+
+def _version_link(link: dict) -> dict:
+    info = classify(link["url"])
+    return {**link, "kind": "manual" if info["kind"] == "manual" else "auto", "host": info["host"]}
+
+
+def _recommended(links: list[dict]) -> str:
+    ranked = sorted(
+        (link for link in links if classify(link["url"])["kind"] in _LINK_RANK),
+        key=lambda link: _LINK_RANK[classify(link["url"])["kind"]],
+    )
+    if ranked:
+        return ranked[0]["url"]
+    manual = [link for link in links if link.get("kind") == "manual"]
+    return manual[0]["url"] if manual else ""
+
+
 class CatalogService:
     def __init__(self, data_dir: Path | str):
         self.data_dir = Path(data_dir).expanduser().absolute()
@@ -104,6 +217,10 @@ class CatalogService:
         self._robots_lock = threading.Lock()
         self._art_locks: dict[str, threading.Lock] = {}
         self._art_guard = threading.Lock()
+        self.steam = steam_store.SteamStore()
+        self._games_lock = threading.Lock()
+        self._games_ready = False
+        self._library: list[dict] = []
 
     # ---- robots -------------------------------------------------------------------------
 
@@ -137,7 +254,12 @@ class CatalogService:
     # ---- index --------------------------------------------------------------------------
 
     def _post_sitemaps(self, data: bytes) -> tuple[list[str], list[str]]:
-        urls: list[str] = []
+        rows, errors = self._post_sitemap_rows(data)
+        return [url for url, _lastmod in rows], errors
+
+    def _post_sitemap_rows(self, data: bytes) -> tuple[list[tuple[str, str]], list[str]]:
+        """(article sitemap URL, its <lastmod> or ''), errors. Lastmod drives the incremental sync."""
+        rows: dict[str, str] = {}
         errors: list[str] = []
         for node in _parse_xml(data, "sitemapindex"):
             loc = _child_text(node, "loc")
@@ -149,9 +271,9 @@ class CatalogService:
                 continue  # pages, categories and tags are not articles
             if parts.scheme not in ("http", "https") or (parts.hostname or "").lower() not in self.allowed_hosts:
                 errors.append(f"Sitemap fuera del sitio rechazado: {parts.hostname or 'sin host'}")
-            elif loc not in urls:
-                urls.append(loc)
-        return urls, errors
+            elif loc not in rows:
+                rows[loc] = _clean(_child_text(node, "lastmod"), 40)
+        return list(rows.items()), errors
 
     def _page_records(self, data: bytes) -> list[tuple[str, str]]:
         records: dict[str, str] = {}
@@ -177,15 +299,31 @@ class CatalogService:
         for url, lastmod in records:
             slug = _slug(url)
             title = title_from_slug(slug)
-            rows.append((_entry_id(url), url, title, lastmod, _search_key(title, slug)))
+            game = _game_columns(title, url, False)
+            rows.append((_entry_id(url), url, title, lastmod, _search_key(title, slug), *game.values()))
+        names = ", ".join(_GAME_FIELDS)
+        marks = ", ".join("?" * len(_GAME_FIELDS))
         with self.store.write() as conn:
             conn.executemany(
-                "INSERT INTO entries (id, url, title, lastmod, search) VALUES (?, ?, ?, ?, ?) "
+                f"INSERT INTO entries (id, url, title, lastmod, search, {names}) VALUES (?, ?, ?, ?, ?, {marks}) "
                 "ON CONFLICT(url) DO UPDATE SET lastmod=excluded.lastmod",
                 rows,
             )
+            if self._grouped(conn):  # already grouped: new and changed pages join their game now
+                keys: set[str] = set()
+                urls = [url for url, _lastmod in records]
+                for start in range(0, len(urls), _CHUNK):
+                    part = urls[start:start + _CHUNK]
+                    keys.update(r[0] for r in conn.execute(
+                        f"SELECT game_key FROM entries WHERE url IN ({','.join('?' * len(part))})", part))
+                self._regroup(conn, keys)
 
-    def sync_index(self, progress=None, cancel=None) -> dict:
+    def sync_index(self, progress=None, cancel=None, *, incremental: bool = False) -> dict:
+        """Index every article sitemap; `incremental` skips sitemaps whose index lastmod did not change.
+
+        `changed_sitemaps` counts the sitemaps that are new, changed or carry no lastmod (in both modes).
+        A sitemap is remembered as synced only after its pages were saved, so a failed one is read again.
+        """
         def report(done: int, total: int, message: str) -> None:
             if progress:
                 progress({"phase": "index", "done": done, "total": total, "message": message})
@@ -198,13 +336,22 @@ class CatalogService:
         except Cancelled:
             sitemaps, errors = [], ["Cancelado"]
         else:
-            sitemaps, errors = self._post_sitemaps(data)
+            sitemaps, errors = self._post_sitemap_rows(data)
             if not sitemaps:
                 errors.append("El índice no publica sitemaps de artículos")
-        total, done = len(sitemaps), 0
+        with self.store.connect() as conn:
+            known = {r["url"]: (r["lastmod"], r["synced"]) for r in conn.execute("SELECT * FROM sitemaps")}
+        total, done, changed = len(sitemaps), 0, 0
         report(0, total, "Índice leído")
-        for url in sitemaps:
+        for url, lastmod in sitemaps:
             name = url.rsplit("/", 1)[-1]
+            stored, synced = known.get(url, ("", 0.0))
+            unchanged = bool(lastmod) and lastmod == stored and synced > 0
+            changed += not unchanged
+            if incremental and unchanged:
+                done += 1
+                report(done, total, f"{name} sin cambios")
+                continue
             if cancelled():
                 errors.append("Cancelado")
                 break
@@ -218,6 +365,10 @@ class CatalogService:
                 errors.append(f"{name}: {exc}")
                 report(done, total, f"Error en {name}")
                 continue
+            with self.store.write() as conn:
+                conn.execute(
+                    "INSERT INTO sitemaps (url, lastmod, synced) VALUES (?, ?, ?) ON CONFLICT(url) DO UPDATE"
+                    " SET lastmod=excluded.lastmod, synced=excluded.synced", (url, lastmod, time.time()))
             done += 1
             report(done, total, name)
         complete = not errors and done == total and total > 0
@@ -225,12 +376,15 @@ class CatalogService:
             self.store.set_meta(conn, "complete", "1" if complete else "0")
             if done:
                 self.store.set_meta(conn, "last_sync", datetime.now(UTC).isoformat(timespec="seconds"))
+            if complete:
+                self.store.set_meta(conn, "complete_at", repr(time.time()))
         return {
             "indexed": self._count(),
             "sitemaps_done": done,
             "sitemaps_total": total,
             "complete": complete,
             "errors": errors,
+            "changed_sitemaps": changed,
         }
 
     def _count(self) -> int:
@@ -342,6 +496,8 @@ class CatalogService:
             conn.execute(f"UPDATE entries SET {columns} WHERE id=?", [*fields.values(), entry["id"]])
         if changed:
             catalog_media.remove_cache(self.root, entry["id"])
+        if title:  # the real heading may name another game than the slug guessed
+            self._reparse(entry["id"])
         return self.get_entry(entry["id"])
 
     # ---- artwork ------------------------------------------------------------------------------
@@ -653,27 +809,531 @@ class CatalogService:
         return game
 
     # ---- redesign contract: games grouped from pages (owner: meta child) -----------------
-    # Shapes: docs/redesign-contract.md, "Catalog games". These stubs only fix the names.
+    # Shapes: docs/redesign-contract.md, "Catalog games". Pages are grouped by the key that
+    # catalog_titles parses from their title; the `games` table holds one row per key (its latest page,
+    # page count and artwork). Grouping is filled lazily by the first grouped call, never in __init__.
+
+    def _grouped(self, conn) -> bool:
+        row = conn.execute("SELECT value FROM meta WHERE key='games_parser'").fetchone()
+        return row is not None and row["value"] == _grouping_stamp()
+
+    def _ensure_games(self) -> None:
+        """Parse every page not parsed by the current parser and rebuild the games (once per service)."""
+        if self._games_ready:
+            return
+        with self._games_lock:
+            if self._games_ready:
+                return
+            version = catalog_titles.PARSER_VERSION
+            with self.store.connect() as conn:
+                stale = conn.execute("SELECT 1 FROM entries WHERE parsed != ? LIMIT 1", (version,)).fetchone()
+                ready = self._grouped(conn) and stale is None
+            if not ready:
+                with self.store.write() as conn:
+                    rows = conn.execute(
+                        "SELECT id, url, title, title_verified FROM entries WHERE parsed != ?", (version,)
+                    ).fetchall()
+                    columns = ", ".join(f"{name}=?" for name in _GAME_FIELDS)
+                    conn.executemany(
+                        f"UPDATE entries SET {columns} WHERE id=?",
+                        [(*_game_columns(r["title"], r["url"], bool(r["title_verified"])).values(), r["id"])
+                         for r in rows],
+                    )
+                    conn.execute("CREATE INDEX IF NOT EXISTS entries_game ON entries (game_key)")
+                    self._regroup(conn, None)
+                    self.store.set_meta(conn, "games_parser", _grouping_stamp())
+            self._games_ready = True
+
+    def _regroup(self, conn, keys) -> None:
+        """Recompute the games rows of `keys` (None: every key) from their pages; artwork is kept."""
+        select = "SELECT id, game_key, game_title, title_verified, lastmod, version, build, label FROM entries"
+        if keys is None:
+            rows = conn.execute(select).fetchall()
+        else:
+            keys = sorted(set(keys))
+            rows = []
+            for start in range(0, len(keys), _CHUNK):
+                part = keys[start:start + _CHUNK]
+                rows += conn.execute(f"{select} WHERE game_key IN ({','.join('?' * len(part))})", part).fetchall()
+        groups: dict[str, list] = {}
+        for row in rows:
+            groups.setdefault(row["game_key"], []).append(row)
+        values = []
+        ranks: list[tuple[str, str]] = []
+        for key, items in groups.items():
+            rank = _rank_keys(items)
+            ranks.extend((value, entry) for entry, value in rank.items())
+            latest = max(items, key=lambda r: rank[r["id"]])
+            verified = [r for r in items if r["title_verified"]]
+            title = max(verified, key=lambda r: rank[r["id"]])["game_title"] if verified else latest["game_title"]
+            values.append((key, title, _search_key(title, key), latest["id"], latest["label"], latest["lastmod"],
+                           len(items)))
+        conn.executemany(
+            "INSERT INTO games (key, title, search, latest_entry, latest_label, lastmod, versions) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET "
+            "title=CASE WHEN games.art_name != '' THEN games.art_name ELSE excluded.title END, "
+            "search=excluded.search || CASE WHEN games.art_name != '' THEN ' ' || lower(games.art_name) "
+            "ELSE '' END, latest_entry=excluded.latest_entry, latest_label=excluded.latest_label, "
+            "lastmod=excluded.lastmod, versions=excluded.versions",
+            values,
+        )
+        conn.executemany("UPDATE entries SET rank_key=? WHERE id=?", ranks)
+        if keys is None:
+            conn.execute("DELETE FROM games WHERE key NOT IN (SELECT game_key FROM entries)")
+        else:
+            conn.executemany("DELETE FROM games WHERE key=?", [(k,) for k in keys if k not in groups])
+
+    def _reparse(self, entry_id: str) -> None:
+        """Re-parse one page after its real heading was read; its old and new games are regrouped."""
+        with self.store.write() as conn:
+            row = conn.execute(
+                "SELECT id, url, title, title_verified, game_key FROM entries WHERE id=?", (entry_id,)
+            ).fetchone()
+            if row is None:
+                return
+            game = _game_columns(row["title"], row["url"], bool(row["title_verified"]))
+            columns = ", ".join(f"{name}=?" for name in game)
+            conn.execute(f"UPDATE entries SET {columns} WHERE id=?", [*game.values(), entry_id])
+            if self._grouped(conn):
+                self._regroup(conn, {row["game_key"], game["game_key"]} - {""})
+
+    @staticmethod
+    def _check_key(key) -> str:
+        if not isinstance(key, str) or not key or len(key) > MAX_KEY_CHARS or catalog_titles.game_key(key) != key:
+            raise GameDockError("Juego no encontrado en el catálogo")
+        return key
+
+    def _update_items(self, records) -> list[dict]:
+        """Library records whose catalog game has a page newer than the installed one (contract shape)."""
+        wanted = [
+            r for r in (records or [])
+            if isinstance(r, dict) and isinstance(r.get("source_key"), str) and r.get("source_key")
+            and isinstance(r.get("source_entry_id"), str) and r.get("source_entry_id")
+        ]
+        if not wanted:
+            return []
+        self._ensure_games()
+        keys = sorted({r["source_key"] for r in wanted})
+        with self.store.connect() as conn:
+            games = {}
+            for start in range(0, len(keys), _CHUNK):
+                part = keys[start:start + _CHUNK]
+                for row in conn.execute(
+                    f"SELECT key, title, latest_entry FROM games WHERE key IN ({','.join('?' * len(part))})", part
+                ):
+                    games[row["key"]] = row
+            ids = sorted({g["latest_entry"] for g in games.values()} | {r["source_entry_id"] for r in wanted})
+            pages = {}
+            for start in range(0, len(ids), _CHUNK):
+                part = ids[start:start + _CHUNK]
+                for row in conn.execute(
+                    f"SELECT id, lastmod, version, build, label FROM entries WHERE id IN ({','.join('?' * len(part))})",
+                    part,
+                ):
+                    pages[row["id"]] = row
+        items = []
+        for record in wanted:
+            game = games.get(record["source_key"])
+            if game is None:
+                continue
+            latest = pages.get(game["latest_entry"])
+            installed = pages.get(record["source_entry_id"])
+            if latest is None or installed is None or latest["id"] == installed["id"]:
+                continue
+            if not _newer(latest, installed):  # a re-dated same or older release is never an update
+                continue
+            items.append({
+                "game_id": str(record.get("id") or ""),
+                "name": str(record.get("name") or game["title"]),
+                "key": game["key"],
+                "entry_id": latest["id"],
+                "current_label": str(record.get("installed_label") or installed["label"]
+                                     or _iso_date(installed["lastmod"])),
+                "new_label": latest["label"] or _iso_date(latest["lastmod"]),
+            })
+        return items
+
+    def _library_state(self) -> dict[str, tuple[str, bool]]:
+        """key -> (installed library game id, update available) from the records given to set_library."""
+        library = self._library
+        updates = {item["key"] for item in self._update_items(library)}
+        state: dict[str, tuple[str, bool]] = {}
+        for record in library:
+            key = record.get("source_key")
+            if isinstance(key, str) and key and key not in state:
+                state[key] = (str(record.get("id") or ""), key in updates)
+        return state
+
+    _CARD_SELECT = (
+        "SELECT g.*, (SELECT e.cover_path FROM entries e WHERE e.game_key = g.key AND e.cover_path != '' "
+        "ORDER BY e.lastmod DESC LIMIT 1) AS page_cover FROM games g"
+    )
+
+    def _card(self, row, state: dict) -> dict:
+        cover = owned_art(self.root, row["cover_path"]) or owned_art(self.root, row["page_cover"] or "")
+        installed, update = state.get(row["key"], ("", False))
+        return {
+            "key": row["key"],
+            "title": row["title"],
+            "latest_label": row["latest_label"],
+            "latest_date": _iso_date(row["lastmod"]),
+            "versions": row["versions"],
+            "cover_path": cover,
+            "art_state": "cached" if cover else ("missing" if row["art_state"] == "missing" else "unknown"),
+            "installed_game_id": installed,
+            "update_available": update,
+        }
 
     def search_games(self, query: str = "", *, sort: str = "recent", offset: int = 0,
                      limit: int = 60, filter: str = "all") -> dict:
-        raise NotImplementedError("CatalogService.search_games: owned by the meta child")
+        if sort not in SORTS:
+            raise GameDockError(f"Orden no válido: {sort}")
+        if filter not in FILTERS:
+            raise GameDockError(f"Filtro no válido: {filter}")
+        limit = max(1, min(int(limit), MAX_GAME_LIMIT))
+        offset = max(0, int(offset))
+        self._ensure_games()
+        words = str(query).casefold().split()
+        clauses = ["g.search LIKE ? ESCAPE '\\'"] * len(words)
+        args: list = [_like(w) for w in words]
+        state = self._library_state()
+        if filter != "all":
+            keys = [k for k, (_gid, update) in state.items() if filter == "installed" or update]
+            if not keys:
+                return {"total": 0, "items": []}
+            clauses.append(f"g.key IN ({','.join('?' * len(keys))})")
+            args += keys
+        where = " AND ".join(clauses) or "1"
+        order = "g.lastmod DESC, g.key" if sort == "recent" else "g.title COLLATE NOCASE, g.key"
+        with self.store.connect() as conn:
+            total = conn.execute(f"SELECT COUNT(*) FROM games g WHERE {where}", args).fetchone()[0]
+            rows = conn.execute(
+                f"{self._CARD_SELECT} WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?", [*args, limit, offset]
+            ).fetchall()
+        return {"total": total, "items": [self._card(r, state) for r in rows]}
+
+    def _version(self, row) -> dict:
+        links = [
+            _version_link(link) for link in _json_list_of_dicts(row["links"])
+            if isinstance(link.get("url"), str)
+        ]
+        return {
+            "entry_id": row["id"],
+            "url": row["url"],
+            "label": row["label"],
+            "version": row["version"],
+            "edition": row["edition"],
+            "group": row["grp"],
+            "date": _iso_date(row["lastmod"]),
+            "details_loaded": bool(row["details_loaded"]),
+            "links": links,
+            "recommended_link": _recommended(links),
+        }
 
     def get_game(self, key: str) -> dict:
-        raise NotImplementedError("CatalogService.get_game: owned by the meta child")
+        """One game with every version (newest first) and its cached artwork. Local only: no network."""
+        key = self._check_key(key)
+        self._ensure_games()
+        with self.store.connect() as conn:
+            game = conn.execute(f"{self._CARD_SELECT} WHERE g.key=?", (key,)).fetchone()
+            if game is None:
+                raise GameDockError("Juego no encontrado en el catálogo")
+            pages = conn.execute(
+                "SELECT * FROM entries WHERE game_key=? ORDER BY rank_key DESC, id DESC", (key,)
+            ).fetchall()
+        page = self._card(game, self._library_state())
+        description = game["description"] or next((p["description"] for p in pages if p["description"]), "")
+        shots = [s for s in (owned_art(self.root, r) for r in _json_strings(game["screenshot_paths"])) if s]
+        if not shots:
+            for row in pages:
+                shots = [s for s in (owned_art(self.root, r) for r in _json_strings(row["screenshot_paths"])) if s]
+                if shots:
+                    break
+        page.update({
+            "description": description,
+            "hero_path": owned_art(self.root, game["hero_path"]),
+            "logo_path": owned_art(self.root, game["logo_path"]),
+            "screenshot_paths": shots,
+            "art_appid": game["art_appid"],
+            "genres": _json_strings(game["genres"]),
+            "release_date": game["release_date"],
+            "versions": [self._version(row) for row in pages],
+        })
+        return page
 
     def game_details(self, key: str, entry_id: str | None = None, *, cancel=None) -> dict:
-        raise NotImplementedError("CatalogService.game_details: owned by the meta child")
+        """Load one version's page (links, media, real heading) through details(); nothing is downloaded.
+
+        `entry_id` None loads the latest version. Returns the game page; when the real heading moves the
+        page to another game, the page of the game that now holds it is returned.
+        """
+        game = self.get_game(key)
+        versions = game["versions"]
+        target = entry_id if entry_id is not None else (versions[0]["entry_id"] if versions else "")
+        if target not in {v["entry_id"] for v in versions}:
+            raise GameDockError("La versión no pertenece a este juego")
+        if cancel is not None and cancel.is_set():
+            raise GameDockError("Cancelado")
+        self.details(target, cancel)
+        with self.store.connect() as conn:
+            row = conn.execute("SELECT game_key FROM entries WHERE id=?", (target,)).fetchone()
+        return self.get_game(row["game_key"] if row is not None else key)
+
+    # ---- artwork for games (Steam store, then the page's own image) ---------------------------
+
+    def _steam_match(self, title: str, cancel, edition: str = "") -> dict | None:
+        """{"id", "name"} of the store item for this title, cached: found forever, not found for a week.
+
+        Transient failures (network, Steam cooldown) raise GameDockError and are not cached.
+        """
+        key = catalog_titles.game_key(title)
+        if not key:
+            return None
+        with self.store.connect() as conn:
+            row = conn.execute("SELECT appid, name, tried FROM steam_matches WHERE key=?", (key,)).fetchone()
+        if row is not None:
+            if row["appid"]:
+                return {"id": row["appid"], "name": row["name"]}
+            if time.time() - row["tried"] < NEGATIVE_SECONDS:
+                return None
+        try:
+            found = steam_store.match(self.steam.search(title, cancel), title, edition)
+        except Cancelled as exc:
+            raise catalog_media.ArtworkCancelled("Cancelado") from exc
+        with self.store.write() as conn:
+            conn.execute(
+                "INSERT INTO steam_matches (key, appid, name, tried) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE"
+                " SET appid=excluded.appid, name=excluded.name, tried=excluded.tried",
+                (key, found["id"] if found else "", found["name"] if found else "", time.time()),
+            )
+        return found
+
+    def _steam_stem(self, appid: str, stem: str) -> str:
+        """The cached art/steam-<appid>/<stem>.(jpg|png) relative path, or ''."""
+        for ext in ("jpg", "png"):
+            relative = f"art/steam-{appid}/{stem}.{ext}"
+            if owned_art(self.root, relative):
+                return relative
+        return ""
+
+    def _steam_images(self, appid: str, wanted: dict, cancel) -> dict[str, str]:
+        """Cache Steam images under art/steam-<appid>/ (stem -> sources); stem -> relative path.
+
+        A source is a CDN file name (tried on every CDN) or a full Steam image URL. Already cached files
+        are reused without a request. Sources every CDN refuses (403/404) or that fail validation are not
+        asked for again for a week; a network failure or a cooldown for RETRY_SECONDS.
+        """
+        appid = steam_store.valid_appid(appid)
+        out: dict[str, str] = {}
+        now = time.time()
+        with self.store.connect() as conn:
+            tried = {r["stem"]: (r["state"], r["tried"]) for r in conn.execute(
+                "SELECT stem, state, tried FROM steam_images WHERE appid=?", (appid,))}
+        marks: list[tuple] = []
+        for stem, sources in wanted.items():
+            sources = [sources] if isinstance(sources, str) else list(sources)
+            cached = self._steam_stem(appid, stem)
+            if cached:
+                out[stem] = cached
+                continue
+            mark = stem if all("://" not in src for src in sources) else f"{stem}-url"
+            state, when = tried.get(mark, ("", 0.0))
+            wait = NEGATIVE_SECONDS if state == "missing" else catalog_media.RETRY_SECONDS
+            if when and now - when < wait:
+                continue
+            self._art_check(cancel)
+            try:
+                data = self.steam.image(appid, sources, cancel)
+            except Cancelled as exc:
+                raise catalog_media.ArtworkCancelled("Cancelado") from exc
+            except GameDockError:
+                self._art_check(cancel)
+                marks.append((appid, mark, "failed", now))
+                continue
+            if data is None:
+                marks.append((appid, mark, "missing", now))
+                continue
+            try:
+                image, kind = catalog_media.decode_bounded(data)
+                encoded, ext = catalog_media.encode(image, kind)
+                out[stem] = catalog_media.store(self.root, f"steam-{appid}", stem, encoded, ext)
+            except (GameDockError, OSError):
+                marks.append((appid, mark, "missing", now))
+        if marks:
+            with self.store.write() as conn:
+                conn.executemany(
+                    "INSERT INTO steam_images (appid, stem, state, tried) VALUES (?, ?, ?, ?) ON CONFLICT(appid, stem)"
+                    " DO UPDATE SET state=excluded.state, tried=excluded.tried", marks)
+        return out
+
+    def _appdetails(self, appid: str, cancel) -> dict | None:
+        """Steam appdetails, or None on a transient failure (only cancellation raises)."""
+        try:
+            return self.steam.appdetails(appid, cancel)
+        except Cancelled as exc:
+            raise catalog_media.ArtworkCancelled("Cancelado") from exc
+        except GameDockError:
+            self._art_check(cancel)
+            return None
+
+    def _tried_recently(self, appid: str, mark: str) -> bool:
+        with self.store.connect() as conn:
+            row = conn.execute("SELECT state, tried FROM steam_images WHERE appid=? AND stem=?", (appid, mark)).fetchone()
+        if row is None:
+            return False
+        wait = NEGATIVE_SECONDS if row["state"] == "missing" else catalog_media.RETRY_SECONDS
+        return time.time() - row["tried"] < wait
+
+    def steam_art(self, appid: str, *, cover: bool = True, hero: bool = False, cancel=None) -> dict:
+        """Absolute cached paths {"cover_path", "hero_path", "logo_path"} for a Steam app (library records).
+
+        Missing art is '' (never an error); only cancellation raises.
+        """
+        appid = steam_store.valid_appid(appid)
+        self._art_check(cancel)
+        wanted: dict = {"cover": steam_store.COVER} if cover else {}
+        if hero:
+            wanted.update(hero=steam_store.HERO, logo=steam_store.LOGO)
+        with self._art_lock(f"steam-{appid}", cancel):
+            paths = self._steam_images(appid, wanted, cancel)
+            if cover and "cover" not in paths and not self._tried_recently(appid, "cover-url"):
+                meta = self._appdetails(appid, cancel)  # newer apps: only appdetails names the header
+                header = (meta or {}).get("header_image", "")
+                if header:
+                    paths.update(self._steam_images(appid, {"cover": [header]}, cancel))
+                elif meta is not None:
+                    with self.store.write() as conn:
+                        conn.execute(
+                            "INSERT INTO steam_images (appid, stem, state, tried) VALUES (?, 'cover-url', 'missing', ?)"
+                            " ON CONFLICT(appid, stem) DO UPDATE SET state=excluded.state, tried=excluded.tried",
+                            (appid, time.time()))
+        return {f"{stem}_path": owned_art(self.root, paths.get(stem, "")) for stem in ("cover", "hero", "logo")}
+
+    def steam_appid_for(self, title: str, *, cancel=None) -> str:
+        """The Steam app id matched for a free title ('' when none or Steam is unreachable)."""
+        self._art_check(cancel)
+        name = catalog_titles.parse_title(title)["game"] or title
+        try:
+            found = self._steam_match(name, cancel)
+        except catalog_media.ArtworkCancelled:
+            raise
+        except GameDockError:
+            self._art_check(cancel)
+            return ""
+        return found["id"] if found else ""
+
+    def _set_game(self, key: str, **fields) -> None:
+        columns = ", ".join(f"{name}=?" for name in fields)
+        with self.store.write() as conn:
+            conn.execute(f"UPDATE games SET {columns} WHERE key=?", [*fields.values(), key])
 
     def game_art(self, key: str, *, hero: bool = False, screenshots: bool = False,
                  cancel=None) -> dict:
-        raise NotImplementedError("CatalogService.game_art: owned by the meta child")
+        """The game page with cached artwork: Steam (matched by title) first, then the page's own image.
+
+        `hero` also caches the hero, the logo and the Spanish description, genres and release date;
+        `screenshots` caches up to six screenshot thumbnails. Never raises for missing art (empty paths,
+        `art_state="missing"` once Steam had no match and the page no image); only cancellation raises.
+        """
+        key = self._check_key(key)
+        self._art_check(cancel)
+        self._ensure_games()
+        with self._art_lock(f"game:{key}", cancel):
+            with self.store.connect() as conn:
+                row = conn.execute("SELECT * FROM games WHERE key=?", (key,)).fetchone()
+            if row is None:
+                raise GameDockError("Juego no encontrado en el catálogo")
+            now = time.time()
+            appid = row["art_appid"]
+            waiting = (row["art_state"] == "missing" and now - row["art_tried"] < NEGATIVE_SECONDS) or (
+                row["art_state"] == "unknown" and now - row["art_tried"] < catalog_media.RETRY_SECONDS)
+            if not appid and not waiting:
+                try:
+                    found = self._steam_match(row["title"], cancel)
+                except catalog_media.ArtworkCancelled:
+                    raise
+                except GameDockError:  # network or Steam cooldown: try again later, keep what exists
+                    self._art_check(cancel)
+                    self._set_game(key, art_tried=now)
+                else:
+                    if found:
+                        appid = found["id"]
+                        fields = {"art_appid": appid, "art_state": "matched", "art_tried": 0.0}
+                        if catalog_titles.game_key(found["name"]) == key:  # same game, better spelling
+                            fields.update(art_name=found["name"], title=found["name"],
+                                          search=_search_key(found["name"], key, row["title"]))
+                        self._set_game(key, **fields)
+                    else:
+                        self._set_game(key, art_state="missing", art_tried=now)
+            if appid:
+                self._game_steam_art(key, appid, row, hero=hero, screenshots=screenshots, cancel=cancel)
+            if not self.get_game(key)["cover_path"]:  # no Steam cover: the page's own image
+                try:
+                    self.artwork(row["latest_entry"], screenshots=screenshots, cancel=cancel)
+                except catalog_media.ArtworkCancelled:
+                    raise
+                except GameDockError:
+                    self._art_check(cancel)
+            return self.get_game(key)
+
+    def _game_steam_art(self, key: str, appid: str, row, *, hero: bool, screenshots: bool, cancel) -> None:
+        wanted = {"cover": steam_store.COVER}
+        if hero:
+            wanted.update(hero=steam_store.HERO, logo=steam_store.LOGO)
+        paths = self._steam_images(appid, wanted, cancel)
+        fields = {f"{stem}_path": paths[stem] for stem in ("cover", "hero", "logo") if stem in paths}
+        shot_urls = _json_strings(row["shot_urls"])
+        header_url = row["header_url"]
+        if (hero or screenshots or "cover" not in paths) and not row["meta_loaded"]:
+            meta = self._appdetails(appid, cancel)
+            if meta is not None:
+                shot_urls = meta.get("screenshots", [])
+                header_url = meta.get("header_image", "")
+                fields.update(description=meta.get("description", ""), genres=json.dumps(meta.get("genres", [])),
+                              release_date=meta.get("release_date", ""), shot_urls=json.dumps(shot_urls),
+                              header_url=header_url, meta_loaded=1)
+        if "cover" not in paths and header_url:
+            header = self._steam_images(appid, {"cover": [header_url]}, cancel)
+            if "cover" in header:
+                fields["cover_path"] = header["cover"]
+        if screenshots and shot_urls:
+            shots = self._steam_images(
+                appid, {f"shot{i}": url for i, url in enumerate(shot_urls[:steam_store.MAX_SCREENSHOTS], 1)}, cancel)
+            if shots:
+                fields["screenshot_paths"] = json.dumps(
+                    [shots[f"shot{i}"] for i in range(1, steam_store.MAX_SCREENSHOTS + 1) if f"shot{i}" in shots])
+        if fields:
+            self._set_game(key, **fields)
 
     def set_library(self, games: list[dict]) -> None:
-        raise NotImplementedError("CatalogService.set_library: owned by the meta child")
+        """Library records used for the installed and update badges (kept in memory, never stored)."""
+        if not isinstance(games, (list, tuple)):
+            raise GameDockError("La biblioteca debe ser una lista de juegos")
+        fields = ("id", "name", "source_key", "source_entry_id", "installed_label")
+        self._library = [
+            {name: g.get(name, "") for name in fields} for g in games if isinstance(g, dict)
+        ]
 
     def check_game_updates(self, games: list[dict]) -> list[dict]:
-        raise NotImplementedError("CatalogService.check_game_updates: owned by the meta child")
+        """One item per library record whose catalog game has a newer page than the installed one.
+
+        Newer means a later sitemap lastmod, then a higher version (catalog_titles.version_sort). Records
+        without `source_key`/`source_entry_id`, or whose game or installed page left the catalog, give none.
+        """
+        if not isinstance(games, (list, tuple)):
+            raise GameDockError("La biblioteca debe ser una lista de juegos")
+        return self._update_items(games)
 
     def index_age(self) -> float | None:
-        raise NotImplementedError("CatalogService.index_age: owned by the meta child")
+        """Seconds since the last complete sync, or None when the index was never complete."""
+        stamp = self.store.meta("complete_at")
+        try:
+            when = float(stamp) if stamp else None
+        except ValueError:
+            when = None
+        if when is None and self.store.meta("complete") == "1":
+            try:  # an index completed by an older build only recorded last_sync
+                when = datetime.fromisoformat(self.store.meta("last_sync")).timestamp()
+            except ValueError:
+                when = None
+        return None if when is None else max(0.0, time.time() - when)
