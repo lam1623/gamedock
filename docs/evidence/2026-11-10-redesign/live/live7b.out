@@ -1,0 +1,74 @@
+prefix: /home/lino/AI/personal/games/.tmp/satisfactory-linux/state/compatdata sig=b6826d9d2244aac3
+real portal before: Tue 2026-11-10 12:47:16 CST 3529982 directory
+dead mount: cannot statx '/home/lino/.hermes/cache/scratch/gd-live7b/xrt/doc': Transport endpoint is not connected
+== gamedock prepare (dead portal)
+{
+  "game_id": "909c3010-67e6-418e-842a-757f40cb450d",
+  "status": "failed",
+  "message": "Preparación fallida: El portal de documentos de Flatpak no responde en /home/lino/.hermes/cache/scratch/gd-live7b/xrt/doc: Transport endpoint is not connected (errno 107). Ningún juego de Flatpak puede iniciar hasta repararlo.",
+  "checks": [
+    {
+      "name": "exe",
+      "passed": true,
+      "detail": "/home/lino/AI/personal/games/reference/satisfactory/FactoryGameSteam.exe"
+    },
+    {
+      "name": "userdata",
+      "passed": true,
+      "detail": "/home/lino/AI/personal/games/.tmp/satisfactory-linux/state/userdata"
+    },
+    {
+      "name": "runtime",
+      "passed": true,
+      "detail": "Proton - Experimental (flatpak)"
+    },
+    {
+      "name": "portal",
+      "passed": false,
+      "detail": "El portal de documentos de Flatpak no responde en /home/lino/.hermes/cache/scratch/gd-live7b/xrt/doc: Transport endpoint is not connected (errno 107). Ningún juego de Flatpak puede iniciar hasta repararlo.",
+      "action": "repair_sandbox"
+    },
+    {
+      "name": "prefix",
+      "passed": true,
+      "detail": "/home/lino/AI/personal/games/.tmp/satisfactory-linux/state/compatdata"
+    }
+  ],
+  "log_path": "/home/lino/.hermes/cache/scratch/gd-live7b/data/games/909c3010-67e6-418e-842a-757f40cb450d/logs/prepare.log"
+}
+rc=1
+== prepare.log tail
+
+[gamedock] comprobaciones
+OK exe: /home/lino/AI/personal/games/reference/satisfactory/FactoryGameSteam.exe
+OK userdata: /home/lino/AI/personal/games/.tmp/satisfactory-linux/state/userdata
+OK runtime: Proton - Experimental (flatpak)
+FALLO portal: El portal de documentos de Flatpak no responde en /home/lino/.hermes/cache/scratch/gd-live7b/xrt/doc: Transport endpoint is not connected (errno 107). Ningún juego de Flatpak puede iniciar hasta repararlo.
+OK prefix: /home/lino/AI/personal/games/.tmp/satisfactory-linux/state/compatdata
+== gamedock status
+{
+  "game_id": "909c3010-67e6-418e-842a-757f40cb450d",
+  "status": "failed",
+  "pid": null,
+  "exit_code": 0,
+  "log_path": "/home/lino/.local/share/gamedock/games/909c3010-67e6-418e-842a-757f40cb450d/logs/run.log",
+  "message": "Preparación fallida: El portal de documentos de Flatpak no responde en /home/lino/.hermes/cache/scratch/gd-live7b/xrt/doc: Transport endpoint is not connected (errno 107). Ningún juego de Flatpak puede iniciar hasta repararlo.",
+  "action": "repair_sandbox"
+}
+rc=1
+== vc-redist log exists? prepare.log 
+== gamedock repair-sandbox (dead portal)
+True [('unmount', True), ('restart', True), ('recheck', True)]
+calls (dead): systemctl --user restart xdg-document-portal.service;
+== gamedock repair-sandbox (real healthy portal, every tool shimmed)
+{
+  "ok": true,
+  "steps": [],
+  "message": "El portal de documentos funciona; no se ha tocado nada."
+}
+rc=0
+calls (healthy): none
+real portal after:  Tue 2026-11-10 12:47:16 CST 3529982 directory
+REAL PORTAL UNTOUCHED
+PREFIX UNTOUCHED (depth 2 names, mtimes, sizes)
+probe processes left: 0
