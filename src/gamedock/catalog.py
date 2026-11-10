@@ -105,6 +105,9 @@ NEGATIVE_SECONDS = 7 * 24 * 3600.0  # Steam has no match for a title: ask again 
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 # recommended mirror: direct HTTP over Pixeldrain over MediaFire, else the first manual link
 _LINK_RANK = {"direct": 0, "pixeldrain": 1, "mediafire": 2}
+# recommend_version reads at most this many version pages older than the newest per call (parent's
+# assumption for #8, the owner did not set it: about five seconds of page reads)
+RECOMMEND_PAGES = 5
 
 
 def _game_columns(title: str, url: str, verified: bool) -> dict:
@@ -1078,6 +1081,48 @@ class CatalogService:
         with self.store.connect() as conn:
             row = conn.execute("SELECT game_key FROM entries WHERE id=?", (target,)).fetchone()
         return self.get_game(row["game_key"] if row is not None else key)
+
+    def recommend_version(self, key: str, *, cancel=None) -> dict:
+        """The version "Recomendada" marks: the newest one whose links include an automatic one.
+
+        Versions are checked newest first. A version whose page was never read is loaded through
+        details() (the newest one always, at most RECOMMEND_PAGES older ones per call); cached pages
+        cost no read. The walk stops at the first automatic version, or at the first unread page
+        once the bound is spent. Nothing is downloaded. Returns {"key", "entry_id", "link",
+        "checked", "loaded", "page"}: ``entry_id``/``link`` are "" when no checked version installs
+        by itself, ``checked`` counts versions examined, ``loaded`` pages read, ``page`` the game page.
+        """
+        key = self._check_key(key)
+        seen: set[str] = set()
+        read: set[str] = set()
+        checked = beyond = 0
+        while True:
+            page = self.get_game(key)
+            version = next((v for v in page["versions"] if v["entry_id"] not in seen), None)
+            if version is None:
+                break
+            entry = version["entry_id"]
+            if not version["details_loaded"] and entry not in read:
+                newest = not seen
+                if not newest and beyond >= RECOMMEND_PAGES:
+                    break  # the bound is spent; this and older versions stay unread
+                if cancel is not None and cancel.is_set():
+                    raise GameDockError("Cancelado")
+                self.details(entry, cancel)
+                read.add(entry)
+                beyond += 0 if newest else 1
+                with self.store.connect() as conn:
+                    row = conn.execute("SELECT game_key FROM entries WHERE id=?", (entry,)).fetchone()
+                if row is None or row["game_key"] != key:
+                    seen.add(entry)  # its real heading moved it to another game
+                continue  # re-read the game: its versions now carry this page's links
+            seen.add(entry)
+            checked += 1
+            if any(link.get("kind") == "auto" for link in version["links"]):
+                return {"key": key, "entry_id": entry, "link": version["recommended_link"],
+                        "checked": checked, "loaded": len(read), "page": page}
+        return {"key": key, "entry_id": "", "link": "", "checked": checked, "loaded": len(read),
+                "page": self.get_game(key)}
 
     # ---- artwork for games (Steam store, then the page's own image) ---------------------------
 

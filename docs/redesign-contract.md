@@ -229,3 +229,4 @@ These supersede the sections above where they differ. Each comes from a measurem
   archive, no `shortcut` when disabled); `Install.progress` is the current stage's fraction. Defaults: `runner` is
   `installers.ProtonRunner()`, settings are read from `settings.json` on every call, so the UI passes neither.
 - "Solo descargar" is UI-side: `start(..., mode="steps")`, then `resume` until `next_stage == "extracting"`.
+- #8: `CatalogService.recommend_version(key, *, cancel=None) -> {"key", "entry_id", "link", "checked", "loaded", "page"}`: the newest version with an `"auto"` link ("Recomendada"), reading unread pages newest first (the newest plus at most `catalog.RECOMMEND_PAGES` = 5 older per call, cached pages free, nothing downloaded); `entry_id`/`link` `""` when no checked version installs by itself; `page` is the `get_game` page.

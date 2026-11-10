@@ -313,6 +313,43 @@ class FakeCatalog:
                 break
         return self.get_game(key)
 
+    # recommend_version reads each unread page like the real one fetches it: this long, cancellable
+    recommend_page_seconds = 0.2
+
+    def recommend_version(self, key: str, *, cancel=None) -> dict:
+        """The newest version with an "auto" link; unread pages are read (at most RECOMMEND_PAGES beyond
+        the newest). A page preset with links but ``details_loaded`` False reads as those links."""
+        from gamedock.catalog import RECOMMEND_PAGES
+
+        self.calls.append(("recommend", key))
+        if key not in self._games:
+            raise GameDockError("Juego no encontrado en el catálogo")
+        checked = loaded = beyond = 0
+        for index, version in enumerate(self._games[key]["_versions"]):
+            if not version["details_loaded"]:
+                if index and beyond >= RECOMMEND_PAGES:
+                    break
+                end = time.monotonic() + self.recommend_page_seconds
+                while True:
+                    if cancel is not None and cancel.is_set():
+                        raise GameDockError("Cancelado")
+                    if time.monotonic() >= end:
+                        break
+                    time.sleep(0.005)
+                version["details_loaded"] = True
+                version["links"] = version["links"] or [
+                    {"url": "https://pixeldrain.com/u/def", "label": "Pixeldrain", "kind": "auto", "host": "pixeldrain.com"}]
+                autos = [link["url"] for link in version["links"] if link.get("kind") == "auto"]
+                version["recommended_link"] = autos[0] if autos else version["links"][0]["url"]
+                loaded += 1
+                beyond += 1 if index else 0
+            checked += 1
+            if any(link.get("kind") == "auto" for link in version["links"]):
+                return {"key": key, "entry_id": version["entry_id"], "link": version["recommended_link"],
+                        "checked": checked, "loaded": loaded, "page": self.get_game(key)}
+        return {"key": key, "entry_id": "", "link": "", "checked": checked, "loaded": loaded,
+                "page": self.get_game(key)}
+
     def game_art(self, key: str, *, hero: bool = False, screenshots: bool = False, cancel=None) -> dict:
         self.calls.append(("art", key, hero, screenshots))
         self._wait(cancel)
