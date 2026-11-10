@@ -1,0 +1,4 @@
+Lucide icons copied unmodified from lucide-static 1.71.0
+(https://registry.npmjs.org/lucide-static/-/lucide-static-1.71.0.tgz,
+sha256 c53ba25989d0893250e1cb0a949e4ec04a4d9ed92bcc3f68246b2e1e31b78815).
+License: ISC (see LICENSE-lucide.txt). Recolored at render time only.
