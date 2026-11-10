@@ -34,7 +34,6 @@ STYLE_SHEET = f"""
 QWidget {{
     background: {t.BG};
     color: {t.TEXT};
-    font-size: {t.BODY_PX}px;
 }}
 QToolTip {{
     background: {t.ELEVATED}; color: {t.TEXT}; border: 1px solid {t.LINE_STRONG};

@@ -99,32 +99,106 @@ def want(name: str) -> bool:
     return not only or name in only
 
 
+def shoot_library(size) -> None:
+    window, service, *_ = make(size, games=3)
+    save(window, "library-3", size)
+    window.apply_update_report(service.update_report)
+    settle(0.3)
+    save(window, "library-3-updates", size)
+    window.game_list.setCurrentRow(2)
+    save(window, "library-3-failed", size)
+    close(window)
+    window, *_ = make(size, games=1)
+    save(window, "library-1", size)
+    close(window)
+    window, service, *_ = make(size, games=1)
+    game = service.list_games()[0]
+    service.update_game(game["id"], {"hero_path": "", "logo_path": ""})
+    window.reload()
+    settle(0.4)
+    save(window, "library-1-nohero", size)
+    service.update_game(game["id"], {"cover_path": ""})
+    window.reload()
+    settle(0.4)
+    save(window, "library-1-noart", size)
+    close(window)
+    window, *_ = make(size, games=0)
+    save(window, "library-0", size)
+    close(window)
+
+
+
+def shoot_catalog(size) -> None:
+    window, service, catalog, installs = make(size, games=3)
+    window.apply_update_report(service.update_report)
+    window.show_catalog()
+    panel = window.catalog_panel
+    wait_for(lambda: panel.grid.count() > 0, 5)
+    settle(1.2)
+    save(window, "catalog-grid", size)
+    panel.grid.verticalScrollBar().setValue(panel.grid.verticalScrollBar().maximum())
+    settle(0.8)
+    save(window, "catalog-grid-scrolled", size)
+    panel.grid.verticalScrollBar().setValue(0)
+    panel.show_game("game0")
+    settle(1.2)
+    save(window, "catalog-game-installed", size)
+    panel.show_game("game5")
+    settle(1.2)
+    save(window, "catalog-game", size)
+    panel.show_game("game3")
+    settle(1.2)
+    save(window, "catalog-game-noart", size)
+    close(window)
+
+
+
+def shoot_downloads(size) -> None:
+    window, service, catalog, installs = make(size, games=2)
+    window.show_catalog()
+    panel = window.catalog_panel
+    wait_for(lambda: panel.grid.count() > 0, 5)
+    # one of each: ready, failed with Reparar, waiting for a choice, steps waiting, running
+    installs.scenario = "ok"
+    panel.start_install("game1", "e1-0", title="Cinder Valley")
+    wait_for(lambda: not panel.downloads.is_busy(), 5)
+    installs.scenario = "fail"
+    panel.start_install("game2", "e2-0", title="Orbital Freight Co.")
+    wait_for(lambda: not panel.downloads.is_busy(), 5)
+    installs.scenario = "choice"
+    panel.start_install("game4", "e4-0", title="Glass Harbor")
+    wait_for(lambda: not panel.downloads.is_busy(), 5)
+    installs.scenario = "ok"
+    service.update_settings({"auto_install": False})
+    panel.start_install("game6", "e6-0", title="Hollow Crown")
+    wait_for(lambda: not panel.downloads.is_busy(), 5)
+    service.update_settings({"auto_install": True})
+    # a running transfer, frozen mid-download for the capture
+    gate = __import__("threading").Event()
+    original = installs._emit
+
+    def slow_emit(item, report, **changes):
+        original(item, report, **changes)
+        if changes.get("stage") == "downloading" and changes.get("progress", 0) >= 0.5:
+            gate.wait(10)
+
+    installs._emit = slow_emit
+    panel.start_install("game7", "e7-0", title="Deep Signal")
+    wait_for(lambda: any(r.property("stage") == "downloading" for r in panel.downloads.rows()), 5)
+    window.show_downloads()
+    settle(1.0)
+    save(window, "downloads", size)
+    gate.set()
+    installs._emit = original
+    wait_for(lambda: not panel.downloads.is_busy(), 5)
+    close(window)
+
+
+
+SCENES = {"library": shoot_library, "catalog": shoot_catalog, "downloads": shoot_downloads}
 for size in sizes:
-    if want("library"):
-        window, service, *_ = make(size, games=3)
-        save(window, "library-3", size)
-        window.apply_update_report(service.update_report)
-        settle(0.3)
-        save(window, "library-3-updates", size)
-        window.game_list.setCurrentRow(2)
-        save(window, "library-3-failed", size)
-        close(window)
-        window, *_ = make(size, games=1)
-        save(window, "library-1", size)
-        close(window)
-        window, service, *_ = make(size, games=1)
-        game = service.list_games()[0]
-        service.update_game(game["id"], {"hero_path": "", "logo_path": ""})
-        window.reload()
-        settle(0.4)
-        save(window, "library-1-nohero", size)
-        service.update_game(game["id"], {"cover_path": ""})
-        window.reload()
-        settle(0.4)
-        save(window, "library-1-noart", size)
-        close(window)
-        window, *_ = make(size, games=0)
-        save(window, "library-0", size)
-        close(window)
+    for name, scene in SCENES.items():
+        if want(name):
+            scene(size)
 
 print(json.dumps({"out": str(out), "shots": shots}, indent=1))

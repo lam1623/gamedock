@@ -1,0 +1,1141 @@
+"""The grouped catalog: a cover grid of games (not pages), the game page and the Descargas host.
+
+``CatalogWorkspace`` presents the same surface the window expects from the page-level catalog
+panel (``show_browse``, ``show_downloads``, ``is_busy``, ``cancel_all``, the ``game_added``,
+``idle``, ``page_changed`` and ``activity_changed`` signals) over the contract's
+``search_games`` / ``get_game`` / ``game_details`` / ``game_art`` API. Every backend call runs on
+a private pool; answers for a search or a page the reader has left are dropped by generation.
+"""
+
+from __future__ import annotations
+
+import threading
+from collections import deque
+from collections.abc import Callable
+from typing import Any
+
+import shiboken6
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QFont, QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QBoxLayout,
+    QButtonGroup,
+    QComboBox,
+    QDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QListWidgetItem,
+    QMenu,
+    QProgressBar,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from gamedock.ui import covers, fonts, icons, images
+from gamedock.ui import tokens as t
+from gamedock.ui.catalog_strings import CatalogText
+from gamedock.ui.downloads_view import DownloadsView
+from gamedock.ui.widgets import (
+    CoverLabel,
+    ElideLabel,
+    HeroBanner,
+    SearchField,
+    icon_button,
+    push,
+)
+from gamedock.ui.workers import UNSUPPORTED, TaskRunner, guarded, supports
+
+PAGE = 60
+ART_QUEUE = 8
+ART_RUNNING = 2
+PAD_X = 40
+SEARCH_DELAY_MS = 250
+
+
+class ShotDialog(QDialog):
+    """A larger view of one screenshot with previous / next."""
+
+    def __init__(self, text: CatalogText, cache: images.ImageCache, paths: list[str], index: int,
+                 title: str, parent: QWidget | None) -> None:
+        super().__init__(parent)
+        self.setObjectName("shotDialog")
+        self.setWindowTitle(title)
+        self.setWindowModality(Qt.WindowModality.WindowModal)
+        self.resize(1040, 660)
+        self._text, self._cache, self._paths, self._index, self._title = (
+            text, cache, paths, index, title)
+        box = QVBoxLayout(self)
+        box.setContentsMargins(16, 16, 16, 16)
+        self.view = QLabel()
+        self.view.setObjectName("shotView")
+        self.view.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.view.setMinimumSize(320, 180)
+        box.addWidget(self.view, 1)
+        row = QHBoxLayout()
+        self.prev = icon_button("back", "shotPrevButton", text("game.shot.prev"))
+        self.next = icon_button("next", "shotNextButton", text("game.shot.next"))
+        self.caption = QLabel("")
+        self.caption.setProperty("role", "secondary")
+        self.caption.setFont(fonts.numeric_font(t.SECONDARY_PX))
+        close = push("", "shotCloseButton", role="icon", icon_name="close", icon_color=t.TEXT_2,
+                     accessible=title)
+        close.setFixedSize(t.CONTROL_H, t.CONTROL_H)
+        close.clicked.connect(self.accept)
+        self.prev.clicked.connect(lambda: self._step(-1))
+        self.next.clicked.connect(lambda: self._step(1))
+        row.addWidget(self.prev)
+        row.addWidget(self.next)
+        row.addSpacing(8)
+        row.addWidget(self.caption, 1)
+        row.addWidget(close)
+        box.addLayout(row)
+        cache.loaded.connect(self._on_loaded)
+        QShortcut(QKeySequence(Qt.Key.Key_Left), self, lambda: self._step(-1))
+        QShortcut(QKeySequence(Qt.Key.Key_Right), self, lambda: self._step(1))
+        self.finished.connect(lambda _r: self.setObjectName(""))
+        self._show()
+
+    def _step(self, delta: int) -> None:
+        if self._paths:
+            self._index = (self._index + delta) % len(self._paths)
+            self._show()
+
+    def _on_loaded(self, key: str) -> None:
+        if self._paths and key.endswith(f"|{self._paths[self._index]}"):
+            self._show()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().resizeEvent(event)
+        self._show()
+
+    def _show(self) -> None:
+        if not self._paths:
+            return
+        path = self._paths[self._index]
+        size = self.view.size()
+        pixmap = self._cache.request(path, max(1, size.width()), max(1, size.height()),
+                                     images.CONTAIN, self.devicePixelRatioF())
+        if pixmap is not None:
+            self.view.setPixmap(pixmap)
+            self.view.setProperty("shotSource", path)
+        name = self._text("game.shot.name", number=self._index + 1, title=self._title)
+        self.view.setAccessibleName(name)
+        self.caption.setText(f"{self._index + 1} / {len(self._paths)}")
+
+
+class VersionRow(QPushButton):
+    """One release: label, date and group; checkable, the recommended one marked."""
+
+    def __init__(self, text: CatalogText, version: dict, recommended: bool) -> None:
+        super().__init__()
+        self.setObjectName("versionRow")
+        self.setCheckable(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setMinimumHeight(48)
+        self.entry_id = version.get("entry_id", "")
+        self.setProperty("entryId", self.entry_id)
+        self.setStyleSheet(
+            f"QPushButton#versionRow {{ background: transparent; border: 1px solid transparent;"
+            f" border-radius: {t.RADIUS_S}px; text-align: left; padding: 0; }}"
+            f"QPushButton#versionRow:hover {{ background: {t.HOVER_FILL_RGBA}; }}"
+            f"QPushButton#versionRow:checked {{ background: {t.SELECT_FILL_RGBA};"
+            f" border-color: {t.LINE_STRONG_RGBA}; }}"
+            f"QPushButton#versionRow:focus {{ border: 2px solid {t.FOCUS}; }}")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(14, 6, 14, 6)
+        row.setSpacing(12)
+        label = QLabel(version.get("label") or version.get("version") or "")
+        label.setFont(fonts.numeric_font(t.BODY_PX, QFont.Weight.DemiBold))
+        label.setObjectName("versionLabel")
+        row.addWidget(label)
+        meta = " · ".join(part for part in (
+            version.get("edition", ""), version.get("group", "")) if part)
+        if meta:
+            extra = QLabel(meta)
+            extra.setProperty("role", "secondary")
+            row.addWidget(extra)
+        if recommended:
+            chip = QLabel(text("game.recommended"))
+            chip.setObjectName("recommendedChip")
+            chip.setProperty("role", "chip")
+            row.addWidget(chip)
+        row.addStretch(1)
+        date = QLabel(text.short_date(version.get("date", "")))
+        date.setProperty("role", "muted")
+        date.setFont(fonts.numeric_font(t.SECONDARY_PX))
+        row.addWidget(date)
+        for child in self.findChildren(QLabel):
+            child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        accessible = " ".join(filter(None, (label.text(), meta, text.short_date(
+            version.get("date", "")), text("game.recommended") if recommended else "")))
+        self.setAccessibleName(accessible)
+
+
+class GamePageView(QScrollArea):
+    """The catalog game page: hero, facts, description, screenshots, versions, source, actions."""
+
+    back_requested = Signal()
+
+    def __init__(self, workspace: CatalogWorkspace) -> None:
+        super().__init__()
+        self.ws = workspace
+        text = workspace.text
+        self.setObjectName("catalogGamePage")
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self._page: dict = {}
+        self._key = ""
+        self._entry = ""
+        self._link = ""
+        self._shots: list[str] = []
+        body = QWidget()
+        body.setProperty("role", "clear")
+        column = QVBoxLayout(body)
+        column.setContentsMargins(0, 0, 0, 28)
+        column.setSpacing(0)
+
+        self.hero = HeroBanner(workspace.images)
+        self.hero.setObjectName("catalogHero")
+        self.hero.setFixedHeight(340)
+        hero_box = QVBoxLayout(self.hero)
+        hero_box.setContentsMargins(PAD_X, 16, PAD_X, 24)
+        hero_box.setSpacing(12)
+        self.back = push(text("catalog.back"), "catalogBackButton", role="glass", icon_name="back",
+                         height=32)
+        self.back.clicked.connect(self.back_requested)
+        hero_box.addWidget(self.back, 0, Qt.AlignmentFlag.AlignLeft)
+        hero_box.addStretch(1)
+        hero_row = QHBoxLayout()
+        hero_row.setSpacing(28)
+        hero_box.addLayout(hero_row)
+        self.cover = CoverLabel(workspace.images, "catalogGameCover")
+        self.cover.setFixedSize(160, 240)
+        hero_row.addWidget(self.cover, 0, Qt.AlignmentFlag.AlignBottom)
+        info = QVBoxLayout()
+        info.setSpacing(10)
+        info.addStretch(1)
+        self.logo = QLabel()
+        self.logo.setObjectName("catalogGameLogo")
+        self.logo.hide()
+        info.addWidget(self.logo)
+        self.title = QLabel("")
+        self.title.setObjectName("catalogGameTitle")
+        self.title.setWordWrap(True)
+        self.title.setFont(fonts.px_font(36, QFont.Weight.Bold))
+        info.addWidget(self.title)
+        self.facts = ElideLabel("")
+        self.facts.setObjectName("catalogGameFacts")
+        self.facts.setProperty("role", "secondary")
+        self.facts.setFont(fonts.numeric_font(t.SECONDARY_PX))
+        info.addWidget(self.facts)
+        info.addSpacing(6)
+        actions = QHBoxLayout()
+        actions.setSpacing(10)
+        self.install = push(text("game.install"), "catalogInstallButton", role="primary",
+                            icon_name="download", icon_color=t.ON_ACCENT, height=t.PRIMARY_H,
+                            tip=text("tip.install"))
+        self.install.setMinimumWidth(148)
+        self.install.clicked.connect(self._on_install)
+        self.play = push(text("game.play"), "catalogPlayButton", role="primary", icon_name="play",
+                         icon_color=t.ON_ACCENT, height=t.PRIMARY_H, filled_icon=True)
+        self.play.setMinimumWidth(148)
+        self.play.clicked.connect(self._on_play)
+        self.update = push("", "catalogUpdateButton", role="glass", icon_name="update",
+                           height=t.PRIMARY_H)
+        self.update.clicked.connect(self._on_update)
+        self.download_only = push(text("game.download_only"), "catalogDownloadOnlyButton",
+                                  role="glass", height=t.PRIMARY_H, tip=text("tip.download_only"))
+        self.download_only.clicked.connect(lambda: self._on_install(download_only=True))
+        self.open_link = push(text("game.open_link"), "catalogOpenLinkButton", role="glass",
+                              icon_name="external", height=t.PRIMARY_H)
+        self.open_link.clicked.connect(self._on_open_link)
+        for widget in (self.install, self.play, self.update, self.download_only, self.open_link):
+            actions.addWidget(widget)
+        actions.addStretch(1)
+        info.addLayout(actions)
+        self.status = ElideLabel("")
+        self.status.setObjectName("catalogGameStatus")
+        self.status.setProperty("role", "secondary")
+        self.status.hide()
+        info.addWidget(self.status)
+        hero_row.addLayout(info, 1)
+        column.addWidget(self.hero)
+
+        self.columns = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self.columns.setContentsMargins(PAD_X, 20, PAD_X, 0)
+        self.columns.setSpacing(40)
+        left = QVBoxLayout()
+        left.setContentsMargins(0, 0, 0, 0)
+        left.setSpacing(10)
+        self.description = QLabel("")
+        self.description.setObjectName("catalogGameDescription")
+        self.description.setWordWrap(True)
+        self.description.setProperty("role", "secondary")
+        self.description.setStyleSheet(f"font-size: {t.BODY_L_PX}px; color: {t.TEXT_2};")
+        self.description.setTextFormat(Qt.TextFormat.PlainText)
+        left.addWidget(self.description)
+        self.read_more = push(text("game.read_more"), "catalogReadMore", role="link", height=22)
+        self.read_more.setCheckable(True)
+        self.read_more.toggled.connect(self._toggle_description)
+        left.addWidget(self.read_more, 0, Qt.AlignmentFlag.AlignLeft)
+        left.addSpacing(10)
+        self.shots_title = QLabel(text("game.shots"))
+        self.shots_title.setProperty("role", "section")
+        left.addWidget(self.shots_title)
+        self.shot_row = QHBoxLayout()
+        self.shot_row.setSpacing(10)
+        self.shot_buttons: list[QPushButton] = []
+        for number in range(6):
+            shot = QPushButton()
+            shot.setObjectName(f"catalogShot{number}")
+            shot.setProperty("role", "icon")
+            shot.setFixedSize(QSize(200, 113))
+            shot.setIconSize(QSize(196, 109))
+            shot.setCursor(Qt.CursorShape.PointingHandCursor)
+            shot.clicked.connect(lambda _c=False, n=number: self._open_shot(n))
+            shot.hide()
+            self.shot_buttons.append(shot)
+            self.shot_row.addWidget(shot)
+        self.shot_row.addStretch(1)
+        left.addLayout(self.shot_row)
+        left.addStretch(1)
+        right = QVBoxLayout()
+        right.setContentsMargins(0, 0, 0, 0)
+        right.setSpacing(8)
+        versions_title = QLabel(text("game.versions"))
+        versions_title.setProperty("role", "section")
+        right.addWidget(versions_title)
+        self.versions_box = QVBoxLayout()
+        self.versions_box.setSpacing(2)
+        right.addLayout(self.versions_box)
+        self._version_group = QButtonGroup(self)
+        self._version_group.setExclusive(True)
+        right.addSpacing(12)
+        source_title = QLabel(text("game.source"))
+        source_title.setProperty("role", "section")
+        right.addWidget(source_title)
+        source_row = QHBoxLayout()
+        source_row.setSpacing(8)
+        self.source = ElideLabel("")
+        self.source.setObjectName("catalogSourceLine")
+        self.source_menu_button = icon_button("chevron", "catalogSourceButton",
+                                              text("game.source.menu"))
+        self.source_menu = QMenu(self)
+        self.source_menu.setObjectName("catalogSourceMenu")
+        self.source_menu_button.setMenu(self.source_menu)
+        source_row.addWidget(self.source, 1)
+        source_row.addWidget(self.source_menu_button)
+        right.addLayout(source_row)
+        right.addStretch(1)
+        self.left_box = QWidget()
+        self.left_box.setProperty("role", "clear")
+        self.left_box.setLayout(left)
+        self.right_box = QWidget()
+        self.right_box.setProperty("role", "clear")
+        self.right_box.setLayout(right)
+        self.columns.addWidget(self.left_box, 3)
+        self.columns.addWidget(self.right_box, 2)
+        column.addLayout(self.columns)
+        column.addStretch(1)
+        self.setWidget(body)
+        self.viewport().installEventFilter(self)
+        workspace.images.loaded.connect(self._on_image)
+
+    # --- layout ------------------------------------------------------------------------
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt override
+        if watched is self.viewport() and event.type() == QEvent.Type.Resize:
+            self._fit()
+        return super().eventFilter(watched, event)
+
+    def _fit(self) -> None:
+        width = self.viewport().width()
+        height = self.ws.height() or 700
+        self.hero.setFixedHeight(max(300, min(420, round(height * 0.42))))
+        wide = width >= 1040
+        self.columns.setDirection(QBoxLayout.Direction.LeftToRight if wide
+                                  else QBoxLayout.Direction.TopToBottom)
+        cover_h = min(300, self.hero.height() - 16 - 32 - 12 - 24)
+        self.cover.setFixedSize(round(cover_h / t.COVER_RATIO), cover_h)
+        self._render_logo()
+        self._sync_description()
+
+    # --- filling -----------------------------------------------------------------------
+
+    def open(self, card: dict) -> None:
+        text = self.ws.text
+        self._key = card.get("key", "")
+        self._page = dict(card)
+        self._entry = ""
+        self._link = ""
+        self._shots = []
+        self.read_more.setChecked(False)
+        self.status.hide()
+        self.title.setText(card.get("title", ""))
+        self.title.setAccessibleName(card.get("title", ""))
+        self.description.setText("")
+        self.facts.setText("")
+        self.source.setText(text("game.source.loading"))
+        self._clear_versions()
+        self._fill(card)
+        self.verticalScrollBar().setValue(0)
+
+    def key(self) -> str:
+        return self._key
+
+    def apply_page(self, page: dict) -> None:
+        if page.get("key") != self._key:
+            return
+        self._page = {**self._page, **page}
+        self._fill(self._page)
+
+    def _fill(self, page: dict) -> None:
+        text = self.ws.text
+        title = page.get("title", "")
+        self.title.setText(title)
+        hero_path = page.get("hero_path", "")
+        self.hero.set_art(hero_path, page.get("cover_path", ""), title)
+        self.cover.set_cover(page.get("cover_path", ""), title)
+        self.cover.setVisible(not hero_path)
+        facts = []
+        genres = page.get("genres") or []
+        if genres:
+            facts.append(", ".join(genres[:3]))
+        release = text.short_date(page.get("release_date", ""))
+        if release:
+            facts.append(f"{release} {page['release_date'][:4]}")
+        versions = page.get("versions")
+        count = len(versions) if isinstance(versions, list) else int(versions or 0)
+        if count:
+            facts.append(text("game.versions.one" if count == 1 else "game.versions.many",
+                              count=count))
+        self.facts.setText("  ·  ".join(facts))
+        self.description.setText(page.get("description", ""))
+        self.read_more.setVisible(bool(page.get("description")))
+        self._sync_description()
+        self._shots = [p for p in page.get("screenshot_paths") or [] if p][:6]
+        self.shots_title.setVisible(bool(self._shots))
+        for index, button in enumerate(self.shot_buttons):
+            button.setVisible(index < len(self._shots))
+            if index < len(self._shots):
+                button.setAccessibleName(text("game.shot.name", number=index + 1, title=title))
+        self._render_shots()
+        if isinstance(versions, list):
+            self._fill_versions(versions)
+        self._render_logo()
+        self._sync_actions()
+
+    def _sync_description(self) -> None:
+        metrics = self.description.fontMetrics()
+        if self.read_more.isChecked():
+            self.description.setMaximumHeight(16777215)
+        else:
+            self.description.setMaximumHeight(metrics.lineSpacing() * 3 + 2)
+        width = max(1, self.description.width())
+        needed = metrics.boundingRect(0, 0, width, 100000, Qt.TextFlag.TextWordWrap,
+                                      self.description.text()).height()
+        self.read_more.setVisible(needed > metrics.lineSpacing() * 3 + 2
+                                  or self.read_more.isChecked())
+
+    def _toggle_description(self, expanded: bool) -> None:
+        text = self.ws.text
+        self.read_more.setText(text("game.read_less" if expanded else "game.read_more"))
+        self._sync_description()
+
+    def _clear_versions(self) -> None:
+        for button in list(self._version_group.buttons()):
+            self._version_group.removeButton(button)
+            button.setParent(None)
+            button.deleteLater()
+
+    def _fill_versions(self, versions: list[dict]) -> None:
+        current = self._entry
+        self._clear_versions()
+        if not versions:
+            return
+        recommended = next((v["entry_id"] for v in versions if v.get("recommended_link")),
+                           versions[0].get("entry_id", ""))
+        for version in versions:
+            entry = version.get("entry_id", "")
+            row = VersionRow(self.ws.text, version, entry == versions[0].get("entry_id"))
+            row.clicked.connect(lambda _c=False, e=entry: self._choose(e))
+            self._version_group.addButton(row)
+            self.versions_box.addWidget(row)
+        self._entry = current if any(v.get("entry_id") == current for v in versions) else (
+            versions[0].get("entry_id", "") or recommended)
+        for button in self._version_group.buttons():
+            button.setChecked(button.property("entryId") == self._entry)
+        self._fill_source()
+
+    def version(self) -> dict:
+        versions = self._page.get("versions")
+        for version in versions if isinstance(versions, list) else []:
+            if isinstance(version, dict) and version.get("entry_id") == self._entry:
+                return version
+        return {}
+
+    def _choose(self, entry_id: str) -> None:
+        if entry_id == self._entry:
+            return
+        self._entry = entry_id
+        self._link = ""
+        self._fill_source()
+        if not self.version().get("details_loaded"):
+            self.source.setText(self.ws.text("game.source.loading"))
+            self.ws.load_details(self._key, entry_id)
+        self._sync_actions()
+
+    def _links(self) -> list[dict]:
+        return [link for link in self.version().get("links") or [] if isinstance(link, dict)]
+
+    def _fill_source(self) -> None:
+        text = self.ws.text
+        version = self.version()
+        links = self._links()
+        self.source_menu.clear()
+        if not links:
+            loading = not version.get("details_loaded")
+            self.source.setText(text("game.source.loading" if loading else "game.source.none"))
+            self.source_menu_button.setVisible(False)
+            self._sync_actions()
+            return
+        urls = [link.get("url", "") for link in links]
+        if self._link not in urls:
+            recommended = version.get("recommended_link", "")
+            self._link = recommended if recommended in urls else urls[0]
+        for link in links:
+            url = link.get("url", "")
+            action = self.source_menu.addAction(self._link_text(link))
+            action.setCheckable(True)
+            action.setChecked(url == self._link)
+            action.setObjectName("sourceLink")
+            action.triggered.connect(lambda _c=False, u=url: self._pick_link(u))
+        self.source_menu_button.setVisible(len(links) > 1)
+        self.source.setText(self._link_text(self.link()))
+        self._sync_actions()
+
+    def _link_text(self, link: dict) -> str:
+        text = self.ws.text
+        host = link.get("label") or link.get("host") or ""
+        manual = link.get("kind") == "manual"
+        return text("game.source.manual" if manual else "game.source.auto", host=host)
+
+    def link(self) -> dict:
+        return next((link for link in self._links() if link.get("url") == self._link), {})
+
+    def _pick_link(self, url: str) -> None:
+        self._link = url
+        self._fill_source()
+
+    def _sync_actions(self) -> None:
+        text = self.ws.text
+        page = self._page
+        installed = bool(page.get("installed_game_id"))
+        can_install = self.ws.installs_available()
+        link = self.link()
+        manual = link.get("kind") == "manual"
+        self.play.setVisible(installed)
+        self.install.setVisible(not installed and not manual and can_install)
+        self.install.setEnabled(bool(self._entry) and bool(link or not self._links()))
+        self.download_only.setVisible(not installed and not manual and can_install)
+        self.open_link.setVisible(manual and bool(link))
+        update = installed and page.get("update_available")
+        if update:
+            label = text("game.update_to", label=page.get("latest_label", ""))
+            self.update.setText(label)
+            self.update.setAccessibleName(label)
+        self.update.setVisible(bool(update) and can_install)
+        if not can_install and not installed and not manual:
+            self.status.setText(text("game.install.unavailable"))
+            self.status.show()
+
+    def show_error(self, message: str) -> None:
+        self.status.setText(self.ws.text("game.load.error", message=message))
+        self.status.setStyleSheet(f"color: {t.FAIL};")
+        self.status.show()
+
+    # --- art ---------------------------------------------------------------------------
+
+    def _render_logo(self) -> None:
+        path = self._page.get("logo_path", "") if self._page.get("hero_path") else ""
+        if not path:
+            self.logo.hide()
+            self.title.show()
+            return
+        box_h = max(64, min(120, round(self.hero.height() * 0.28)))
+        box_w = min(440, max(240, round(self.hero.width() * 0.34)))
+        pixmap = self.ws.images.request(path, box_w, box_h, images.CONTAIN,
+                                        self.devicePixelRatioF())
+        if pixmap is None:
+            self.logo.hide()
+            self.title.show()
+            return
+        self.logo.setPixmap(pixmap)
+        self.logo.setProperty("logoSource", path)
+        self.logo.setAccessibleName(self.title.text())
+        self.logo.show()
+        self.title.hide()
+
+    def _render_shots(self) -> None:
+        for index, path in enumerate(self._shots):
+            pixmap = self.ws.images.request(path, 196, 109, images.FILL, self.devicePixelRatioF())
+            if pixmap is not None:
+                self.shot_buttons[index].setIcon(pixmap)
+                self.shot_buttons[index].setProperty("shotSource", path)
+
+    def _on_image(self, key: str) -> None:
+        path = key.split("|", 2)[2]
+        if path in self._shots:
+            self._render_shots()
+        if path == self._page.get("logo_path"):
+            self._render_logo()
+
+    def _open_shot(self, index: int) -> None:
+        if index < len(self._shots):
+            ShotDialog(self.ws.text, self.ws.images, self._shots, index,
+                       self._page.get("title", ""), self).open()
+
+    # --- actions -----------------------------------------------------------------------
+
+    def _on_install(self, download_only: bool = False) -> None:
+        version = self.version()
+        self.ws.start_install(self._key, self._entry, title=self._page.get("title", ""),
+                              label=version.get("label", ""),
+                              cover_path=self._page.get("cover_path", ""),
+                              link_url=self._link or None, download_only=download_only)
+
+    def _on_update(self) -> None:
+        page = self._page
+        latest = (page.get("versions") or [{}])[0] if isinstance(page.get("versions"), list) else {}
+        self.ws.start_install(self._key, latest.get("entry_id", "") or self._entry,
+                              title=page.get("title", ""), label=page.get("latest_label", ""),
+                              cover_path=page.get("cover_path", ""),
+                              update_game_id=page.get("installed_game_id") or None)
+
+    def _on_play(self) -> None:
+        if self._page.get("installed_game_id"):
+            self.ws.play_requested.emit(self._page["installed_game_id"])
+
+    def _on_open_link(self) -> None:
+        url = self.link().get("url", "")
+        if url:
+            self.ws.open_url(QUrl(url))
+
+
+class CatalogWorkspace(QWidget):
+    """Grouped catalog grid, game page and Descargas, behind the catalog panel interface."""
+
+    game_added = Signal(str)
+    library_changed = Signal(str)
+    play_requested = Signal(str)
+    install_started = Signal(str, bool)  # title, is an update
+    idle = Signal()
+    page_changed = Signal(str)
+    activity_changed = Signal(int)
+
+    def __init__(self, catalog: Any, library: Any, installs: Callable[[], Any],
+                 cache: images.ImageCache, language: str = "es",
+                 parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("catalogWorkspace")
+        self.catalog = catalog
+        self.library = library
+        self.images = cache
+        self.text = CatalogText(language)
+        self.language = language
+        self.open_url: Callable[[QUrl], Any] = QDesktopServices.openUrl
+        self._runner = TaskRunner(self, max_threads=4)
+        self._runner.idle.connect(self._maybe_idle)
+        self._cancel = threading.Event()
+        self._search_gen = 0
+        self._loaded = 0
+        self._total = 0
+        self._loading_more = False
+        self._cards: dict[str, dict] = {}
+        self._library: list[dict] = []
+        self._library_dirty = True
+        self._art_asked: set[str] = set()
+        self._art_queue: deque[str] = deque()
+        self._art_running: set[str] = set()
+        self._art_supported = supports(catalog, "game_art")
+        self._closing = False
+        self._build(installs, language)
+        self.downloads.activity_changed.connect(self.activity_changed)
+        self.downloads.library_changed.connect(self.library_changed)
+        self.downloads.play_requested.connect(self.play_requested)
+        self.downloads.browse_requested.connect(lambda: self.page_changed.emit("catalog"))
+        self.downloads.idle.connect(self._maybe_idle)
+        cache.loaded.connect(self._on_image)
+        self.search()
+        self._load_age()
+
+    # --- building --------------------------------------------------------------------
+
+    def _build(self, installs: Callable[[], Any], language: str) -> None:
+        text = self.text
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self.stack = QStackedWidget()
+        self.stack.setObjectName("catalogStack")
+        outer.addWidget(self.stack)
+
+        browse = QWidget()
+        browse.setObjectName("catalogBrowsePage")
+        column = QVBoxLayout(browse)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        bar = QWidget()
+        bar.setObjectName("catalogToolbar")
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(PAD_X, 4, PAD_X, 14)
+        row.setSpacing(10)
+        self.search_input = SearchField("catalogSearchInput", text("catalog.games.search"),
+                                        text("catalog.games.search.name"), height=t.SEARCH_H)
+        self.search_input.setMaximumWidth(560)
+        self.search_input.setMinimumWidth(240)
+        self.search_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.search_input.textChanged.connect(self._schedule_search)
+        self.search_input.returnPressed.connect(self.search)
+        self.sort = QComboBox()
+        self.sort.setObjectName("catalogSort")
+        self.sort.setAccessibleName(text("catalog.sort.name"))
+        self.sort.setMinimumHeight(t.SEARCH_H)
+        self.sort.addItem(icons.icon("sort", t.TEXT_2, size=16), text("sort.recent"), "recent")
+        self.sort.addItem(icons.icon("sort", t.TEXT_2, size=16), text("sort.az"), "az")
+        self.sort.currentIndexChanged.connect(self.search)
+        row.addWidget(self.search_input, 1)
+        row.addWidget(self.sort)
+        row.addStretch(0)
+        row.addSpacing(8)
+        self.count_label = QLabel("")
+        self.count_label.setObjectName("catalogCount")
+        self.count_label.setFont(fonts.numeric_font(t.SECONDARY_PX, QFont.Weight.DemiBold))
+        self.age_label = QLabel("")
+        self.age_label.setObjectName("catalogAge")
+        self.age_label.setProperty("role", "muted")
+        self.age_label.setFont(fonts.numeric_font(t.SECONDARY_PX))
+        self.refresh_button = icon_button("refresh", "catalogRefreshButton",
+                                          text("catalog.refresh"))
+        self.refresh_button.clicked.connect(self.refresh_index)
+        row.addWidget(self.count_label)
+        row.addWidget(self.age_label)
+        row.addWidget(self.refresh_button)
+        column.addWidget(bar)
+        self.sync_bar = QProgressBar()
+        self.sync_bar.setObjectName("catalogSyncBar")
+        self.sync_bar.setTextVisible(False)
+        self.sync_bar.setFixedHeight(3)
+        self.sync_bar.hide()
+        column.addWidget(self.sync_bar)
+        self.message = ElideLabel("")
+        self.message.setObjectName("catalogMessage")
+        self.message.setProperty("role", "secondary")
+        self.message.setContentsMargins(PAD_X, 0, PAD_X, 8)
+        self.message.hide()
+        column.addWidget(self.message)
+        grid_box = QWidget()
+        grid_row = QHBoxLayout(grid_box)
+        grid_row.setContentsMargins(PAD_X - covers.RING, 0, PAD_X - covers.RING - 8, 0)
+        self.grid = covers.CoverGrid("catalogGrid", text("catalog.grid.name"), language=language)
+        self.grid.itemActivated.connect(self._open_item)
+        self.grid.itemClicked.connect(self._open_item)
+        self.grid.near_end.connect(self.load_more)
+        self.grid.viewport_moved.connect(self._queue_art)
+        self.grid.covers_resized.connect(self._refresh_art)
+        grid_row.addWidget(self.grid)
+        column.addWidget(grid_box, 1)
+        self.empty_label = QLabel("")
+        self.empty_label.setObjectName("catalogEmptyLabel")
+        self.empty_label.setProperty("role", "secondary")
+        self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_label.hide()
+        column.addWidget(self.empty_label)
+        column.addSpacing(12)
+        self.browse_page = browse
+        self.stack.addWidget(browse)
+
+        self.game_page = GamePageView(self)
+        self.game_page.back_requested.connect(self.show_browse)
+        self.stack.addWidget(self.game_page)
+        self.downloads = DownloadsView(installs, self.library, self.images, language)
+        self.stack.addWidget(self.downloads)
+        self.job_list = self.downloads.job_list
+
+    # --- pages -----------------------------------------------------------------------
+
+    def show_browse(self) -> None:
+        if self.stack.currentWidget() is self.downloads:
+            self.stack.setCurrentWidget(self.browse_page)
+        elif self.stack.currentWidget() is self.game_page:
+            self.stack.setCurrentWidget(self.browse_page)
+            self.grid.setFocus()
+            self.page_changed.emit("catalog")
+        if self._library_dirty:
+            self.search()
+
+    def show_game(self, key: str) -> None:
+        card = self._cards.get(key, {"key": key, "title": ""})
+        self.game_page.open(card)
+        self.stack.setCurrentWidget(self.game_page)
+        self.page_changed.emit("game")
+        self.game_page.back.setFocus()
+        self._load_page(key)
+
+    def show_downloads(self) -> None:
+        self.stack.setCurrentWidget(self.downloads)
+        self.downloads.load()
+
+    def downloads_shown(self) -> bool:
+        return self.stack.currentWidget() is self.downloads
+
+    def game_page_shown(self) -> bool:
+        return self.stack.currentWidget() is self.game_page
+
+    # --- library badges --------------------------------------------------------------
+
+    def set_library(self, games: list[dict]) -> None:
+        self._library = [dict(g) for g in games]
+        self._library_dirty = True
+        if self.isVisible() and self.stack.currentWidget() is self.browse_page:
+            self.search(keep=True)
+
+    # --- search ----------------------------------------------------------------------
+
+    def _schedule_search(self) -> None:
+        if not hasattr(self, "_search_timer"):
+            self._search_timer = QTimer(self)
+            self._search_timer.setSingleShot(True)
+            self._search_timer.setInterval(SEARCH_DELAY_MS)
+            self._search_timer.timeout.connect(self.search)
+        self._search_timer.start()
+
+    def search(self, *_args: object, keep: bool = False) -> None:
+        if self._closing:
+            return
+        self._search_gen += 1
+        gen = self._search_gen
+        query = self.search_input.text().strip()
+        sort = self.sort.currentData() or "recent"
+        library = list(self._library) if self._library_dirty else None
+        catalog = self.catalog
+
+        def work() -> object:
+            if library is not None and supports(catalog, "set_library"):
+                try:
+                    catalog.set_library(library)
+                except NotImplementedError:
+                    pass
+            return catalog.search_games(query, sort=sort, offset=0, limit=PAGE)
+
+        self._runner.start(f"search:{gen}", guarded(work),
+                           lambda result: self._on_results(gen, result, replace=True, keep=keep),
+                           lambda message: self._on_search_error(gen, message))
+
+    def load_more(self) -> None:
+        if self._loading_more or self._loaded >= self._total or self._closing:
+            return
+        self._loading_more = True
+        gen = self._search_gen
+        query = self.search_input.text().strip()
+        sort = self.sort.currentData() or "recent"
+        offset = self._loaded
+        catalog = self.catalog
+        self._runner.start(
+            f"more:{gen}:{offset}",
+            guarded(lambda: catalog.search_games(query, sort=sort, offset=offset, limit=PAGE)),
+            lambda result: self._on_results(gen, result, replace=False),
+            lambda message: self._on_search_error(gen, message))
+
+    def _on_results(self, gen: int, result: object, *, replace: bool, keep: bool = False) -> None:
+        if not replace:
+            self._loading_more = False
+        elif gen == self._search_gen:
+            self._loading_more = False
+        if gen != self._search_gen or self._closing:
+            return
+        if result is UNSUPPORTED or not isinstance(result, dict):
+            self._show_message(self.text("game.install.unavailable"))
+            return
+        if replace:
+            self._library_dirty = False
+        items = [card for card in result.get("items") or [] if isinstance(card, dict)]
+        self._total = int(result.get("total") or 0)
+        current_key = None
+        scroll = 0
+        if replace:
+            current = self.grid.currentItem()
+            current_key = current.data(covers.KEY_ROLE) if (current and keep) else None
+            scroll = self.grid.verticalScrollBar().value() if keep else 0
+            self.grid.clear()
+            self._loaded = 0
+            if not keep:
+                self._art_queue.clear()
+        for card in items:
+            self._cards[card["key"]] = {**self._cards.get(card["key"], {}), **card}
+            item = QListWidgetItem()
+            self._fill_card(item, self._cards[card["key"]])
+            self.grid.addItem(item)
+            if current_key == card["key"]:
+                self.grid.setCurrentItem(item)
+        self._loaded += len(items)
+        if replace and keep:
+            self.grid.verticalScrollBar().setValue(scroll)
+        self.count_label.setText(self.text("catalog.games.one" if self._total == 1
+                                           else "catalog.games.many",
+                                           count=self.text.number(self._total)))
+        empty = self._total == 0
+        query = self.search_input.text().strip()
+        self.empty_label.setText(self.text("catalog.games.empty" if query
+                                           else "catalog.games.empty_index"))
+        self.empty_label.setVisible(empty)
+        self.grid.setVisible(not empty)
+        self.message.hide()
+        QTimer.singleShot(0, self, self._queue_art)
+        QTimer.singleShot(0, self, self._fill_viewport)
+
+    def _fill_viewport(self) -> None:
+        """Infinite scroll also needs a next page when the first one does not fill the view."""
+        if self._closing or self._loaded >= self._total or not self.grid.isVisible():
+            return
+        self.grid.doItemsLayout()
+        bar = self.grid.verticalScrollBar()
+        if bar.maximum() - bar.value() < self.grid.cell_height():
+            self.load_more()
+
+    def _on_search_error(self, gen: int, message: str) -> None:
+        self._loading_more = False
+        if gen == self._search_gen:
+            self._show_message(self.text("catalog.error", message=message))
+
+    def _show_message(self, text: str) -> None:
+        self.message.setText(text)
+        self.message.show()
+
+    def _caption(self, card: dict) -> str:
+        parts = [card.get("latest_label", "")]
+        date = self.text.short_date(card.get("latest_date", ""))
+        if date:
+            parts.append(date)
+        return " · ".join(part for part in parts if part)
+
+    def _fill_card(self, item: QListWidgetItem, card: dict) -> None:
+        badge = "update" if card.get("update_available") else (
+            "installed" if card.get("installed_game_id") else "")
+        covers.set_card(item, title=card.get("title", ""), caption=self._caption(card),
+                        key=card["key"], badge=badge, language=self.language)
+        self._set_art(item, card)
+
+    def _set_art(self, item: QListWidgetItem, card: dict) -> None:
+        size = self.grid.cover_size()
+        path = card.get("cover_path", "")
+        pixmap = (self.images.request(path, size.width(), size.height(), images.FILL,
+                                      self.devicePixelRatioF()) if path else None)
+        item.setData(covers.ART_ROLE, pixmap)
+
+    def _refresh_art(self) -> None:
+        for row in range(self.grid.count()):
+            item = self.grid.item(row)
+            card = self._cards.get(item.data(covers.KEY_ROLE))
+            if card is not None:
+                self._set_art(item, card)
+
+    def _on_image(self, key: str) -> None:
+        path = key.split("|", 2)[2]
+        for row in self.grid.visible_rows():
+            item = self.grid.item(row)
+            card = self._cards.get(item.data(covers.KEY_ROLE))
+            if card is not None and card.get("cover_path") == path:
+                self._set_art(item, card)
+
+    def _open_item(self, item: QListWidgetItem) -> None:
+        key = item.data(covers.KEY_ROLE)
+        if key:
+            self.show_game(key)
+
+    # --- art for visible cards -------------------------------------------------------
+
+    def _queue_art(self) -> None:
+        if not self._art_supported or self._closing:
+            return
+        wanted = []
+        for row in self.grid.visible_rows():
+            key = self.grid.item(row).data(covers.KEY_ROLE)
+            card = self._cards.get(key) or {}
+            if card.get("cover_path") or key in self._art_asked:
+                continue
+            if card.get("art_state", "unknown") == "cached":
+                continue
+            wanted.append(key)
+        self._art_queue = deque(wanted[:ART_QUEUE])
+        self._pump_art()
+
+    def _pump_art(self) -> None:
+        while self._art_queue and len(self._art_running) < ART_RUNNING and self._art_supported:
+            key = self._art_queue.popleft()
+            if key in self._art_asked:
+                continue
+            self._art_asked.add(key)
+            self._art_running.add(key)
+            self._runner.start(f"art:{key}",
+                               guarded(lambda k=key, c=self.catalog, stop=self._cancel:
+                                       c.game_art(k, cancel=stop)),
+                               lambda result, k=key: self._on_art(k, result),
+                               lambda _message, k=key: self._on_art(k, None))
+
+    def art_queue(self) -> list[str]:
+        return list(self._art_queue)
+
+    def art_running(self) -> set[str]:
+        return set(self._art_running)
+
+    def _on_art(self, key: str, result: object) -> None:
+        self._art_running.discard(key)
+        if result is UNSUPPORTED:
+            self._art_supported = False
+            self._art_queue.clear()
+            return
+        if isinstance(result, dict) and not self._closing:
+            card = self._cards.setdefault(key, {"key": key})
+            for field in ("cover_path", "art_state", "hero_path", "logo_path"):
+                if field in result:
+                    card[field] = result[field]
+            for row in range(self.grid.count()):
+                item = self.grid.item(row)
+                if item.data(covers.KEY_ROLE) == key:
+                    self._set_art(item, card)
+            if self.game_page.key() == key:
+                self.game_page.apply_page(result)
+        self._pump_art()
+
+    # --- game page loading -------------------------------------------------------------
+
+    def _load_page(self, key: str) -> None:
+        catalog, cancel = self.catalog, self._cancel
+
+        def page_done(result: object) -> None:
+            if isinstance(result, dict) and self.game_page.key() == key:
+                self.game_page.apply_page(result)
+                self.load_details(key, None)
+
+        self._runner.start(f"page:{key}:{self._search_gen}:{id(self.game_page)}",
+                           guarded(lambda: catalog.get_game(key)), page_done,
+                           lambda message: self._page_error(key, message))
+        if self._art_supported:
+            self._runner.start(
+                f"pageart:{key}",
+                guarded(lambda: catalog.game_art(key, hero=True, screenshots=True, cancel=cancel)),
+                lambda result: self._on_page_art(key, result), lambda _message: None)
+
+    def _on_page_art(self, key: str, result: object) -> None:
+        if result is UNSUPPORTED:
+            self._art_supported = False
+        elif isinstance(result, dict) and self.game_page.key() == key:
+            self.game_page.apply_page(result)
+
+    def load_details(self, key: str, entry_id: str | None) -> None:
+        if not supports(self.catalog, "game_details"):
+            return
+        catalog, cancel = self.catalog, self._cancel
+
+        def done(result: object) -> None:
+            if isinstance(result, dict) and self.game_page.key() == key:
+                self.game_page.apply_page(result)
+
+        self._runner.start(f"details:{key}:{entry_id}",
+                           guarded(lambda: catalog.game_details(key, entry_id, cancel=cancel)),
+                           done, lambda message: self._page_error(key, message))
+
+    def _page_error(self, key: str, message: str) -> None:
+        if self.game_page.key() == key and not self._closing:
+            self.game_page.show_error(message)
+
+    # --- index age and refresh -------------------------------------------------------
+
+    def _load_age(self) -> None:
+        if not supports(self.catalog, "index_age"):
+            self.age_label.hide()
+            return
+
+        def done(age: object) -> None:
+            if age is UNSUPPORTED:
+                self.age_label.hide()
+            else:
+                self.age_label.setText(self.text.age(age if isinstance(age, (int, float)) else None))
+                self.age_label.show()
+
+        self._runner.start("age", guarded(self.catalog.index_age), done, lambda _m: None)
+
+    def refresh_index(self) -> None:
+        if self._closing or not supports(self.catalog, "sync_index"):
+            return
+        catalog, cancel = self.catalog, self._cancel
+
+        def progress(*args: object) -> None:
+            pass
+
+        def done(_result: object) -> None:
+            self.sync_bar.hide()
+            self.refresh_button.setEnabled(True)
+            self._load_age()
+            self.search(keep=True)
+
+        def failed(message: str) -> None:
+            self.sync_bar.hide()
+            self.refresh_button.setEnabled(True)
+            self._show_message(self.text("catalog.refresh.failed", message=message))
+
+        if self._runner.start("sync", guarded(lambda: catalog.sync_index(
+                progress, cancel, incremental=True)), done, failed):
+            self.refresh_button.setEnabled(False)
+            self.sync_bar.setRange(0, 0)
+            self.sync_bar.show()
+            self.age_label.setText(self.text("catalog.refreshing"))
+
+    # --- installs --------------------------------------------------------------------
+
+    def installs_available(self) -> bool:
+        return self.downloads.available()
+
+    def start_install(self, key: str, entry_id: str, *, title: str = "", label: str = "",
+                      cover_path: str = "", link_url: str | None = None,
+                      update_game_id: str | None = None, download_only: bool = False) -> bool:
+        card = self._cards.get(key, {})
+        started = self.downloads.start(key, entry_id, title=title or card.get("title", ""),
+                                       label=label or card.get("latest_label", ""),
+                                       cover_path=cover_path or card.get("cover_path", ""),
+                                       link_url=link_url, update_game_id=update_game_id,
+                                       download_only=download_only)
+        if started:
+            self.install_started.emit(title or card.get("title", ""), bool(update_game_id))
+        return started
+
+    def start_local(self, path: str, name: str | None = None) -> bool:
+        started = self.downloads.start("", "", title=name or "", local_path=path, name=name)
+        if started:
+            self.install_started.emit(name or path, False)
+        return started
+
+    # --- lifecycle -------------------------------------------------------------------
+
+    def is_busy(self) -> bool:
+        return bool(self._runner.active_count) or self.downloads.is_busy()
+
+    def cancel_all(self) -> None:
+        self._closing = True
+        self._cancel.set()
+        self._art_queue.clear()
+        self.downloads.cancel_all()
+
+    def _maybe_idle(self) -> None:
+        if not self.is_busy():
+            self.idle.emit()
+
+    def close_dialogs(self) -> None:
+        for dialog in self.findChildren(QDialog):
+            if shiboken6.isValid(dialog):
+                dialog.reject()

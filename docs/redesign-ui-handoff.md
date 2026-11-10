@@ -1,6 +1,6 @@
 # Redesign UI handoff (child `ui`, branch `feat/4-redesign-ui`)
 
-Status: milestone 1 done (tokens, font, icons, shell, library hero and cover grid). This file is
+Status: milestones 1-2 done (shell and library; grouped catalog, game page and the Descargas view). This file is
 updated after each milestone; the final version holds the score and the remaining defects.
 
 ## Milestone 1: tokens, font, icons, shell, library
@@ -40,6 +40,36 @@ Verification (milestone 1)
   `test_art_fit.py` + `test_visual_integration.py` 53 passed.
 - Captures: `/home/lino/AI/personal/games/.tmp/gamedock-redesign/ui-shots/m1/` (library with 3 and 1
   games, updates, failure, without hero, without any art, empty), 1100x740 / 1440x900 / 1920x1080.
+
+## Milestone 2: catalog grid, game page (and the Descargas view they feed)
+
+What works
+- `ui/catalog_games.py` `CatalogWorkspace` (objectName `catalogWorkspace`) is used when the catalog
+  service implements `search_games` (contract stubs are detected by `workers.supports`); otherwise
+  the page-level `CatalogPanel` stays (tests outside the ui row drive it).
+- Browse: large search (debounced 250 ms), sort Más recientes / A-Z, "N juegos", the index age
+  ("Actualizado hace 2 h") with a refresh button (`sync_index(incremental=True)`), a 2:3 cover grid
+  from `search_games`, infinite scroll (next page near the end, and when a page does not fill the
+  view), captions "v1.3 · 30 oct", badges Instalado (white outline) and Actualización (violet).
+  `set_library(records)` runs before a search after the library changed.
+- Missing covers: `game_art(key)` only for visible cards (queue of at most 8, 2 running, once per key
+  per session); typographic covers meanwhile and on failure.
+- Game page (same view, Volver): full-bleed hero (hero art or the cover-colour ground with the
+  cover), logo or title, facts (genres, release date, number of versions), description in three
+  lines with Leer más, a screenshot strip (click opens `shotDialog` with previous/next), Versions as
+  rows (newest first, the newest marked Recomendada; choosing an older one loads its links), the
+  source in one line ("Pixeldrain, automática") with a menu of every link (manual hosts say they open
+  the browser and swap Instalar for "Abrir en el navegador"), Instalar (gradient) and Solo descargar;
+  installed: Jugar and "Actualizar a vX".
+- Instalar runs `InstallService.start` on the Descargas pool and shows a one-line notice with Ver
+  plus the sidebar badge, without leaving the page.
+
+Verification (milestone 2)
+- `tests/test_redesign_ui.py` 34 passed (adds grid paging, debounce, bounded visible-only art,
+  typographic covers, badges, game page versions and source, screenshots, installed page, legacy
+  fallback, install flows).
+- Captures: `/home/lino/AI/personal/games/.tmp/gamedock-redesign/ui-shots/m2/` (catalog grid,
+  scrolled, game page with art / without art / installed, Descargas with every row state).
 
 ## Font
 

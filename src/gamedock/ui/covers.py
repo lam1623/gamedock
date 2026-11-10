@@ -301,6 +301,10 @@ class CoverGrid(QListWidget):
         self._relayout()
         self._moved.start()
 
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().showEvent(event)
+        self._moved.start()
+
     def _on_scroll(self, value: int) -> None:
         self._moved.start()
         bar = self.verticalScrollBar()

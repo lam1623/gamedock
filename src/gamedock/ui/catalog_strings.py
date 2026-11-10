@@ -84,6 +84,114 @@ STRINGS: dict[str, dict[str, str]] = {
         "tip.installer": "Un instalador no confirma que el juego funcione. Ejecútalo tú si lo eliges.",
         "tip.cancel": "Detiene la operación de esta fila.",
         "op.closing": "Cancelando operaciones del catálogo",
+        "catalog.games.one": "{count} juego",
+        "catalog.games.many": "{count} juegos",
+        "catalog.age.now": "Actualizado ahora",
+        "catalog.age.min": "Actualizado hace {count} min",
+        "catalog.age.hours": "Actualizado hace {count} h",
+        "catalog.age.days": "Actualizado hace {count} d",
+        "catalog.age.none": "Sin índice todavía",
+        "catalog.refresh": "Actualizar catálogo",
+        "catalog.refreshing": "Actualizando el catálogo",
+        "catalog.refresh.failed": "No se pudo actualizar: {message}",
+        "catalog.sort.name": "Ordenar",
+        "sort.recent": "Más recientes",
+        "sort.az": "A-Z",
+        "catalog.grid.name": "Juegos del catálogo",
+        "catalog.games.search": "Buscar un juego",
+        "catalog.games.search.name": "Buscar en el catálogo",
+        "catalog.games.empty": "Ningún juego coincide con la búsqueda.",
+        "catalog.games.empty_index": "El catálogo está vacío. Pulsa Actualizar catálogo.",
+        "catalog.back": "Volver",
+        "game.versions.one": "{count} versión",
+        "game.versions.many": "{count} versiones",
+        "game.read_more": "Leer más",
+        "game.read_less": "Leer menos",
+        "game.versions": "Versiones",
+        "game.recommended": "Recomendada",
+        "game.source": "Fuente",
+        "game.source.auto": "{host}, automática",
+        "game.source.manual": "{host}, abre el navegador",
+        "game.source.none": "Esta versión no publica enlaces",
+        "game.source.loading": "Buscando enlaces",
+        "game.source.menu": "Elegir enlace",
+        "game.install": "Instalar",
+        "game.download_only": "Solo descargar",
+        "game.play": "Jugar",
+        "game.update_to": "Actualizar a {label}",
+        "game.open_link": "Abrir en el navegador",
+        "game.shots": "Capturas",
+        "game.shot.name": "Captura {number} de {title}",
+        "game.shot.prev": "Anterior",
+        "game.shot.next": "Siguiente",
+        "game.installed": "Instalado",
+        "game.load.error": "No se pudo leer la página: {message}",
+        "game.install.unavailable": "La instalación aún no está disponible.",
+        "tip.install": "Descarga, extrae, instala y prepara el juego. Nada se ejecuta sin tu clic.",
+        "tip.download_only": "Descarga el archivo y espera en Descargas.",
+        "month.1": "ene",
+        "month.2": "feb",
+        "month.3": "mar",
+        "month.4": "abr",
+        "month.5": "may",
+        "month.6": "jun",
+        "month.7": "jul",
+        "month.8": "ago",
+        "month.9": "sept",
+        "month.10": "oct",
+        "month.11": "nov",
+        "month.12": "dic",
+        "dl.active": "En curso",
+        "dl.history": "Historial",
+        "dl.empty": "Sin descargas",
+        "dl.empty.hint": "Lo que instales desde el catálogo aparece aquí.",
+        "dl.browse": "Explorar catálogo",
+        "dl.count": "{count} en curso",
+        "dl.list.name": "Instalaciones",
+        "dl.cancel": "Cancelar",
+        "dl.continue": "Continuar: {stage}",
+        "dl.choose": "Elegir ejecutable",
+        "dl.installer": "Completa el instalador",
+        "dl.retry": "Reintentar",
+        "dl.repair": "Reparar",
+        "dl.play": "Jugar",
+        "dl.dismiss": "Quitar del historial",
+        "dl.repaired": "Sandbox reparado. Pulsa Reintentar.",
+        "dl.repair_failed": "No se pudo reparar: {message}",
+        "dl.unavailable": "Las instalaciones aún no están disponibles.",
+        "dl.error": "Error: {message}",
+        "dl.choice": "Elige el ejecutable del juego",
+        "dl.waiting": "En pausa",
+        "dl.local": "Archivo local",
+        "dl.eta.s": "{count} s",
+        "dl.eta.m": "{count} min",
+        "dl.eta.h": "{hours} h {minutes} min",
+        "dl.bytes": "{done} de {total}",
+        "stage.queued": "En cola",
+        "stage.resolving": "Buscando el enlace",
+        "stage.downloading": "Descargando",
+        "stage.extracting": "Extrayendo",
+        "stage.installing": "Instalando",
+        "stage.detecting": "Buscando el ejecutable",
+        "stage.registering": "Añadiendo a la biblioteca",
+        "stage.preparing": "Preparando",
+        "stage.shortcut": "Creando acceso directo",
+        "stage.ready": "Listo",
+        "stage.waiting": "En pausa",
+        "stage.failed": "Error",
+        "stage.cancelled": "Cancelado",
+        "next.resolving": "Buscar enlace",
+        "next.downloading": "Descargar",
+        "next.extracting": "Extraer",
+        "next.installing": "Instalar",
+        "next.detecting": "Detectar",
+        "next.registering": "Añadir",
+        "next.preparing": "Preparar",
+        "next.shortcut": "Crear acceso",
+        "choice.title": "Elige el ejecutable",
+        "choice.text": "Hay varios ejecutables. Elige el del juego.",
+        "choice.ok": "Usar este",
+        "choice.cancel": "Cancelar",
     },
     "en": {
         "nav.library": "Library",
@@ -162,6 +270,114 @@ STRINGS: dict[str, dict[str, str]] = {
         "tip.installer": "An installer does not confirm the game works. Run it yourself if you pick it.",
         "tip.cancel": "Stops this row's operation.",
         "op.closing": "Cancelling catalog operations",
+        "catalog.games.one": "{count} game",
+        "catalog.games.many": "{count} games",
+        "catalog.age.now": "Updated just now",
+        "catalog.age.min": "Updated {count} min ago",
+        "catalog.age.hours": "Updated {count} h ago",
+        "catalog.age.days": "Updated {count} d ago",
+        "catalog.age.none": "No index yet",
+        "catalog.refresh": "Refresh catalog",
+        "catalog.refreshing": "Refreshing the catalog",
+        "catalog.refresh.failed": "Could not refresh: {message}",
+        "catalog.sort.name": "Sort",
+        "sort.recent": "Most recent",
+        "sort.az": "A-Z",
+        "catalog.grid.name": "Catalog games",
+        "catalog.games.search": "Search for a game",
+        "catalog.games.search.name": "Search the catalog",
+        "catalog.games.empty": "No game matches the search.",
+        "catalog.games.empty_index": "The catalog is empty. Press Refresh catalog.",
+        "catalog.back": "Back",
+        "game.versions.one": "{count} version",
+        "game.versions.many": "{count} versions",
+        "game.read_more": "Read more",
+        "game.read_less": "Read less",
+        "game.versions": "Versions",
+        "game.recommended": "Recommended",
+        "game.source": "Source",
+        "game.source.auto": "{host}, automatic",
+        "game.source.manual": "{host}, opens the browser",
+        "game.source.none": "This version publishes no links",
+        "game.source.loading": "Looking for links",
+        "game.source.menu": "Choose link",
+        "game.install": "Install",
+        "game.download_only": "Download only",
+        "game.play": "Play",
+        "game.update_to": "Update to {label}",
+        "game.open_link": "Open in browser",
+        "game.shots": "Screenshots",
+        "game.shot.name": "Screenshot {number} of {title}",
+        "game.shot.prev": "Previous",
+        "game.shot.next": "Next",
+        "game.installed": "Installed",
+        "game.load.error": "Could not read the page: {message}",
+        "game.install.unavailable": "Installation is not available yet.",
+        "tip.install": "Downloads, extracts, installs and prepares the game. Nothing runs without your click.",
+        "tip.download_only": "Downloads the archive and waits in Downloads.",
+        "month.1": "Jan",
+        "month.2": "Feb",
+        "month.3": "Mar",
+        "month.4": "Apr",
+        "month.5": "May",
+        "month.6": "Jun",
+        "month.7": "Jul",
+        "month.8": "Aug",
+        "month.9": "Sep",
+        "month.10": "Oct",
+        "month.11": "Nov",
+        "month.12": "Dec",
+        "dl.active": "In progress",
+        "dl.history": "History",
+        "dl.empty": "No downloads",
+        "dl.empty.hint": "What you install from the catalog shows up here.",
+        "dl.browse": "Browse catalog",
+        "dl.count": "{count} in progress",
+        "dl.list.name": "Installs",
+        "dl.cancel": "Cancel",
+        "dl.continue": "Continue: {stage}",
+        "dl.choose": "Choose executable",
+        "dl.installer": "Finish the installer",
+        "dl.retry": "Retry",
+        "dl.repair": "Repair",
+        "dl.play": "Play",
+        "dl.dismiss": "Remove from history",
+        "dl.repaired": "Sandbox repaired. Press Retry.",
+        "dl.repair_failed": "Could not repair: {message}",
+        "dl.unavailable": "Installs are not available yet.",
+        "dl.error": "Error: {message}",
+        "dl.choice": "Choose the game executable",
+        "dl.waiting": "Paused",
+        "dl.local": "Local file",
+        "dl.eta.s": "{count} s",
+        "dl.eta.m": "{count} min",
+        "dl.eta.h": "{hours} h {minutes} min",
+        "dl.bytes": "{done} of {total}",
+        "stage.queued": "Queued",
+        "stage.resolving": "Resolving the link",
+        "stage.downloading": "Downloading",
+        "stage.extracting": "Extracting",
+        "stage.installing": "Installing",
+        "stage.detecting": "Finding the executable",
+        "stage.registering": "Adding to the library",
+        "stage.preparing": "Preparing",
+        "stage.shortcut": "Creating shortcut",
+        "stage.ready": "Ready",
+        "stage.waiting": "Paused",
+        "stage.failed": "Error",
+        "stage.cancelled": "Cancelled",
+        "next.resolving": "Resolve link",
+        "next.downloading": "Download",
+        "next.extracting": "Extract",
+        "next.installing": "Install",
+        "next.detecting": "Detect",
+        "next.registering": "Add",
+        "next.preparing": "Prepare",
+        "next.shortcut": "Create shortcut",
+        "choice.title": "Choose the executable",
+        "choice.text": "There are several executables. Pick the game's.",
+        "choice.ok": "Use this one",
+        "choice.cancel": "Cancel",
     },
 }
 
@@ -180,6 +396,63 @@ class CatalogText:
     def number(self, value: int) -> str:
         text = f"{int(value):,}"
         return text.replace(",", ".") if self.language == "es" else text
+
+    def decimal(self, value: float, digits: int = 1) -> str:
+        text = f"{value:.{digits}f}"
+        return text.replace(".", ",") if self.language == "es" else text
+
+    def bytes(self, value: int | None) -> str:
+        """Decimal byte size for transfers: 1,2 GB, 830 MB, 12 KB."""
+        if value is None:
+            return "?"
+        amount = float(value)
+        for unit in ("B", "KB", "MB", "GB", "TB"):
+            if amount < 1000 or unit == "TB":
+                if unit in ("B", "KB") or amount >= 100:
+                    return f"{int(round(amount))} {unit}"
+                return f"{self.decimal(amount)} {unit}"
+            amount /= 1000
+        return f"{value} B"  # pragma: no cover
+
+    def speed(self, value: float) -> str:
+        amount = float(value)
+        for unit in ("B/s", "KB/s", "MB/s", "GB/s"):
+            if amount < 1000 or unit == "GB/s":
+                return (f"{int(round(amount))} {unit}" if amount >= 10 or unit == "B/s"
+                        else f"{self.decimal(amount)} {unit}")
+            amount /= 1000
+        return ""  # pragma: no cover
+
+    def eta(self, seconds: int | None) -> str:
+        if seconds is None or seconds < 0:
+            return ""
+        if seconds < 60:
+            return self("dl.eta.s", count=int(seconds))
+        if seconds < 3600:
+            return self("dl.eta.m", count=max(1, round(seconds / 60)))
+        return self("dl.eta.h", hours=int(seconds // 3600), minutes=int(seconds % 3600 // 60))
+
+    def short_date(self, iso: str) -> str:
+        """'2026-10-30' as '30 oct' (es) or 'Oct 30' (en); '' when not a date."""
+        try:
+            year, month, day = (int(part) for part in iso[:10].split("-"))
+        except (ValueError, AttributeError):
+            return ""
+        if not 1 <= month <= 12:
+            return ""
+        name = self(f"month.{month}")
+        return f"{name} {day}" if self.language == "en" else f"{day} {name}"
+
+    def age(self, seconds: float | None) -> str:
+        if seconds is None:
+            return self("catalog.age.none")
+        if seconds < 90:
+            return self("catalog.age.now")
+        if seconds < 3600:
+            return self("catalog.age.min", count=round(seconds / 60))
+        if seconds < 86400 * 2:
+            return self("catalog.age.hours", count=round(seconds / 3600))
+        return self("catalog.age.days", count=round(seconds / 86400))
 
     def size(self, value: int | None) -> str:
         """Human byte size: 512 B, 2,0 KB, 1,4 GB (decimal comma in Spanish)."""

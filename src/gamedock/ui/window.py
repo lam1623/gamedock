@@ -558,7 +558,7 @@ class MainWindow(QMainWindow):
         if self.hero.height() != hero_h:
             self.hero.setFixedHeight(hero_h)
         margins = self.hero.layout().contentsMargins()
-        cover_h = min(240, hero_h - margins.top() - margins.bottom())
+        cover_h = min(300, hero_h - margins.top() - margins.bottom())
         size = QSize(round(cover_h / t.COVER_RATIO), cover_h)
         if self.cover.size() != size:
             self.cover.setFixedSize(size)
@@ -628,6 +628,12 @@ class MainWindow(QMainWindow):
     def _on_panel_page(self, page: str) -> None:
         if self.views.currentWidget() is not self.catalog_page:
             return
+        if page == "game":  # the game page opens on its own full-bleed hero
+            self.context_bar.hide()
+            return
+        if page == "catalog" and self.catalog_nav.isChecked():
+            self._set_title("catalog")
+            return
         if page == "downloads":
             self.show_downloads()
         else:
@@ -692,11 +698,31 @@ class MainWindow(QMainWindow):
         self.catalog_panel = panel
 
     def _make_catalog_panel(self, catalog_service: Any) -> QWidget:
-        from gamedock.ui.catalog import CatalogPanel  # the page-level catalog (no grouping)
+        if supports(catalog_service, "search_games"):
+            from gamedock.ui.catalog_games import CatalogWorkspace
+
+            workspace = CatalogWorkspace(catalog_service, self.service, self.install_service,
+                                         self.images, self.tr_.language, self.catalog_page)
+            workspace.library_changed.connect(self._on_library_changed)
+            workspace.play_requested.connect(self.play_game)
+            workspace.install_started.connect(self._on_install_started)
+            workspace.set_library(list(self._games.values()))
+            return workspace
+        # The catalog service still lacks the grouped API: keep the page-level catalog.
+        from gamedock.ui.catalog import CatalogPanel
 
         host = CatalogPanel(catalog_service, self.service, self.tr_.language, self.catalog_page)
         host.setContentsMargins(PAD_X - 9, 0, PAD_X - 9, 12)
         return host
+
+    def _on_library_changed(self, game_id: str) -> None:
+        """An install finished: refresh the library in place (the reader stays where they are)."""
+        if not self._closing:
+            self.reload(select_id=self.selected_id() or game_id)
+
+    def _on_install_started(self, title: str, update: bool) -> None:
+        text_key = "op.update_queued" if update else "op.install_queued"
+        self.notice.show_text(self.tr_(text_key, name=title), self.tr_("notice.view"))
 
     def _on_catalog_game_added(self, game_id: str) -> None:
         """A catalog install or download was registered: show it in the library."""
@@ -1441,12 +1467,9 @@ class MainWindow(QMainWindow):
         if panel is None or not hasattr(panel, "start_install"):
             self.notice.show_text(self.tr_("op.unavailable"))
             return False
-        started = panel.start_install(key, entry_id, title=title, link_url=link_url,
-                                      update_game_id=update_game_id, download_only=download_only)
-        if started:
-            text_key = "op.update_queued" if update_game_id else "op.install_queued"
-            self.notice.show_text(self.tr_(text_key, name=title), self.tr_("notice.view"))
-        return started
+        return bool(panel.start_install(key, entry_id, title=title, link_url=link_url,
+                                        update_game_id=update_game_id,
+                                        download_only=download_only))
 
     # --- runtimes ----------------------------------------------------------------------
 

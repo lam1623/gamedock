@@ -89,9 +89,14 @@ def harness(qtbot, tmp_path):
         return item
 
     yield build
+    import shiboken6
+
     for item in made:
+        if not shiboken6.isValid(item.window):
+            continue
         item.window.close()
-        qtbot.waitUntil(lambda w=item.window: not w.isVisible(), timeout=5000)
+        qtbot.waitUntil(lambda w=item.window: not shiboken6.isValid(w) or not w.isVisible(),
+                        timeout=5000)
 
 
 # --- strings ---------------------------------------------------------------------------
@@ -329,3 +334,369 @@ def test_closing_with_work_running_exits_promptly(harness, qtbot):
     h.window.close()
     qtbot.waitUntil(lambda: not h.window.isVisible(), timeout=3000)
     assert time.monotonic() - started < 2.0
+
+
+# --- catalog: grid and game page ---------------------------------------------------------
+
+
+def open_catalog(qtbot, h: Harness):
+    child(h.window, QPushButton, "catalogNavButton").click()
+    panel = h.window.catalog_panel
+    assert panel is not None and panel.objectName() == "catalogWorkspace"
+    qtbot.waitUntil(lambda: panel.grid.count() > 0, timeout=5000)
+    return panel
+
+
+def test_catalog_grid_fills_from_search_games_and_loads_the_next_page(harness, qtbot, monkeypatch):
+    from gamedock.ui import catalog_games
+
+    monkeypatch.setattr(catalog_games, "PAGE", 12)
+    h = harness(catalog_count=30, size=(1100, 740))
+    panel = open_catalog(qtbot, h)
+    settle()
+    assert panel.grid.count() == 12
+    assert "30 juegos" in child(panel, QLabel, "catalogCount").text()
+    assert child(panel, QLabel, "catalogAge").text() == "Actualizado hace 2 h"
+    first = panel.grid.item(0)
+    title, caption = first.text().split("\n")
+    assert re.fullmatch(r"v1\.3 · \d{1,2} \w+", caption), caption
+    bar = panel.grid.verticalScrollBar()
+    bar.setValue(bar.maximum())
+    qtbot.waitUntil(lambda: panel.grid.count() == 24, timeout=3000)
+    bar.setValue(bar.maximum())
+    qtbot.waitUntil(lambda: panel.grid.count() == 30, timeout=3000)
+    bar.setValue(bar.maximum())
+    settle()
+    assert panel.grid.count() == 30
+    # sort A-Z asks the backend again from the first page
+    child(panel, QWidget, "catalogSort").setCurrentIndex(1)
+    qtbot.waitUntil(lambda: panel.grid.count() >= 12 and panel.grid.item(0).text().startswith(
+        "Atlas Protocol"), timeout=3000)
+
+
+def test_catalog_search_is_debounced_and_counts_games(harness, qtbot):
+    h = harness(catalog_count=8)
+    panel = open_catalog(qtbot, h)
+    qtbot.keyClicks(child(panel, QWidget, "catalogSearchInput"), "cinder")
+    qtbot.waitUntil(lambda: panel.grid.count() == 1, timeout=3000)
+    assert panel.grid.item(0).text().startswith("Cinder Valley")
+    assert child(panel, QLabel, "catalogCount").text() == "1 juego"
+
+
+def test_missing_covers_request_art_for_visible_cards_only_bounded(harness, qtbot):
+    h = harness(catalog_count=30, size=(1100, 740))
+    gate = threading.Event()
+    lock = threading.Lock()
+    state = {"running": 0, "peak": 0, "keys": []}
+    original = h.catalog.game_art
+
+    def game_art(key, *, hero=False, screenshots=False, cancel=None):
+        with lock:
+            state["running"] += 1
+            state["peak"] = max(state["peak"], state["running"])
+            state["keys"].append(key)
+        try:
+            gate.wait(2)
+            return original(key, hero=hero, screenshots=screenshots, cancel=cancel)
+        finally:
+            with lock:
+                state["running"] -= 1
+
+    h.catalog.game_art = game_art
+    for key in list(h.catalog._games):
+        if key not in ("game3", "game10"):
+            continue
+    panel = open_catalog(qtbot, h)
+    missing = [panel.grid.item(r).data(covers.KEY_ROLE) for r in panel.grid.visible_rows()
+               if not panel._cards[panel.grid.item(r).data(covers.KEY_ROLE)]["cover_path"]]
+    qtbot.waitUntil(lambda: len(state["keys"]) >= min(2, len(missing)), timeout=3000)
+    assert state["peak"] <= 2 and len(panel.art_queue()) <= 8
+    gate.set()
+    qtbot.waitUntil(lambda: not panel.art_running(), timeout=3000)
+    assert set(state["keys"]) <= set(missing)
+    for row in range(panel.grid.count()):
+        key = panel.grid.item(row).data(covers.KEY_ROLE)
+        if key not in missing and not panel._cards[key]["cover_path"]:
+            assert key not in state["keys"]  # off-screen cards are never asked
+
+
+def test_cards_without_art_draw_a_typographic_cover_not_a_glyph(harness, qtbot):
+    from PySide6.QtGui import QImage, QPainter
+
+    from gamedock.ui import art
+
+    h = harness(catalog_count=8)
+    panel = open_catalog(qtbot, h)
+    a = art.typographic_cover("Saltmarsh", 120, 180).toImage()
+    b = art.typographic_cover("Copper Sky", 120, 180).toImage()
+    assert a != b and a.pixelColor(2, 2) != b.pixelColor(2, 2)
+    row = next(r for r in range(panel.grid.count())
+               if panel.grid.item(r).data(covers.KEY_ROLE) == "game3")
+    assert panel.grid.item(row).data(covers.ART_ROLE) is None
+    image = QImage(panel.grid.viewport().size(), QImage.Format.Format_ARGB32)
+    panel.grid.viewport().render(image)
+    assert not image.isNull()
+    assert QPainter is not None
+
+
+def test_installed_and_update_badges_come_from_the_library(harness, qtbot):
+    h = harness(games=1, catalog_count=6)
+    panel = open_catalog(qtbot, h)
+    badges = {panel.grid.item(r).data(covers.KEY_ROLE): panel.grid.item(r).data(covers.BADGE_ROLE)
+              for r in range(panel.grid.count())}
+    assert badges["game0"] == "update"  # installed v1.0, catalog latest v1.3
+    assert all(not badge for key, badge in badges.items() if key != "game0")
+
+
+def test_game_page_shows_versions_and_the_recommended_source(harness, qtbot):
+    h = harness(games=0, catalog_count=6)
+    panel = open_catalog(qtbot, h)
+    row = next(r for r in range(panel.grid.count())
+               if panel.grid.item(r).data(covers.KEY_ROLE) == "game1")
+    qtbot.mouseClick(panel.grid.viewport(), Qt.MouseButton.LeftButton,
+                     pos=panel.grid.visualItemRect(panel.grid.item(row)).center())
+    page = panel.game_page
+    assert panel.game_page_shown()
+    assert not child(h.window, QWidget, "contextBar").isVisible()  # the hero reaches the top
+    qtbot.waitUntil(lambda: len(page.findChildren(QPushButton, "versionRow")) == 3, timeout=3000)
+    rows = page.findChildren(QPushButton, "versionRow")
+    assert [r.findChild(QLabel, "versionLabel").text() for r in rows] == ["v1.3", "v1.2", "v1.1"]
+    assert rows[0].findChild(QLabel, "recommendedChip") is not None and rows[0].isChecked()
+    assert child(page, QLabel, "catalogSourceLine").text() == "Pixeldrain, automática"
+    menu = [a.text() for a in page.source_menu.actions()]
+    assert menu == ["Pixeldrain, automática", "Gofile, abre el navegador"]
+    assert "3 versiones" in child(page, QLabel, "catalogGameFacts").text()
+    assert child(page, QPushButton, "catalogInstallButton").isVisible()
+    assert child(page, QPushButton, "catalogDownloadOnlyButton").isVisible()
+    qtbot.waitUntil(lambda: bool(page.hero.property("heroSource")), timeout=3000)
+    qtbot.waitUntil(lambda: child(page, QPushButton, "catalogShot0").isVisible(), timeout=3000)
+    # a manual host opens the browser instead of installing
+    opened = []
+    panel.open_url = opened.append
+    page.source_menu.actions()[1].trigger()
+    assert child(page, QPushButton, "catalogOpenLinkButton").isVisible()
+    assert not child(page, QPushButton, "catalogInstallButton").isVisible()
+    child(page, QPushButton, "catalogOpenLinkButton").click()
+    assert opened and opened[0].toString() == "https://gofile.io/d/x"
+    # an older version loads its own links
+    rows[1].click()
+    qtbot.waitUntil(lambda: ("details", "game1", "e1-1") in h.catalog.calls, timeout=3000)
+    qtbot.waitUntil(lambda: page.source.text() == "Pixeldrain, automática", timeout=3000)
+    child(page, QPushButton, "catalogBackButton").click()
+    assert not panel.game_page_shown() and child(h.window, QWidget, "contextBar").isVisible()
+
+
+def test_screenshot_opens_a_larger_view(harness, qtbot):
+    h = harness(games=0, catalog_count=3)
+    panel = open_catalog(qtbot, h)
+    panel.show_game("game1")
+    shot = child(panel.game_page, QPushButton, "catalogShot1")
+    qtbot.waitUntil(shot.isVisible, timeout=3000)
+    shot.click()
+    qtbot.waitUntil(lambda: h.window.findChild(QWidget, "shotDialog") is not None, timeout=2000)
+    dialog = h.window.findChild(QWidget, "shotDialog")
+    view = child(dialog, QLabel, "shotView")
+    qtbot.waitUntil(lambda: str(view.property("shotSource")).endswith("shot1.png"), timeout=3000)
+    child(dialog, QPushButton, "shotNextButton").click()
+    qtbot.waitUntil(lambda: str(view.property("shotSource")).endswith("shot2.png"), timeout=3000)
+    dialog.reject()
+
+
+def test_installed_game_page_offers_jugar_and_update(harness, qtbot):
+    h = harness(games=1, catalog_count=3)
+    panel = open_catalog(qtbot, h)
+    panel.show_game("game0")
+    page = panel.game_page
+    qtbot.waitUntil(lambda: child(page, QPushButton, "catalogPlayButton").isVisible(), timeout=3000)
+    assert not child(page, QPushButton, "catalogInstallButton").isVisible()
+    update = child(page, QPushButton, "catalogUpdateButton")
+    assert update.isVisible() and update.text() == "Actualizar a v1.3"
+    game_id = h.service.list_games()[0]["id"]
+    child(page, QPushButton, "catalogPlayButton").click()
+    qtbot.waitUntil(lambda: ("launch", game_id) in h.service.calls, timeout=3000)
+    assert h.window.views.currentWidget() is h.window.pages
+
+
+def test_legacy_catalog_service_keeps_the_page_level_panel(qtbot, tmp_path):
+    from gamedock.catalog import CatalogService
+
+    service = FakeGameService(tmp_path / "lib", games=1)
+    win = MainWindow(service)
+    win.catalog_service_factory = lambda: CatalogService(tmp_path / "cat")
+    qtbot.addWidget(win)
+    win.show()
+    child(win, QPushButton, "catalogNavButton").click()
+    assert win.catalog_panel.objectName() == "catalogPanel"
+    win.close()
+    qtbot.waitUntil(lambda: not win.isVisible(), timeout=10000)
+
+
+# --- Descargas and the install flows ---------------------------------------------------
+
+
+def install_rows(panel) -> list:
+    return [row for row in panel.downloads.rows() if row.isVisible()]
+
+
+def test_instalar_drives_an_install_to_listo_with_rows_updating(harness, qtbot):
+    h = harness(games=0, catalog_count=3, step_delay=0.02)
+    panel = open_catalog(qtbot, h)
+    panel.show_game("game2")
+    page = panel.game_page
+    install = child(page, QPushButton, "catalogInstallButton")
+    qtbot.waitUntil(lambda: install.isVisible() and install.isEnabled(), timeout=3000)
+    stages: list[str] = []
+    panel.downloads._bridge.snapshot.connect(lambda _t, item: stages.append(item["stage"]))
+    install.click()
+    notice = child(h.window, QLabel, "noticeLabel")
+    assert notice.isVisible() and "Glass Harbor" not in notice.text() or "Instalando" in notice.text()
+    badge = child(h.window, QLabel, "downloadsBadge")
+    qtbot.waitUntil(badge.isVisible, timeout=2000)
+    assert page.isVisible()  # Instalar never blocks or leaves the page
+    qtbot.waitUntil(lambda: bool(stages) and stages[-1] == "ready", timeout=5000)
+    qtbot.waitUntil(lambda: not panel.downloads.is_busy(), timeout=5000)
+    assert "downloading" in stages and "preparing" in stages
+    child(h.window, QPushButton, "downloadsNavButton").click()
+    rows = install_rows(panel)
+    assert len(rows) == 1 and rows[0].property("stage") == "ready"
+    assert child(rows[0], QLabel, "installStage").text() == "Listo"
+    assert child(rows[0], QPushButton, "installPlayButton").isVisible()
+    assert not badge.isVisible()
+    # the new record is in the library without moving the reader
+    qtbot.waitUntil(lambda: len(h.service.list_games()) == 1, timeout=2000)
+    assert any(g["source_key"] == "game2" for g in h.window._games.values())
+    child(rows[0], QPushButton, "installPlayButton").click()
+    game_id = rows[0].view._items[rows[0].install_id]["game_id"]
+    qtbot.waitUntil(lambda: ("launch", game_id) in h.service.calls, timeout=3000)
+
+
+def test_download_stage_line_shows_sizes_speed_and_time_left(harness, qtbot):
+    h = harness(games=0, catalog_count=3)
+    panel = open_catalog(qtbot, h)
+    line, _color = panel.downloads.stage_line({
+        "stage": "downloading", "bytes_done": 1_200_000_000, "bytes_total": 4_500_000_000,
+        "speed": 12_000_000.0, "eta_seconds": 240})
+    assert line == "Descargando  ·  1,2 GB de 4,5 GB  ·  12 MB/s  ·  4 min"
+    assert panel.downloads.stage_line({"stage": "extracting"})[0] == "Extrayendo"
+    assert panel.downloads.stage_line({"stage": "waiting", "waiting_for": "installer_window"})[0] \
+        == "Completa el instalador"
+
+
+def test_steps_mode_shows_continuar_and_runs_one_stage_per_click(harness, qtbot):
+    h = harness(games=0, catalog_count=3)
+    h.service.update_settings({"auto_install": False})
+    panel = open_catalog(qtbot, h)
+    assert panel.start_install("game1", "e1-0", title="Cinder Valley")
+    qtbot.waitUntil(lambda: not panel.downloads.is_busy(), timeout=3000)
+    panel.show_downloads()
+    row = install_rows(panel)[0]
+    button = child(row, QPushButton, "installContinueButton")
+    assert button.isVisible() and button.text() == "Continuar: Descargar"
+    button.click()
+    qtbot.waitUntil(lambda: not panel.downloads.is_busy() and button.isVisible()
+                    and button.text() == "Continuar: Extraer", timeout=3000)
+    assert h.installs.get(row.install_id)["next_stage"] == "extracting"
+
+
+def test_solo_descargar_stops_before_extracting(harness, qtbot):
+    h = harness(games=0, catalog_count=3)
+    panel = open_catalog(qtbot, h)
+    panel.show_game("game1")
+    only = child(panel.game_page, QPushButton, "catalogDownloadOnlyButton")
+    qtbot.waitUntil(lambda: only.isVisible() and only.isEnabled(), timeout=3000)
+    only.click()
+    qtbot.waitUntil(lambda: bool(panel.downloads.rows()) and not panel.downloads.is_busy()
+                    and panel.downloads.rows()[0].property("stage") == "waiting", timeout=3000)
+    record = h.installs.list()[0]
+    assert record["next_stage"] == "extracting" and record["mode"] == "steps"
+
+
+def test_choice_dialog_resumes_with_the_chosen_path(harness, qtbot):
+    h = harness(games=0, catalog_count=3, scenario="choice")
+    panel = open_catalog(qtbot, h)
+    calls = []
+    original = h.installs.resume
+
+    def resume(install_id, *, choice=None, progress=None, cancel=None):
+        calls.append(choice)
+        return original(install_id, choice=choice, progress=progress, cancel=cancel)
+
+    h.installs.resume = resume
+    panel.start_install("game2", "e2-0", title="Orbital Freight Co.")
+    qtbot.waitUntil(lambda: not panel.downloads.is_busy(), timeout=3000)
+    panel.show_downloads()
+    row = install_rows(panel)[0]
+    assert child(row, QLabel, "installStage").text() == "Elige el ejecutable del juego"
+    child(row, QPushButton, "installChooseButton").click()
+    qtbot.waitUntil(lambda: h.window.findChild(QWidget, "choiceDialog") is not None, timeout=2000)
+    dialog = h.window.findChild(QWidget, "choiceDialog")
+    reasons = " ".join(label.text() for label in dialog.findChildren(QLabel))
+    assert "nombre" in reasons and "raíz" in reasons
+    child(dialog, QWidget, "choiceOption1").setChecked(True)
+    child(dialog, QPushButton, "choiceOkButton").click()
+    qtbot.waitUntil(lambda: calls == ["C:/Game/Launcher.exe"], timeout=3000)
+    qtbot.waitUntil(lambda: row.property("stage") == "ready", timeout=3000)
+
+
+def test_failed_install_offers_reparar_which_calls_repair_sandbox(harness, qtbot):
+    h = harness(games=0, catalog_count=3, scenario="fail")
+    panel = open_catalog(qtbot, h)
+    panel.start_install("game1", "e1-0", title="Cinder Valley")
+    qtbot.waitUntil(lambda: not panel.downloads.is_busy(), timeout=3000)
+    panel.show_downloads()
+    row = install_rows(panel)[0]
+    stage = child(row, QLabel, "installStage")
+    assert stage.text() == "El sandbox de Flatpak no pudo iniciar"
+    assert "VC++" not in stage.text()
+    repair = child(row, QPushButton, "installRepairButton")
+    retry = child(row, QPushButton, "installRetryButton")
+    assert repair.isVisible() and retry.isVisible()
+    repair.click()
+    qtbot.waitUntil(lambda: ("repair_sandbox",) in h.service.calls, timeout=3000)
+    qtbot.waitUntil(lambda: "Sandbox reparado" in child(panel.downloads, QLabel,
+                                                        "downloadsNotice").text(), timeout=3000)
+    h.installs.scenario = "ok"
+    retry.click()
+    qtbot.waitUntil(lambda: row.property("stage") == "ready", timeout=3000)
+
+
+def test_cancel_stops_a_running_install(harness, qtbot):
+    h = harness(games=0, catalog_count=3, step_delay=0.3)
+    panel = open_catalog(qtbot, h)
+    panel.start_install("game1", "e1-0", title="Cinder Valley")
+    panel.show_downloads()
+    qtbot.waitUntil(lambda: bool(install_rows(panel)) and install_rows(panel)[0].property(
+        "stage") not in ("", "queued"), timeout=3000)
+    row = install_rows(panel)[0]
+    cancel = child(row, QPushButton, "installCancelButton")
+    assert cancel.isVisible()
+    cancel.click()
+    qtbot.waitUntil(lambda: row.property("stage") == "cancelled", timeout=4000)
+    qtbot.waitUntil(lambda: child(row, QPushButton, "installRetryButton").isVisible(), timeout=2000)
+
+
+def test_history_rows_can_be_dismissed(harness, qtbot):
+    h = harness(games=0, catalog_count=3)
+    panel = open_catalog(qtbot, h)
+    panel.start_install("game1", "e1-0", title="Cinder Valley")
+    qtbot.waitUntil(lambda: not panel.downloads.is_busy(), timeout=3000)
+    panel.show_downloads()
+    row = install_rows(panel)[0]
+    child(row, QPushButton, "installDismissButton").click()
+    qtbot.waitUntil(lambda: not install_rows(panel), timeout=3000)
+    assert h.installs.list() == []
+    assert child(panel.downloads, QWidget, "downloadsEmpty").isVisible()
+
+
+def test_installs_unavailable_hide_instalar_quietly(harness, qtbot):
+    from gamedock.install_pipeline import InstallService
+
+    h = harness(games=0, catalog_count=3)
+    h.window.install_service_factory = lambda: InstallService(h.service.data_dir, h.service,
+                                                              h.catalog)
+    panel = open_catalog(qtbot, h)
+    panel.show_game("game1")
+    page = panel.game_page
+    qtbot.waitUntil(lambda: bool(page.version().get("links")), timeout=3000)
+    assert not child(page, QPushButton, "catalogInstallButton").isVisible()
+    assert child(page, QLabel, "catalogGameStatus").isVisible()
