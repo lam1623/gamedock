@@ -7,6 +7,7 @@ import shlex
 from collections.abc import Callable
 from pathlib import Path
 
+import shiboken6
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QStandardItemModel
 from PySide6.QtWidgets import (
@@ -595,10 +596,18 @@ class LogCard(QFrame):
 
 
 ACTION_TEXT = {"repair_sandbox": "action.repair"}
+CHECK_NAMES = {"sandbox": "check.sandbox", "portal": "check.portal"}
+
+
+def check_name(tr: Translator, name: str) -> str:
+    """Words for a check's machine name ('portal' reads as Portal de documentos)."""
+    key = CHECK_NAMES.get(name.strip().casefold())
+    return tr(key) if key else name
 
 
 def checks_widget(tr: Translator, checks: list[dict],
-                  on_action: Callable[[str], None] | None = None) -> QWidget:
+                  on_action: Callable[[str, Callable[[str, bool], None]], None] | None = None
+                  ) -> QWidget:
     """Checks as row tiles: a state dot and word, the name, the detail, and the check's action."""
     from gamedock.ui import tokens
     from gamedock.ui.widgets import StatusDot, push
@@ -624,7 +633,7 @@ def checks_widget(tr: Translator, checks: list[dict],
         state.setMinimumWidth(72)
         text = QVBoxLayout()
         text.setSpacing(2)
-        text.addWidget(label(str(check.get("name", ""))))
+        text.addWidget(label(check_name(tr, str(check.get("name", "")))))
         detail = str(check.get("detail", ""))
         if detail:
             text.addWidget(label(detail, "secondary", selectable=True))
@@ -637,7 +646,29 @@ def checks_widget(tr: Translator, checks: list[dict],
             run = push(tr(ACTION_TEXT[action]), "checkActionButton", icon_name="repair",
                        icon_color=tokens.TEXT_2)
             run.setProperty("action", action)
-            run.clicked.connect(lambda _c=False, a=action: on_action(a))
+            result = label("", "secondary")
+            result.setObjectName("checkActionResult")
+            result.hide()
+            text.addWidget(result)
+
+            def report(message: str, ok: bool, out=result, button=run, mark=dot,
+                       word=state) -> None:
+                if not shiboken6.isValid(out):
+                    return
+                out.setText(message)
+                out.setStyleSheet("" if ok else f"color: {tokens.FAIL};")
+                out.show()
+                button.setEnabled(not ok)
+                if ok:
+                    mark.set_color(tokens.OK)
+                    word.setText(tr("diag.passed"))
+                    word.setStyleSheet("")
+
+            def run_action(_checked=False, a=action, rep=report, button=run) -> None:
+                button.setEnabled(False)
+                on_action(a, rep)
+
+            run.clicked.connect(run_action)
             row.addWidget(run, 0, Qt.AlignmentFlag.AlignVCenter)
         grid.addWidget(tile)
     return box
@@ -656,7 +687,7 @@ class ReportDialog(BaseDialog):
         log_path: str,
         message: str = "",
         parent: QWidget | None = None,
-        on_action: Callable[[str], None] | None = None,
+        on_action: Callable[[str, Callable[[str, bool], None]], None] | None = None,
     ) -> None:
         super().__init__(name, title, parent)
         self.resize(760, 640)

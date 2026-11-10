@@ -91,6 +91,16 @@ class CoverDelegate(QStyledItemDelegate):
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         shape = QPainterPath()
         shape.addRoundedRect(QRectF(cover_rect), t.RADIUS_S, t.RADIUS_S)
+        if kind == "skeleton":
+            painter.fillPath(shape, QColor(t.PANEL))
+            bar_y = cover_rect.bottom() + 1 + TITLE_GAP + 3
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(t.SURFACE))
+            painter.drawRoundedRect(QRectF(cover_rect.left(), bar_y, cover_rect.width() * 0.7, 10), 4, 4)
+            painter.drawRoundedRect(QRectF(cover_rect.left(), bar_y + 18, cover_rect.width() * 0.4, 8),
+                                    4, 4)
+            painter.restore()
+            return
         if kind == "action":
             self._paint_action(painter, cover_rect, shape, title, index.data(ICON_ROLE) or "add",
                                hovered or selected)

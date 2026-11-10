@@ -288,8 +288,8 @@ class HeroBanner(QFrame):
             gradient.setColorAt(1.0, self._edge)
             painter.fillRect(rect, gradient)
         edge = QColor(self._edge)
-        left = QLinearGradient(QPointF(0, 0), QPointF(width * 0.68, 0))
-        for stop, alpha in ((0.0, 235), (0.45, 150), (1.0, 0)):
+        left = QLinearGradient(QPointF(0, 0), QPointF(width * 0.85, 0))
+        for stop, alpha in ((0.0, 240), (0.5, 190), (0.75, 90), (1.0, 0)):
             edge.setAlpha(alpha)
             left.setColorAt(stop, edge)
         painter.fillRect(rect, left)

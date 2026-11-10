@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import shiboken6
-from PySide6.QtCore import QEvent, QObject, QProcess, QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QEvent, QObject, QProcess, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QCloseEvent, QDesktopServices, QFont, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
@@ -76,6 +76,9 @@ def logo_box(hero_height: int, column_width: int) -> tuple[int, int]:
 
 
 class MainWindow(QMainWindow):
+    update_progress = Signal(str, object)  # "check" or "apply", {"phase", "message"} (any thread)
+    update_status = Signal(str)  # one line for Acerca de while a check or an update runs
+
     def __init__(self, service: GameService, language: str = "es") -> None:
         super().__init__()
         self.service = service
@@ -114,6 +117,7 @@ class MainWindow(QMainWindow):
         self.images.loaded.connect(self._on_image_loaded)
         self._runner = TaskRunner(self)
         self._runner.idle.connect(self._on_idle)
+        self.update_progress.connect(self._on_update_progress)
         self._poll = QTimer(self)
         self._poll.setInterval(POLL_MS)
         self._poll.timeout.connect(self.poll_status_now)
@@ -416,7 +420,7 @@ class MainWindow(QMainWindow):
         self.prepare_button.clicked.connect(self.prepare_selected)
         self.repair_button = push(tr("action.repair"), "repairButton", role="glass",
                                   tip=tr("tip.repair"), icon_name="repair", height=t.PRIMARY_H)
-        self.repair_button.clicked.connect(self.repair_sandbox)
+        self.repair_button.clicked.connect(lambda _checked=False: self.repair_sandbox())
         self.repair_button.hide()
         self.update_game_button = push(tr("action.update"), "updateGameButton", role="glass",
                                        tip=tr("tip.update_game"), icon_name="update",
@@ -1195,39 +1199,55 @@ class MainWindow(QMainWindow):
         if self.selected_id() == game_id:
             self.play_selected()
 
-    def repair_sandbox(self) -> None:
+    def repair_sandbox(self, report: Callable[[str, bool], None] | None = None) -> None:
+        """``repair_sandbox()`` in a worker, then the portal check again; one line either way."""
         game = self.selected_game()
         game_id = game["id"] if game else ""
         key = "op:sandbox:repair"
         if self._closing or not supports(self.service, "repair_sandbox"):
             return
 
-        def done(result: object) -> None:
-            if result is UNSUPPORTED:
-                self._report(game_id, self.tr_("op.unavailable"), error=True)
-                return
-            data = result if isinstance(result, dict) else {}
-            if data.get("ok"):
+        def say(text: str, ok: bool) -> None:
+            self._report(game_id, text, error=not ok)
+            if callable(report):
+                report(text, ok)
+            self._sync_actions()
+
+        def checked(health: object) -> None:
+            data = health if isinstance(health, dict) else {}
+            if data.get("ok", True):
                 self._repair.discard(game_id)
                 if game_id in self._games:
                     self._games[game_id] = dict(self._games[game_id], last_action="", action="")
-                self._report(game_id, self.tr_("op.repaired", message=data.get("message", "")))
+                say(self.tr_("op.repaired_check"), True)
             else:
-                self._report(game_id, self.tr_("op.repair_failed",
-                                               message=data.get("message", "")), error=True)
-            self._sync_actions()
+                say(data.get("message") or self.tr_("op.repair_failed", message=""), False)
+
+        def done(result: object) -> None:
+            if result is UNSUPPORTED:
+                say(self.tr_("op.unavailable"), False)
+                return
+            data = result if isinstance(result, dict) else {}
+            if not data.get("ok"):
+                say(self.tr_("op.repair_failed", message=data.get("message", "")), False)
+                return
+            if supports(self.service, "sandbox_health"):
+                self._runner.start("op:sandbox:check", guarded(self.service.sandbox_health),
+                                   checked, lambda message: say(message, False))
+            else:
+                checked({"ok": True})
 
         def failed(message: str) -> None:
-            self._report(game_id, self.tr_("op.repair_failed", message=message), error=True)
+            say(self.tr_("op.repair_failed", message=message), False)
 
         if self._runner.start(key, guarded(self.service.repair_sandbox), done, failed):
             self._show_message(self.tr_("op.repairing"))
             self._sync_actions()
 
-    def _run_check_action(self, action: str) -> None:
+    def _run_check_action(self, action: str, report: Callable[[str, bool], None]) -> None:
         """A check's ``action`` names a GameService method the UI offers as a button."""
         if action == "repair_sandbox":
-            self.repair_sandbox()
+            self.repair_sandbox(report)
 
     def desktop_selected(self) -> None:
         game = self.selected_game()
@@ -1401,8 +1421,17 @@ class MainWindow(QMainWindow):
             if on_done is not None:
                 on_done(None, message)
 
+        emit = self.update_progress.emit
+
+        def progress(info: object) -> None:
+            try:
+                emit("check", info)
+            except RuntimeError:  # the window went away during shutdown
+                pass
+
         if not self._runner.start("updates:check",
-                                  guarded(lambda: self.service.check_updates(cancel=cancel)),
+                                  guarded(lambda: self.service.check_updates(progress=progress,
+                                                                             cancel=cancel)),
                                   done, failed) and on_done is not None:
             on_done(None, self.tr_("settings.checking"))
 
@@ -1434,6 +1463,20 @@ class MainWindow(QMainWindow):
                 and not self._restart_ready):
             self.apply_app_update_now(ask_restart=True)
 
+    def _on_update_progress(self, kind: str, info: object) -> None:
+        """Show an update's ``{"phase", "message"}`` in one line while it runs."""
+        if self._closing or not isinstance(info, dict):
+            return
+        message = str(info.get("message") or "").strip()
+        if not message or info.get("phase") == "done":
+            return
+        self.update_status.emit(message)
+        if kind == "apply" and self._runner.is_busy("updates:apply"):
+            width = self.update_pill.width() - 46
+            self.update_pill.setText(self.update_pill.fontMetrics().elidedText(
+                message, Qt.TextElideMode.ElideRight, max(60, width)))
+            self.update_pill.setToolTip(message)
+
     def _on_update_pill(self) -> None:
         if self.update_pill.property("state") == "restart":
             self.restart_now()
@@ -1447,7 +1490,8 @@ class MainWindow(QMainWindow):
 
         def done(result: object) -> None:
             data = result if isinstance(result, dict) else {}
-            if data.get("updated") and data.get("restart", True):
+            self.update_status.emit("")
+            if data.get("updated") and data.get("restart") is True:
                 self.update_pill.setText(self.tr_("nav.restart"))
                 self.update_pill.setIcon(icons.icon("refresh", t.ACCENT))
                 self.update_pill.setProperty("state", "restart")
@@ -1458,6 +1502,7 @@ class MainWindow(QMainWindow):
                     self._ask_restart(data.get("message", ""))
             elif data.get("updated"):
                 self.update_pill.hide()
+                self.notice.show_text(data.get("message") or self.tr_("nav.restart_not_needed"))
             else:
                 self.update_pill.setText(self.tr_("nav.update_app"))
                 self.update_pill.setEnabled(True)
@@ -1468,8 +1513,17 @@ class MainWindow(QMainWindow):
             self.update_pill.setEnabled(True)
             self.notice.show_text(f"{self.tr_('nav.update_failed')}: {message}")
 
+        emit = self.update_progress.emit
+
+        def progress(info: object) -> None:
+            try:
+                emit("apply", info)
+            except RuntimeError:
+                pass
+
         if self._runner.start("updates:apply",
-                              guarded(lambda: self.service.apply_app_update(cancel=cancel)),
+                              guarded(lambda: self.service.apply_app_update(progress=progress,
+                                                                            cancel=cancel)),
                               done, failed):
             self.update_pill.setText(self.tr_("nav.updating_app"))
             self.update_pill.setEnabled(False)

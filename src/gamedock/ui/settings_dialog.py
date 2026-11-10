@@ -12,7 +12,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 import shiboken6
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -44,6 +44,32 @@ SWITCHES = {
 }
 NOTES = {"auto_install", "create_shortcut"}
 AGES = (1, 3, 6, 12, 24, 48, 72, 168)
+
+
+class TabButton(QPushButton):
+    """A settings tab: the white focus ring shows only after keyboard navigation."""
+
+    def __init__(self, text: str, name: str, icon_name: str) -> None:
+        super().__init__(text)
+        from gamedock.ui import icons
+
+        self.setObjectName(name)
+        self.setAccessibleName(text)
+        self.setProperty("role", "nav")
+        self.setProperty("tab", "true")
+        self.setProperty("keyboard", "false")
+        self.setIcon(icons.icon(icon_name, t.TEXT_2))
+        self.setMinimumHeight(38)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def focusInEvent(self, event) -> None:  # noqa: N802 - Qt override
+        keyboard = event.reason() in (Qt.FocusReason.TabFocusReason,
+                                      Qt.FocusReason.BacktabFocusReason,
+                                      Qt.FocusReason.ShortcutFocusReason)
+        self.setProperty("keyboard", "true" if keyboard else "false")
+        self.style().unpolish(self)
+        self.style().polish(self)
+        super().focusInEvent(event)
 
 
 class SettingsDialog(QDialog):
@@ -95,14 +121,15 @@ class SettingsDialog(QDialog):
         specs += [("system", "settings.tab.system", "settings", self._page_system),
                   ("about", "settings.tab.about", "info", self._page_about)]
         for key, text_key, icon_name, build in specs:
-            tab = push(tr(text_key), f"settingsTab_{key}", role="nav", height=38,
-                       icon_name=icon_name, icon_color=t.TEXT_2)
+            tab = TabButton(tr(text_key), f"settingsTab_{key}", icon_name)
             tab.setIconSize(QSize(17, 17))
             tab.setCheckable(True)
             self._tab_group.addButton(tab)
             nav_box.addWidget(tab)
             index = self.pages.addWidget(self._scroll(build()))
             tab.clicked.connect(lambda _c=False, i=index: self.pages.setCurrentIndex(i))
+            tab.toggled.connect(lambda on, b=tab: b.setFocus(Qt.FocusReason.OtherFocusReason)
+                                if on and self.isVisible() else None)
             self.tabs[key] = tab
         nav_box.addStretch(1)
         close = push(tr("action.close"), "closeSettingsButton", height=t.CONTROL_H)
@@ -112,6 +139,12 @@ class SettingsDialog(QDialog):
         outer.addWidget(self.pages, 1)
         first = next(iter(self.tabs.values()))
         first.setChecked(True)
+        self.setStyleSheet(
+            'QPushButton[role="nav"][tab="true"]:focus { border: 2px solid transparent; }'
+            'QPushButton[role="nav"][tab="true"][keyboard="true"]:focus {'
+            f' border: 2px solid {t.FOCUS}; }}')
+        QTimer.singleShot(0, self, lambda: first.setFocus(Qt.FocusReason.OtherFocusReason)
+                          if shiboken6.isValid(first) else None)
         if has_settings:
             self._load_settings()
         self.refresh()
@@ -303,6 +336,8 @@ class SettingsDialog(QDialog):
             self.check_result.setProperty("role", "secondary")
             row = self._row(rows, tr("settings.tab.updates"), self.check_button)
             row.layout().itemAt(0).layout().addWidget(self.check_result)
+            window = self.window_
+            window.update_status.connect(self._on_update_status)
         help_button = push(tr("settings.help"), "settingsHelpButton", icon_name="help",
                            icon_color=t.TEXT_2, height=32)
         help_button.clicked.connect(self.window_.open_help)
@@ -385,6 +420,10 @@ class SettingsDialog(QDialog):
 
         work = guarded(lambda: self.service.update_settings({key: value}))
         self.window_._runner.start(f"settings:save:{key}:{value}", work, done, failed)
+
+    def _on_update_status(self, message: str) -> None:
+        if shiboken6.isValid(self) and message and hasattr(self, "check_result"):
+            self.check_result.setText(message)
 
     def check_now(self) -> None:
         tr = self.tr_

@@ -263,13 +263,19 @@ class FakeCatalog:
                 card["update_available"] = record.get("installed_label") != game["latest_label"]
         return card
 
-    def stats(self) -> dict:
-        return {"pages": 95780, "complete": True, "source": "repack-games.com", "last_sync": time.time() - 7200}
+    def stats(self) -> dict:  # real shape: last_sync is an ISO string
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() - 7200))
+        return {"indexed": 95780, "last_sync": stamp, "complete": True}
 
     def sync_index(self, progress=None, cancel=None, *, incremental=False) -> dict:
         self.calls.append(("sync", incremental))
+        if progress is not None:
+            progress({"phase": "index", "done": 0, "total": 12, "message": "Índice leído"})
         self._wait(cancel)
-        return {"pages": 95780, "complete": True, "changed_sitemaps": 1 if incremental else 0}
+        if progress is not None:
+            progress({"phase": "index", "done": 12, "total": 12, "message": "Sitemaps leídos"})
+        return {"indexed": 95780, "sitemaps_done": 12, "sitemaps_total": 12, "complete": True,
+                "errors": [], "changed_sitemaps": 1 if incremental else 0}
 
     def index_age(self) -> float | None:
         return 7200.0

@@ -25,6 +25,7 @@ if os.environ["QT_QPA_PLATFORM"] != "offscreen":
     raise SystemExit("ui-preview.py runs offscreen only")
 
 from fakes_redesign import FakeCatalog, FakeGameService, FakeInstalls  # noqa: E402
+from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 OUT = Path("/home/lino/AI/personal/games/.tmp/gamedock-redesign/ui-shots")
@@ -34,6 +35,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--milestone", default="m1")
 parser.add_argument("--only", default="")
 parser.add_argument("--sizes", default="")
+parser.add_argument("--real-art", action="store_true",
+                    help="use the Steam art under .tmp/gamedock-redesign/real-art (never committed)")
 args = parser.parse_args()
 only = {name for name in args.only.split(",") if name}
 sizes = [tuple(int(v) for v in s.split("x")) for s in args.sizes.split(",") if s] or SIZES
@@ -269,8 +272,54 @@ def shoot_dialogs(size) -> None:
     close(window)
 
 
+REAL_ART = Path("/home/lino/AI/personal/games/.tmp/gamedock-redesign/real-art")
+REAL_GAMES = (("526870", "Satisfactory"), ("367520", "Hollow Knight"), ("413150", "Stardew Valley"))
+
+
+def real_art(appid: str) -> dict:
+    folder = REAL_ART / appid
+    return {"cover_path": str(folder / "library_600x900.jpg"),
+            "hero_path": str(folder / "library_hero.jpg"), "logo_path": str(folder / "logo.png")}
+
+
+def shoot_real_art(size) -> None:
+    """Library and catalog page with real Steam art (Stardew's bright sky tests the scrim)."""
+    if not REAL_ART.is_dir():
+        print("real-art fixtures missing:", REAL_ART)
+        return
+    window, service, catalog, _ = make(size, games=3)
+    for game, (appid, name) in zip(service.list_games(), REAL_GAMES, strict=True):
+        service.update_game(game["id"], {"name": name, **real_art(appid)})
+    for index, (appid, name) in enumerate(REAL_GAMES):
+        entry = catalog._games[f"game{index}"]
+        art = real_art(appid)
+        entry.update(title=name, cover_path=art["cover_path"], hero_path=art["hero_path"],
+                     logo_path=art["logo_path"], art_state="cached")
+    window._art_supported = False
+    window.reload()
+    settle(0.8)
+    for row in range(window.game_list.count()):
+        game = window._games.get(window.game_list.item(row).data(Qt.ItemDataRole.UserRole + 25))
+        if game is None:
+            continue
+        window.game_list.setCurrentRow(row)
+        settle(0.8)
+        save(window, f"real-library-{game['name'].split()[0].lower()}", size)
+    window.show_catalog()
+    panel = window.catalog_panel
+    wait_for(lambda: panel.grid.count() > 0 and panel._loaded > 0, 5)
+    settle(0.8)
+    save(window, "real-catalog-grid", size)
+    panel.show_game("game2")
+    settle(1.2)
+    save(window, "real-catalog-game-stardew", size)
+    close(window)
+
+
 SCENES = {"library": shoot_library, "catalog": shoot_catalog, "downloads": shoot_downloads,
           "settings": shoot_settings, "dialogs": shoot_dialogs}
+if args.real_art:
+    SCENES = {"real": shoot_real_art}
 for size in sizes:
     for name, scene in SCENES.items():
         if want(name):

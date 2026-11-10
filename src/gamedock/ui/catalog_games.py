@@ -385,12 +385,15 @@ class GamePageView(QScrollArea):
         return super().eventFilter(watched, event)
 
     def _layout_shots(self) -> None:
-        """Screenshots fill the left column: three per row (two below 560 px), 16:9, scaled."""
+        """Screenshots fill the left column in full rows of three (two when narrow), 16:9, scaled."""
         count = len(self._shots)
         width = self.left_box.width()
         if width <= 0:
             return
-        columns = max(1, min(count or 1, 3 if width >= 560 else 2))
+        if count in (3, 6) and width >= 420:
+            columns = 3  # full rows: three or two rows of three
+        else:
+            columns = max(1, min(count or 1, 3 if width >= 560 else 2))
         thumb_w = max(120, (width - SHOT_GAP * (columns - 1)) // columns)
         size = QSize(thumb_w, round(thumb_w * 9 / 16))
         while self.shot_grid.count():
@@ -718,6 +721,7 @@ class CatalogWorkspace(QWidget):
     """Grouped catalog grid, game page and Descargas, behind the catalog panel interface."""
 
     game_added = Signal(str)
+    sync_progress = Signal(object)
     library_changed = Signal(str)
     play_requested = Signal(str)
     install_started = Signal(str, bool)  # title, is an update
@@ -751,6 +755,8 @@ class CatalogWorkspace(QWidget):
         self._art_running: set[str] = set()
         self._art_supported = supports(catalog, "game_art")
         self._closing = False
+        self._sync_bridge = self.sync_progress
+        self.sync_progress.connect(self._on_sync_progress)
         self._build(installs, language)
         self.downloads.activity_changed.connect(self.activity_changed)
         self.downloads.library_changed.connect(self.library_changed)
@@ -758,6 +764,7 @@ class CatalogWorkspace(QWidget):
         self.downloads.browse_requested.connect(lambda: self.page_changed.emit("catalog"))
         self.downloads.idle.connect(self._maybe_idle)
         cache.loaded.connect(self._on_image)
+        self._show_skeleton()
         self.search()
         self._load_age()
 
@@ -852,6 +859,16 @@ class CatalogWorkspace(QWidget):
         self.downloads = DownloadsView(installs, self.library, self.images, language)
         self.stack.addWidget(self.downloads)
         self.job_list = self.downloads.job_list
+
+    def _show_skeleton(self, count: int = 12) -> None:
+        """Placeholder cards while the first grouped query runs (about 5 s once on real data)."""
+        self.grid.clear()
+        for index in range(count):
+            item = QListWidgetItem()
+            covers.set_card(item, title="", caption="", key=f"skeleton:{index}", kind="skeleton")
+            item.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.grid.addItem(item)
+        self.count_label.setText(self.text("catalog.loading"))
 
     # --- pages -----------------------------------------------------------------------
 
@@ -1043,7 +1060,7 @@ class CatalogWorkspace(QWidget):
 
     def _open_item(self, item: QListWidgetItem) -> None:
         key = item.data(covers.KEY_ROLE)
-        if key:
+        if key and item.data(covers.KIND_ROLE) != "skeleton":
             self.show_game(key)
 
     # --- art for visible cards -------------------------------------------------------
@@ -1054,7 +1071,9 @@ class CatalogWorkspace(QWidget):
         wanted = []
         for row in self.grid.visible_rows():
             key = self.grid.item(row).data(covers.KEY_ROLE)
-            card = self._cards.get(key) or {}
+            if key not in self._cards:
+                continue  # skeleton placeholders
+            card = self._cards[key]
             if card.get("cover_path") or key in self._art_asked:
                 continue
             if card.get("art_state", "unknown") == "cached":
@@ -1184,14 +1203,22 @@ class CatalogWorkspace(QWidget):
     def refresh_index(self) -> None:
         if self._closing or not supports(self.catalog, "sync_index"):
             return
-        catalog, cancel = self.catalog, self._cancel
+        catalog, cancel, bridge = self.catalog, self._cancel, self._sync_bridge
 
-        def progress(*args: object) -> None:
-            pass
+        def progress(info: object = None, *_args: object) -> None:
+            if isinstance(info, dict):
+                try:
+                    bridge.emit(dict(info))
+                except RuntimeError:
+                    pass
 
-        def done(_result: object) -> None:
+        def done(result: object) -> None:
             self.sync_bar.hide()
             self.refresh_button.setEnabled(True)
+            errors = result.get("errors") if isinstance(result, dict) else None
+            if errors:
+                self._show_message(self.text("catalog.scan.errors", count=len(errors),
+                                             first=str(errors[0])))
             self._load_age()
             self.search(keep=True)
 
@@ -1208,6 +1235,15 @@ class CatalogWorkspace(QWidget):
             self.age_label.setText(self.text("catalog.refreshing"))
 
     # --- installs --------------------------------------------------------------------
+
+    def _on_sync_progress(self, info: object) -> None:
+        if not isinstance(info, dict) or self._closing:
+            return
+        done, total = info.get("done"), info.get("total")
+        if isinstance(done, int) and isinstance(total, int) and total > 0:
+            self.sync_bar.setRange(0, total)
+            self.sync_bar.setValue(done)
+            self.age_label.setText(self.text("catalog.scanning", done=done, total=total))
 
     def installs_available(self) -> bool:
         return self.downloads.available()

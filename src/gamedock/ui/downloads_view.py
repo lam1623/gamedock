@@ -40,6 +40,8 @@ from gamedock.ui.widgets import CoverLabel, ElideLabel, StatusDot, icon_button, 
 from gamedock.ui.workers import UNSUPPORTED, TaskRunner, guarded, supports
 
 ENDED = ("ready", "failed", "cancelled")
+READY_WORDS = ("resolving", "downloading", "extracting", "installing", "detecting", "registering",
+               "preparing", "shortcut")
 TRANSFER = ("downloading",)
 
 
@@ -206,8 +208,9 @@ class InstallRow(QFrame):
         self.progress.setValue(int(max(0.0, min(1.0, progress)) * 1000))
         busy = view.is_running(self.install_id)
         show = {
-            "cancel": busy or (not ended and stage != "waiting"),
-            "continue": stage == "waiting" and waiting == "next_stage" and not busy,
+            "cancel": busy or waiting == "installer_window" or (not ended and stage != "waiting"),
+            "continue": (stage == "waiting" and waiting == "next_stage" and not busy
+                         and waiting != "installer_window"),
             "choose": stage == "waiting" and waiting == "choice" and not busy,
             "retry": stage in ("failed", "cancelled") and not busy,
             "repair": stage == "failed" and item.get("action") == "repair_sandbox" and not busy,
@@ -630,6 +633,9 @@ class DownloadsView(QWidget):
                 return text("dl.choice"), t.ACCENT
             if waiting == "installer_window":
                 return text("dl.installer"), t.ACCENT
+            next_stage = item.get("next_stage", "")
+            if next_stage in READY_WORDS:
+                return text(f"ready.{next_stage}"), t.TEXT_2
             return text("dl.waiting"), t.TEXT_3
         words = text(f"stage.{stage}") if stage in (
             "queued", "resolving", "downloading", "extracting", "installing", "detecting",

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from fakes_redesign import FakeCatalog, FakeGameService, FakeInstalls
-from PySide6.QtCore import QRect, Qt
+from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QLabel, QListWidget, QPushButton, QWidget
 
@@ -241,7 +241,7 @@ def test_status_words_and_repair_button_from_a_failing_portal_check(harness, qtb
     repair.click()
     qtbot.waitUntil(lambda: ("repair_sandbox",) in h.service.calls, timeout=3000)
     qtbot.waitUntil(lambda: not repair.isVisible(), timeout=3000)
-    assert "Portal reparado" in child(win, QLabel, "operationMessage").text()
+    assert child(win, QLabel, "operationMessage").text() == "Portal de documentos correcto."
     assert win.selected_id() == game_id
 
 
@@ -357,7 +357,9 @@ def open_catalog(qtbot, h: Harness):
     child(h.window, QPushButton, "catalogNavButton").click()
     panel = h.window.catalog_panel
     assert panel is not None and panel.objectName() == "catalogWorkspace"
-    qtbot.waitUntil(lambda: panel.grid.count() > 0, timeout=5000)
+    qtbot.waitUntil(lambda: panel.grid.count() > 0 and all(
+        panel.grid.item(r).data(covers.KIND_ROLE) != "skeleton"
+        for r in range(panel.grid.count())), timeout=5000)
     return panel
 
 
@@ -1214,3 +1216,195 @@ def test_long_version_lists_show_five_and_keep_the_source_in_view(harness, qtbot
     assert more.isVisible() and more.text() == "Ver las 12 versiones"
     more.click()
     assert sum(r.isVisible() for r in rows) == 12 and more.text() == "Ver menos"
+
+
+# --- fix round: earlier review items ---------------------------------------------------------
+
+
+def test_every_library_chip_text_fits_its_button_at_1100(harness):
+    h = harness(size=(1100, 740))
+    settle()
+    for key in ("all", "installed", "updates"):
+        chip = child(h.window, QPushButton, f"filterChip_{key}")
+        needed = chip.fontMetrics().horizontalAdvance(chip.text()) + 2 * 14
+        assert chip.width() >= needed, f"{chip.text()} {chip.width()} < {needed}"
+        assert chip.width() >= chip.sizeHint().width()
+
+
+def _luminance(color) -> float:
+    def channel(value: int) -> float:
+        c = value / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * channel(color.red()) + 0.7152 * channel(color.green()) + 0.0722 * channel(color.blue())
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_white_title_and_status_keep_4_5_to_1_over_a_bright_sky(harness, qtbot, tmp_path, size):
+    from fakes_redesign import write_png
+
+    sky = write_png(tmp_path / "sky.png", 1920, 620, (190, 225, 255), (255, 255, 240))
+    h = harness(games=1, size=size)
+    gid = h.service.list_games()[0]["id"]
+    h.service.update_game(gid, {"hero_path": str(sky), "logo_path": ""})
+    h.window.reload()
+    hero = child(h.window, QWidget, "detailPanel")
+    qtbot.waitUntil(lambda: hero.property("heroSource") == str(sky), timeout=3000)
+    settle()
+    info = h.window._hero_info
+    areas = []
+    for name in ("detailName", "detailStatus"):
+        label = child(h.window, QLabel, name)
+        top_left = label.mapTo(hero, QPoint(0, 0))
+        drawn = label.fontMetrics().boundingRect(QRect(0, 0, label.width(), 10_000),
+                                                 int(Qt.TextFlag.TextWordWrap), label.text())
+        areas.append(QRect(top_left, drawn.size()).intersected(QRect(top_left, label.size())))
+    info.hide()  # measure the ground the white text sits on
+    settle()
+    image = hero.grab().toImage()
+    info.show()
+    worst = 21.0
+    for rect in areas:
+        for x in range(rect.left(), rect.right(), 6):
+            for y in range(rect.top(), rect.bottom(), 4):
+                ratio = 1.05 / (_luminance(image.pixelColor(x, y)) + 0.05)
+                worst = min(worst, ratio)
+    assert worst >= 4.5, worst
+
+
+def test_check_names_read_as_words_and_reparar_rechecks(harness, qtbot):
+    from gamedock.ui.dialogs import check_name
+    from gamedock.ui.strings import Translator
+
+    assert check_name(Translator("es"), "portal") == "Portal de documentos"
+    assert check_name(Translator("en"), "sandbox") == "Flatpak sandbox"
+    assert check_name(Translator("es"), "VC++ x64") == "VC++ x64"
+    h = harness(games=3)
+    h.service.diagnose_game = lambda gid: {
+        "game_id": gid, "status": "failed", "log_tail": "", "log_path": "",
+        "checks": [{"name": "portal", "passed": False, "detail": "ENOTCONN",
+                    "action": "repair_sandbox"},
+                   {"name": "sandbox", "passed": True, "detail": "bwrap"}]}
+    child(h.window, QAction, "diagnosticsAction").trigger()
+    qtbot.waitUntil(lambda: h.window.findChild(QWidget, "diagnosticsDialog") is not None,
+                    timeout=3000)
+    dialog = h.window.findChild(QWidget, "diagnosticsDialog")
+    words = " ".join(label.text() for label in dialog.findChildren(QLabel))
+    assert "Portal de documentos" in words and "Sandbox de Flatpak" in words
+    checks = []
+    original = h.service.sandbox_health
+    h.service.sandbox_health = lambda: checks.append(1) or original()
+    child(dialog, QPushButton, "checkActionButton").click()
+    result = child(dialog, QLabel, "checkActionResult")
+    qtbot.waitUntil(lambda: result.isVisible() and result.text() == "Portal de documentos correcto.",
+                    timeout=3000)
+    assert ("repair_sandbox",) in h.service.calls and checks == [1]
+    dialog.reject()
+
+
+def test_update_progress_shows_in_one_line_and_restart_only_when_asked(harness, qtbot):
+    h = harness(games=1)
+    gate = threading.Event()
+
+    def apply(*, progress=None, cancel=None):
+        progress({"phase": "merge", "message": "Aplicando 3 cambios"})
+        gate.wait(3)
+        progress({"phase": "done", "message": ""})
+        return {"updated": True, "from": "a", "to": "b", "deps_changed": False, "restart": False,
+                "message": "Actualizado sin reiniciar"}
+
+    h.service.apply_app_update = apply
+    h.window.apply_update_report(h.service.update_report)
+    pill = child(h.window, QPushButton, "updatePill")
+    pill.click()
+    qtbot.waitUntil(lambda: pill.text().startswith("Aplicando"), timeout=3000)
+    gate.set()
+    qtbot.waitUntil(lambda: not pill.isVisible(), timeout=3000)
+    assert child(h.window, QLabel, "noticeLabel").text() == "Actualizado sin reiniciar"
+    assert h.launched == []
+
+
+def test_acerca_de_shows_the_check_phase_while_running(harness, qtbot):
+    h = harness(games=1)
+    gate = threading.Event()
+    report = h.service.update_report
+
+    def check(*, progress=None, cancel=None):
+        progress({"phase": "catalog", "message": "Refrescando el catálogo"})
+        gate.wait(3)
+        return dict(report)
+
+    h.service.check_updates = check
+    dialog = open_settings(qtbot, h)
+    child(dialog, QPushButton, "settingsTab_about").click()
+    child(dialog, QPushButton, "checkUpdatesButton").click()
+    result = child(dialog, QLabel, "checkUpdatesResult")
+    qtbot.waitUntil(lambda: result.text() == "Refrescando el catálogo", timeout=3000)
+    gate.set()
+    qtbot.waitUntil(lambda: "0.2.0" in result.text(), timeout=3000)
+    dialog.reject()
+
+
+def test_ajustes_focuses_the_selected_tab_and_rings_only_for_the_keyboard(harness, qtbot):
+    from PySide6.QtTest import QTest
+
+    h = harness(games=1)
+    dialog = open_settings(qtbot, h)
+    general = child(dialog, QPushButton, "settingsTab_general")
+    qtbot.waitUntil(general.hasFocus, timeout=2000)
+    assert general.property("keyboard") == "false"  # no ring on open
+    about = child(dialog, QPushButton, "settingsTab_about")
+    qtbot.mouseClick(about, Qt.MouseButton.LeftButton)
+    assert about.isChecked() and about.hasFocus() and about.property("keyboard") == "false"
+    close = child(dialog, QPushButton, "closeSettingsButton")
+    close.setFocus(Qt.FocusReason.OtherFocusReason)
+    QTest.keyClick(close, Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
+    focused = QApplication.focusWidget()
+    assert focused.property("tab") == "true", focused.objectName()
+    assert focused.property("keyboard") == "true"  # the ring appears with the keyboard
+    dialog.reject()
+
+
+def test_steps_mode_says_what_the_install_waits_for(harness, qtbot):
+    h = harness(games=0, catalog_count=3)
+    h.service.update_settings({"auto_install": False})
+    panel = open_catalog(qtbot, h)
+    panel.start_install("game1", "e1-0", title="Cinder Valley")
+    qtbot.waitUntil(lambda: not panel.downloads.is_busy(), timeout=3000)
+    row = panel.downloads.rows()[0]
+    assert child(row, QLabel, "installStage").text() == "Listo para descargar"
+    assert "En pausa" not in child(row, QLabel, "installStage").text()
+
+
+def test_a_waiting_installer_window_offers_only_cancelar(harness, qtbot):
+    h = harness(games=0, catalog_count=3)
+    child(h.window, QPushButton, "downloadsNavButton").click()
+    panel = h.window.catalog_panel
+    panel.downloads._apply({"id": "w1", "title": "Copper Sky", "label": "v2", "stage": "waiting",
+                            "waiting_for": "installer_window", "next_stage": "installing",
+                            "progress": 0.5, "cover_path": ""})
+    row = panel.downloads.rows()[0]
+    assert child(row, QLabel, "installStage").text() == "Completa el instalador"
+    visible = [b.objectName() for b in row.findChildren(QPushButton) if b.isVisible()]
+    assert visible == ["installCancelButton"]
+
+
+def test_first_grouped_query_shows_skeleton_cards(harness, qtbot):
+    h = harness(games=0, catalog_count=6, catalog_delay=0.6)
+    child(h.window, QPushButton, "catalogNavButton").click()
+    panel = h.window.catalog_panel
+    assert panel.grid.count() > 0
+    assert all(panel.grid.item(r).data(covers.KIND_ROLE) == "skeleton"
+               for r in range(panel.grid.count()))
+    assert child(panel, QLabel, "catalogCount").text() == "Cargando"
+    qtbot.waitUntil(lambda: panel.grid.item(0).data(covers.KIND_ROLE) == "game", timeout=5000)
+    assert not panel.art_queue() or all(not k.startswith("skeleton") for k in panel.art_queue())
+
+
+def test_a_card_without_a_release_label_shows_its_date(harness, qtbot):
+    h = harness(games=0, catalog_count=3)
+    for game in h.catalog._games.values():
+        game["latest_label"] = ""
+    panel = open_catalog(qtbot, h)
+    caption = panel.grid.item(0).text().split("\n")[1]
+    assert re.fullmatch(r"\d{1,2} \w+", caption), caption
