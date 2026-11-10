@@ -618,3 +618,43 @@ def test_program_folder_scan_after_a_window_is_bounded_and_skips_wine_defaults(t
     assert scan(str(tmp_path / "prefix"), time.time() + 60) == []  # older than the installer run
     monkeypatch.setattr(install_pipeline, "MAX_PROGRAM_FOLDERS", 1)
     assert len(scan(str(tmp_path / "prefix"), 0.0)) == 1
+
+
+def test_a_failing_progress_callback_fails_the_record_instead_of_leaving_it_running(env):
+    entry = env.page("cv", "Cinder Valley Free Download", "cinder.zip", PORTABLE)
+
+    def broken(snap):
+        if snap["stage"] == "detecting":
+            raise ValueError("ui bug")
+
+    rec = env.service.start("", entry, mode="auto", progress=broken)
+    assert rec["stage"] == "failed" and rec["next_stage"] == "detecting"
+    assert rec["error"] == "Error inesperado: ValueError"
+    assert env.service.get(rec["id"])["stage"] == "failed"
+    assert env.service.resume(rec["id"])["stage"] == "ready"
+
+
+def test_the_grouped_page_is_used_only_for_its_own_versions(env, monkeypatch):
+    from fakes_redesign import write_png
+
+    entry = env.page("cv", "Cinder Valley v1.3.2 Free Download", "cinder.zip", PORTABLE)
+    art = {k: str(write_png(env.tmp / "art" / f"{k}.png", 8, 8, (0, 0, 0), (9, 9, 9)))
+           for k in ("cover_path", "hero_path", "logo_path")}
+    page = {"key": "cindervalley", "title": "Cinder Valley", **art, "art_appid": "4242",
+            "versions": [{"entry_id": entry, "label": "v1.3.2 TENOKE", "recommended_link": ""}]}
+    monkeypatch.setattr(env.catalog, "get_game", lambda key: page if key == "cindervalley" else {})
+    done = env.service.start("cindervalley", entry, mode="auto")
+    assert done["stage"] == "ready" and done["label"] == "v1.3.2 TENOKE" and done["cover_path"] == art["cover_path"]
+    game = env.games.get_game(done["game_id"])
+    assert (game["hero_path"], game["logo_path"], game["art_appid"]) == (art["hero_path"], art["logo_path"], "4242")
+    assert game["source_key"] == "cindervalley"
+    other = {**page, "title": "Another Game", "versions": [{"entry_id": "someone-else", "label": "v7"}]}
+    monkeypatch.setattr(env.catalog, "get_game", lambda key: other)
+    second = env.service.start("cindervalley", entry, mode="auto", shortcut=False)
+    assert second["title"] == "Cinder Valley" and second["label"] == "v1.3.2" and second["cover_path"] == ""
+
+
+def test_start_refuses_a_key_with_control_characters(env):
+    entry = env.page("cv", "Cinder Valley Free Download", "cinder.zip", PORTABLE)
+    with pytest.raises(GameDockError):
+        env.service.start("bad\nkey", entry)

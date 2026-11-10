@@ -198,6 +198,8 @@ class InstallService:
     def start(self, key, entry_id, *, link_url=None, mode=None, shortcut=None, update_game_id=None,
               progress=None, cancel=None) -> dict:
         key = "" if key is None else str(key)
+        if len(key) > 500 or any(c in key for c in "\r\n\x00"):
+            raise GameDockError("Clave de juego del catálogo no válida")
         entry_id = str(entry_id or "")
         if not entry_id:
             raise GameDockError("Falta la página del catálogo que se va a instalar")
@@ -301,7 +303,13 @@ class InstallService:
                 self.store.insert(rec, st)
             else:
                 self.store.own(rec["id"])
-            _Run(self, rec, st, progress, cancel).drive()
+            run = _Run(self, rec, st, progress, cancel)
+            try:
+                run.drive()
+            except Exception as exc:  # the caller's progress callback raised outside a stage body
+                run.progress = None  # never call it again for this record
+                if rec["stage"] in WORK_STAGES:
+                    run._fail(rec["stage"], f"Error inesperado: {type(exc).__name__}")
         finally:
             with _ACTIVE_LOCK:
                 _ACTIVE.discard(rec["id"])
@@ -377,10 +385,10 @@ class InstallService:
         cover = entry.get("cover_path", "") or ""
         art: dict = {}
         page = self._page(key)
-        if page:
+        version = self._version(page, entry_id)
+        if page and version:  # a page that does not list this entry describes another game
             title = str(page.get("title") or title)
-            version = self._version(page, entry_id)
-            if version and version.get("label"):
+            if version.get("label"):
                 label = str(version["label"])
             cover = str(page.get("cover_path") or cover)
             art = {k: str(page.get(k) or "") for k in ("hero_path", "logo_path", "art_appid")}
