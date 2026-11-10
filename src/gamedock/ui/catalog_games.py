@@ -394,6 +394,10 @@ class GamePageView(QScrollArea):
     def key(self) -> str:
         return self._key
 
+    def rekey(self, key: str) -> None:
+        self._key = key
+        self._page["key"] = key
+
     def apply_page(self, page: dict) -> None:
         if page.get("key") != self._key:
             return
@@ -471,8 +475,8 @@ class GamePageView(QScrollArea):
         if shape == getattr(self, "_version_shape", None) and self._version_group.buttons():
             self._fill_source()  # same releases: keep the rows (and focus), refresh the links
             return
-        self._version_shape = shape
         self._clear_versions()
+        self._version_shape = shape
         if not versions:
             return
         recommended = next((v["entry_id"] for v in versions if v.get("recommended_link")),
@@ -1050,6 +1054,24 @@ class CatalogWorkspace(QWidget):
                 guarded(lambda: catalog.game_art(key, hero=True, screenshots=True, cancel=cancel)),
                 lambda result: self._on_page_art(key, result), lambda _message: None)
 
+    def _follow(self, old: str, new: str) -> None:
+        """Re-key the open page and its card after ``game_details`` moved the page."""
+        self.game_page.rekey(new)
+        card = self._cards.pop(old, None)
+        if card is not None:
+            self._cards[new] = {**card, "key": new}
+        for row in range(self.grid.count()):
+            item = self.grid.item(row)
+            if item.data(covers.KEY_ROLE) == old:
+                item.setData(covers.KEY_ROLE, new)
+        self._library_dirty = True  # the next browse re-reads the grouped list
+        if self._art_supported:
+            catalog, cancel = self.catalog, self._cancel
+            self._runner.start(
+                f"pageart:{new}",
+                guarded(lambda: catalog.game_art(new, hero=True, screenshots=True, cancel=cancel)),
+                lambda result: self._on_page_art(new, result), lambda _message: None)
+
     def _on_page_art(self, key: str, result: object) -> None:
         if result is UNSUPPORTED:
             self._art_supported = False
@@ -1062,8 +1084,12 @@ class CatalogWorkspace(QWidget):
         catalog, cancel = self.catalog, self._cancel
 
         def done(result: object) -> None:
-            if isinstance(result, dict) and self.game_page.key() == key:
-                self.game_page.apply_page(result)
+            if not isinstance(result, dict) or self.game_page.key() != key:
+                return
+            moved = result.get("key") or key
+            if moved != key:  # the page's real heading moved it to another game: follow it
+                self._follow(key, moved)
+            self.game_page.apply_page(result)
 
         self._runner.start(f"details:{key}:{entry_id}",
                            guarded(lambda: catalog.game_details(key, entry_id, cancel=cancel)),

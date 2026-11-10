@@ -68,11 +68,21 @@ from pathlib import Path
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QListWidget, QPushButton
-from gamedock import catalog_http
+from gamedock import catalog_http, steam_store
 from gamedock.catalog import CatalogService
 from gamedock.service import GameService
 from gamedock.ui import create_window
 base, data, receipt, release = sys.argv[1:]
+
+
+class OfflineSteam:  # no public host in tests: Steam art is simply missing
+    def __init__(self, **_kw): pass
+    def search(self, *_a, **_k): raise steam_store.SteamUnavailable("offline")
+    appdetails = image = image_at = search
+    def usable_image_url(self, _url): return False
+
+
+steam_store.SteamStore = OfflineSteam
 original = catalog_http._is_public
 catalog_http._is_public = lambda ip: ip == "127.0.0.1" or original(ip)
 service = GameService(data)
@@ -90,41 +100,40 @@ def tick():
         phase = state["phase"]
         if phase == "open":
             QTest.mouseClick(window.catalog_nav, Qt.MouseButton.LeftButton)
-            state["phase"] = "details"
-        elif phase == "details":
+            state["phase"] = "card"
+        elif phase == "card":
             panel = window.catalog_panel
-            rows = panel.findChild(QListWidget, "catalogResultList") if panel else None
-            if rows and rows.count() and rows.currentRow() < 0:
-                rows.setCurrentRow(0)
-            download = panel.findChild(QPushButton, "catalogDownloadButton") if panel else None
-            if download and download.isEnabled():
-                QTest.mouseClick(download, Qt.MouseButton.LeftButton)
-                state["phase"] = "extract"
-        elif phase == "extract":
+            grid = panel.findChild(QListWidget, "catalogGrid") if panel else None
+            if grid is not None and grid.count():
+                rect = grid.visualItemRect(grid.item(0))
+                QTest.mouseClick(grid.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
+                state["phase"] = "install"
+        elif phase == "install":
             panel = window.catalog_panel
-            button = panel.findChild(QPushButton, "downloadExtractButton")
-            if button and button.isEnabled():
+            button = panel.findChild(QPushButton, "catalogInstallButton")
+            if button is not None and button.isVisible() and button.isEnabled():
                 if Path(receipt).exists(): raise AssertionError("Downloaded code ran automatically")
                 QTest.mouseClick(button, Qt.MouseButton.LeftButton)
-                state["phase"] = "register"
-        elif phase == "register":
+                state["phase"] = "installed"
+        elif phase == "installed":
+            if Path(receipt).exists(): raise AssertionError("The install pipeline ran the game")
             panel = window.catalog_panel
-            button = panel.findChild(QPushButton, "downloadRegisterButton")
-            if button and button.isEnabled():
-                if Path(receipt).exists(): raise AssertionError("Extraction ran code automatically")
-                QTest.mouseClick(button, Qt.MouseButton.LeftButton)
-                state["phase"] = "prepare"
-        elif phase == "prepare":
-            games = service.list_games()
-            if games and window.views.currentWidget() is window.pages:
+            rows = [r for r in panel.downloads.rows() if r.property("stage") in ("ready", "failed")]
+            if rows:
+                if rows[0].property("stage") != "ready":
+                    raise AssertionError("install failed: " + panel.downloads._items[rows[0].install_id]["error"])
+                games = service.list_games()
                 game = games[0]
                 state["game"] = game["id"]
                 service.update_game(game["id"], {"args": [receipt, release]})
-                QTest.mouseClick(window.findChild(QPushButton, "prepareButton"), Qt.MouseButton.LeftButton)
+                QTest.mouseClick(window.downloads_nav, Qt.MouseButton.LeftButton)
                 state["phase"] = "play"
         elif phase == "play":
-            if service.get_game(state["game"])["status"] == "prepared" and window.findChild(QPushButton, "playButton").isEnabled():
-                QTest.mouseClick(window.findChild(QPushButton, "playButton"), Qt.MouseButton.LeftButton)
+            panel = window.catalog_panel
+            row = next(r for r in panel.downloads.rows() if r.property("stage") == "ready")
+            play = row.findChild(QPushButton, "installPlayButton")
+            if service.get_game(state["game"])["status"] == "prepared" and play.isVisible():
+                QTest.mouseClick(play, Qt.MouseButton.LeftButton)
                 state["phase"] = "close"
         elif phase == "close" and Path(receipt).exists():
             window.close()
@@ -209,11 +218,17 @@ def test_controlled_catalog_download_to_real_ui_worker_and_desktop(tmp_path, mon
         assert process.returncode == 0, stdout + stderr
         assert receipt.is_file(), stdout + stderr
         jobs = catalog.list_jobs()
-        assert len(jobs) == 1 and jobs[0]["status"] == "registered", jobs
+        assert len(jobs) == 1 and jobs[0]["status"] in ("ready", "registered"), jobs
         assert jobs[0]["sha256"] == hashlib.sha256(content).hexdigest()
+        from gamedock.install_pipeline import InstallService
+
+        installs = InstallService(data, service, catalog).list()
+        assert len(installs) == 1 and installs[0]["stage"] == "ready", installs
         assert Path(jobs[0]["archive_path"]).read_bytes() == content
         game = service.list_games()[0]
-        assert game["platform"] == "linux" and not game["writable_game_dir"]
+        # a GameDock-owned install root opts in to writes; it lives under the data dir, never elsewhere
+        assert game["platform"] == "linux" and game["installed_by"] == "gamedock"
+        assert game["writable_game_dir"] and Path(game["install_dir"]).is_relative_to(data)
         assert service.game_status(game["id"])["status"] == "running"
         # The entire Qt application process has exited, but its detached game is still alive.
         assert process.poll() == 0
@@ -233,7 +248,7 @@ def test_controlled_catalog_download_to_real_ui_worker_and_desktop(tmp_path, mon
             time.sleep(0.03)
         status = service.game_status(game["id"])
         assert status["status"] == "exited" and status["exit_code"] == 0, status
-        proof = {"scope": "Controlled HTTP ZIP -> real native Qt UI -> registration -> bwrap worker -> trusted desktop, not commercial gameplay",
+        proof = {"scope": "Controlled HTTP ZIP -> real native Qt UI (catalog game page, Instalar, Descargas, Jugar) -> install pipeline -> bwrap worker -> trusted desktop, not commercial gameplay",
                  "archive_bytes": len(content), "archive_sha256": jobs[0]["sha256"],
                  "registered_jobs": len(jobs), "fixture_launches": len(receipt.read_text().splitlines()),
                  "ui_process_exit": process.returncode, "game_survived_ui_exit": True,

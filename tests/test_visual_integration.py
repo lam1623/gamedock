@@ -95,9 +95,33 @@ def visual_source(tmp_path, monkeypatch):
         thread.join(timeout=2)
 
 
-def test_source_artwork_is_visible_and_selected_download_stays_inside_app(qtbot, tmp_path, visual_source):
+class OfflineSteam:
+    """No public host in tests: Steam has no match, so the source's own image is the art."""
+
+    def __init__(self, **_kw):
+        pass
+
+    def search(self, *_a, **_k):
+        from gamedock.steam_store import SteamUnavailable
+
+        raise SteamUnavailable("offline")
+
+    appdetails = image = image_at = search
+
+
+def _colors(image: QImage) -> list[QColor]:
+    return [image.pixelColor(x, y) for x in range(0, image.width(), 4)
+            for y in range(0, image.height(), 4)]
+
+
+def test_source_artwork_is_visible_and_selected_download_stays_inside_app(qtbot, tmp_path, visual_source,
+                                                                         monkeypatch):
+    from gamedock import steam_store
+    from gamedock.ui import images
+
     catalog, archive, requests = visual_source
-    assert callable(getattr(catalog, 'artwork', None)), 'The source artwork API is not implemented'
+    catalog.steam = OfflineSteam()
+    monkeypatch.setattr(steam_store, "SteamStore", OfflineSteam)
     library = GameService(tmp_path/'library')
     window = create_window(library)
     window.catalog_service_factory = lambda: catalog
@@ -106,33 +130,41 @@ def test_source_artwork_is_visible_and_selected_download_stays_inside_app(qtbot,
     window.show()
     QTest.mouseClick(window.catalog_nav, Qt.MouseButton.LeftButton)
     panel = window.catalog_panel
-    assert panel is not None
-    qtbot.waitUntil(lambda: panel.result_list.count() == 1, timeout=5000)
-    panel.result_list.setCurrentRow(0)
-    entry_id = catalog.search()['items'][0]['id']
-    qtbot.waitUntil(lambda: bool(catalog.get_entry(entry_id).get('cover_path')), timeout=10000)
-    qtbot.waitUntil(lambda: not panel.is_busy(), timeout=10000)
-    image = window.grab().toImage()
-    colors = [image.pixelColor(x, y) for x in range(0, image.width(), 4)
-              for y in range(0, image.height(), 4)]
-    assert sum(c.red() > 220 and c.blue() > 130 and c.green() < 70 for c in colors) > 80, 'Real source cover is not visible'
-    assert sum(c.red() < 70 and c.blue() > 160 and c.green() > 220 for c in colors) > 80, 'Wide image identifying edge was cropped'
+    assert panel is not None and panel.objectName() == 'catalogWorkspace'
+    qtbot.waitUntil(lambda: panel.grid.count() == 1, timeout=5000)
+    key = panel.grid.item(0).data(Qt.ItemDataRole.UserRole + 25)
+    QTest.mouseClick(panel.grid.viewport(), Qt.MouseButton.LeftButton,
+                     pos=panel.grid.visualItemRect(panel.grid.item(0)).center())
+    page = panel.game_page
+    assert panel.game_page_shown()
+    # the source's own wide image becomes the page's key art: both identifying halves stay whole
+    qtbot.waitUntil(lambda: bool(page.hero.property('heroSource')), timeout=10000)
+    source = page.hero.property('heroSource')
+    assert Path(source).is_file()
+    whole = images.decode(source, 320, 180, images.CONTAIN)
+    assert whole.pixelColor(10, 90) == QColor('#ff00cc') and whole.pixelColor(310, 90) == QColor('#00ffee')
+    hero = page.hero.grab().toImage()
+    right = hero.copy(hero.width() // 2, 0, hero.width() // 2, hero.height())
+    assert sum(c.red() < 70 and c.blue() > 160 and c.green() > 220 for c in _colors(right)) > 80, \
+        'Real source image is not visible in the hero'
     assert requests.count('/game.zip') == 0, 'Browsing art must not download a game'
-    qtbot.waitUntil(panel.download_button.isEnabled, timeout=5000)
-    assert panel.mirror_combo.currentData()['automatic'], 'Prefer a compatible in-app mirror initially'
-    manual_index = next(index for index in range(panel.mirror_combo.count())
-                        if not panel.mirror_combo.itemData(index)['automatic'])
-    panel.mirror_combo.setCurrentIndex(manual_index)
-    selected_url = panel.mirror_combo.currentData()['url']
-    # A real artwork/details completion redraws this same selected entry.
-    panel._show_entry(catalog.get_entry(entry_id))
-    assert panel.mirror_combo.currentData()['url'] == selected_url, 'Artwork reset explicit mirror choice'
-    assert not panel.download_button.isEnabled() and panel.open_link_button.isEnabled()
-    automatic_index = next(index for index in range(panel.mirror_combo.count())
-                           if panel.mirror_combo.itemData(index)['automatic'])
-    panel.mirror_combo.setCurrentIndex(automatic_index)
-    QTest.mouseClick(panel.download_button, Qt.MouseButton.LeftButton)
-    qtbot.waitUntil(lambda: bool(catalog.list_jobs()) and catalog.list_jobs()[0]['status'] == 'downloaded', timeout=10000)
+    # the automatic in-app link is preferred; an explicit manual choice survives a redraw
+    qtbot.waitUntil(lambda: page.install.isVisible() and page.install.isEnabled(), timeout=5000)
+    assert page.link().get('kind') == 'auto', 'Prefer a compatible in-app link initially'
+    manual = next(a for a in page.source_menu.actions() if 'navegador' in a.text())
+    manual.trigger()
+    selected = page.link()['url']
+    assert page.key() != key  # game_details moved the page to its real heading; the UI followed
+    page.apply_page(catalog.game_details(page.key()))  # a real details completion redraws the page
+    assert page.link()['url'] == selected, 'A redraw reset the explicit link choice'
+    assert not page.install.isVisible() and page.open_link.isVisible()
+    auto = next(a for a in page.source_menu.actions() if 'navegador' not in a.text())
+    auto.trigger()
+    # Solo descargar: the archive arrives and the install waits; nothing registers or runs
+    QTest.mouseClick(page.download_only, Qt.MouseButton.LeftButton)
+    downloads = panel.downloads
+    qtbot.waitUntil(lambda: bool(downloads.rows()) and not downloads.is_busy()
+                    and downloads.rows()[0].property('stage') == 'waiting', timeout=10000)
     job = catalog.list_jobs()[0]
     assert Path(job['archive_path']).read_bytes() == archive
     assert job['sha256'] == hashlib.sha256(archive).hexdigest()
@@ -141,17 +173,29 @@ def test_source_artwork_is_visible_and_selected_download_stays_inside_app(qtbot,
     navigation = window.findChild(QPushButton, 'downloadsNavButton')
     assert navigation is not None and navigation.isVisible()
     QTest.mouseClick(navigation, Qt.MouseButton.LeftButton)
-    panel.job_list.setCurrentRow(0)
-    qtbot.waitUntil(lambda: panel.extract_button.isVisible() and panel.extract_button.isEnabled(), timeout=5000)
-    QTest.mouseClick(panel.extract_button, Qt.MouseButton.LeftButton)
-    qtbot.waitUntil(lambda: catalog.get_job(job['id'])['status'] == 'ready', timeout=5000)
+    row = downloads.rows()[0]
+    proceed = row.findChild(QPushButton, 'installContinueButton')
+
+    def step_to(stage: str) -> None:
+        """One click per stage until the record waits before ``stage``."""
+        for _ in range(8):
+            record = downloads._items[row.install_id]
+            if record.get('next_stage') == stage and not downloads.is_busy():
+                return
+            qtbot.waitUntil(lambda: proceed.isVisible() and not downloads.is_busy(), timeout=5000)
+            if downloads._items[row.install_id].get('next_stage') == stage:
+                return
+            QTest.mouseClick(proceed, Qt.MouseButton.LeftButton)
+            qtbot.waitUntil(lambda: not downloads.is_busy(), timeout=5000)
+        raise AssertionError(downloads._items[row.install_id])
+
+    step_to('detecting')
     assert not library.list_games(), 'Extraction must not register or execute automatically'
-    qtbot.waitUntil(lambda: panel.register_button.isVisible() and panel.register_button.isEnabled(), timeout=5000)
-    QTest.mouseClick(panel.register_button, Qt.MouseButton.LeftButton)
+    step_to('preparing')  # stop before preparing: no Wine/Proton process in tests
     qtbot.waitUntil(lambda: len(library.list_games()) == 1, timeout=5000)
-    qtbot.waitUntil(lambda: window.views.currentWidget() is window.pages, timeout=5000)
-    assert catalog.get_job(job['id'])['status'] == 'registered'
-    assert library.list_games()[0]['platform'] == 'windows'
+    game = library.list_games()[0]
+    assert game['platform'] == 'windows' and game['installed_by'] == 'gamedock'
+    assert requests.count('/game.zip') == 1
     window.close()
     qtbot.waitUntil(lambda: not window.isVisible(), timeout=5000)
     assert not panel.is_busy()

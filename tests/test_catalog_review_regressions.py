@@ -438,12 +438,24 @@ def select_entry(panel, entry_id: str) -> None:
 
 
 def test_real_main_window_close_is_prompt_over_trickled_download_and_details(
-    qtbot, tmp_path, site_factory, stop, isolated_home
+    qtbot, tmp_path, site_factory, stop, isolated_home, monkeypatch
 ):
+    from gamedock import steam_store
     from gamedock.service import GameService
     from gamedock.ui.window import MainWindow
 
+    class OfflineSteam:  # no public host in tests: Steam art is simply missing
+        def __init__(self, **_kw):
+            pass
+
+        def search(self, *_a, **_k):
+            raise steam_store.SteamUnavailable("offline")
+
+        appdetails = image = image_at = search
+
     svc, site = indexed_service(tmp_path, site_factory, ["cached-free-download", "slow-free-download"])
+    svc.steam = OfflineSteam()
+    monkeypatch.setattr(steam_store, "SteamStore", OfflineSteam)
     base = site.base
     site.routes["/cached-free-download/"] = (
         f'<article><h1>Cached Fixture Free Download</h1>'
@@ -453,8 +465,8 @@ def test_real_main_window_close_is_prompt_over_trickled_download_and_details(
                                             content_type="application/zip")  # ~13 s finite
     site.routes["/slow-free-download/"] = trickle_body(ARTICLE, delay=0.1, stop=stop)  # ~12 s finite
     cached = svc.search("cached")["items"][0]["id"]
-    slow = svc.search("slow")["items"][0]["id"]
     svc.details(cached)
+    keys = {card["title"].split()[0].casefold(): card["key"] for card in svc.search_games("")["items"]}
 
     win = MainWindow(GameService(svc.data_dir))
     win.catalog_service_factory = lambda: svc
@@ -463,14 +475,20 @@ def test_real_main_window_close_is_prompt_over_trickled_download_and_details(
     win.catalog_nav.click()
     panel = win.catalog_panel
     try:
-        qtbot.waitUntil(lambda: not panel.is_busy() and panel.result_list.count() == 2, timeout=5000)
-        select_entry(panel, cached)
-        assert panel.download_button.isEnabled()
-        panel.download_button.click()
+        assert panel.objectName() == "catalogWorkspace"
+        # the slow card's artwork already reads its trickled page (no Steam match): not idle
+        qtbot.waitUntil(lambda: panel.grid.count() == 2, timeout=5000)
+        panel.show_game(keys["cached"])
+        install = panel.game_page.install
+        qtbot.waitUntil(lambda: install.isVisible() and install.isEnabled()
+                        and panel.game_page.link().get("url") == f"{base}/slow.zip", timeout=5000)
+        install.click()
         qtbot.waitUntil(lambda: "/slow.zip" in site.hits, timeout=5000)
-        select_entry(panel, slow)
+        panel.show_browse()
+        panel.show_game(keys["slow"])
         qtbot.waitUntil(lambda: "/slow-free-download/" in site.hits, timeout=5000)
-        assert {op.kind for op in panel._ops.values()} >= {"download", "details"}
+        assert panel.downloads.is_busy()  # the install pipeline is downloading
+        qtbot.waitUntil(lambda: panel._runner.any_busy("details:"), timeout=5000)  # its page loads
         closed_at = time.monotonic()
         win.close()
         assert win.isVisible()  # it first waits for its owned workers to acknowledge

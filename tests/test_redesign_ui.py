@@ -116,15 +116,29 @@ def test_strings_tables_have_identical_keys_and_no_dashes_or_arrows(tables):
 # --- worker helpers --------------------------------------------------------------------
 
 
-def test_contract_stubs_are_detected_without_calling_them():
+class StubInstalls:
+    """An install service whose methods are still contract stubs (raise only)."""
+
+    def start(self, key, entry_id, **_kw):
+        raise NotImplementedError("later")
+
+    def start_local(self, path, **_kw):
+        raise NotImplementedError("later")
+
+    def list(self):
+        raise NotImplementedError("later")
+
+
+def test_stubbed_features_are_detected_without_calling_them():
     from gamedock.catalog import CatalogService
     from gamedock.install_pipeline import InstallService
     from gamedock.service import GameService
 
-    assert not supports(CatalogService, "search_games")
-    assert not supports(InstallService, "start")
-    assert supports(GameService, "check_updates")  # delegates; may raise at run time
-    assert supports(FakeCatalog, "search_games") and not supports(object(), "search_games")
+    # the real services implement the contract now
+    assert supports(CatalogService, "search_games") and supports(InstallService, "start")
+    assert supports(GameService, "check_updates") and supports(GameService, "repair_sandbox")
+    assert not supports(StubInstalls, "start") and not supports(object(), "search_games")
+    assert supports(FakeCatalog, "search_games")
 
     def stub():
         raise NotImplementedError("later")
@@ -518,11 +532,12 @@ def test_installed_game_page_offers_jugar_and_update(harness, qtbot):
 
 
 def test_legacy_catalog_service_keeps_the_page_level_panel(qtbot, tmp_path):
-    from gamedock.catalog import CatalogService
+    from test_catalog_ui import ENTRIES
+    from test_catalog_ui import FakeCatalog as PageCatalog  # page-level API, no search_games
 
     service = FakeGameService(tmp_path / "lib", games=1)
     win = MainWindow(service)
-    win.catalog_service_factory = lambda: CatalogService(tmp_path / "cat")
+    win.catalog_service_factory = lambda: PageCatalog([dict(e) for e in ENTRIES])
     qtbot.addWidget(win)
     win.show()
     child(win, QPushButton, "catalogNavButton").click()
@@ -689,11 +704,8 @@ def test_history_rows_can_be_dismissed(harness, qtbot):
 
 
 def test_installs_unavailable_hide_instalar_quietly(harness, qtbot):
-    from gamedock.install_pipeline import InstallService
-
     h = harness(games=0, catalog_count=3)
-    h.window.install_service_factory = lambda: InstallService(h.service.data_dir, h.service,
-                                                              h.catalog)
+    h.window.install_service_factory = StubInstalls
     panel = open_catalog(qtbot, h)
     panel.show_game("game1")
     page = panel.game_page
