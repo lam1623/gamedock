@@ -1,0 +1,18 @@
+{
+  "checked_at": 1794351991.189854,
+  "app": {
+    "current": "0.1.0+813a0367ac",
+    "latest": "0.1.0+813a0367ac",
+    "available": false,
+    "can_apply": false,
+    "reason": "GameDock está al día",
+    "commits": []
+  },
+  "catalog": {
+    "refreshed": true,
+    "age_seconds": 0,
+    "error": ""
+  },
+  "games": [],
+  "errors": []
+}

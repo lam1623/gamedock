@@ -1,0 +1,49 @@
+real portal before: Tue 2026-11-10 12:47:16 CST 3529982 directory
+probe mount: fuse.portal /home/lino/.hermes/cache/scratch/gd-live7/xrt/doc
+probe portal pid=1265005 fusermount helpers=[]
+after SIGKILL, stat: stat: cannot statx '/home/lino/.hermes/cache/scratch/gd-live7/xrt/doc': Transport endpoint is not connected
+== gamedock check-sandbox (dead mount)
+{
+  "ok": false,
+  "portal_path": "/home/lino/.hermes/cache/scratch/gd-live7/xrt/doc",
+  "error": "Transport endpoint is not connected (errno 107)",
+  "message": "El portal de documentos de Flatpak no responde en /home/lino/.hermes/cache/scratch/gd-live7/xrt/doc: Transport endpoint is not connected (errno 107). Ningún juego de Flatpak puede iniciar hasta repararlo."
+}
+rc=1
+== gamedock repair-sandbox
+{
+  "ok": true,
+  "steps": [
+    {
+      "name": "unmount",
+      "ok": true,
+      "detail": "fusermount3 -u -z /home/lino/.hermes/cache/scratch/gd-live7/xrt/doc"
+    },
+    {
+      "name": "restart",
+      "ok": true,
+      "detail": "systemctl --user restart xdg-document-portal.service"
+    },
+    {
+      "name": "recheck",
+      "ok": true,
+      "detail": "/home/lino/.hermes/cache/scratch/gd-live7/xrt/doc responde"
+    }
+  ],
+  "message": "El portal de documentos vuelve a funcionar; los juegos de Flatpak pueden iniciar."
+}
+rc=0
+== gamedock check-sandbox (after repair)
+{
+  "ok": true,
+  "portal_path": "/home/lino/.hermes/cache/scratch/gd-live7/xrt/doc",
+  "error": "",
+  "message": ""
+}
+rc=0
+== systemctl calls seen by the shim
+systemctl --user restart xdg-document-portal.service
+probe mount after: not mounted; stat: directory
+real portal after:  Tue 2026-11-10 12:47:16 CST 3529982 directory
+REAL PORTAL UNTOUCHED
+probe processes left: 0
