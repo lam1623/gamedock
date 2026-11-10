@@ -1,6 +1,6 @@
 # Install child handoff (issue #5, branch feat/5-one-click-install)
 
-Status: milestones 1, 2 and 3 of 4 done.
+Status: all 4 milestones done.
 
 ## What works
 
@@ -85,6 +85,30 @@ Status: milestones 1, 2 and 3 of 4 done.
   `THRESHOLD` 0.5 or more and a lead of `MARGIN` 0.15, else `None` (the pipeline asks).
   Reasons are short Spanish phrases.
 
+## Hardening review (milestone 4)
+
+Own diff read against the #2/#3 invariants. Found and fixed, each with a test that failed first:
+
+1. `ba8e7f5` Installers and helpers could be offered as the game: the choice list fell back to every
+   candidate, and an installer leaving only `unins000.exe` counted as installed. Now nothing under
+   `CHOICE_FLOOR` 0.1 is offered, chosen or counted.
+2. `dd428eb` A running game's prefix was shared: update mode ran its installer and redistributables
+   while the game could run there; a resume after a crash in an installer window could open a second
+   installer on the same prefix. Updates are refused at start and before each prefix stage while the
+   game runs; the installer's PID plus start time is kept and a resume is refused while it lives.
+3. `071a15a` A cancel could wait until the tool's timeout (measured 22 s in the test, up to 24 h for a
+   window) when a descendant left the session holding the output pipe; now `CANCEL_GRACE` 5 s after
+   the kill. Program-folder scan bounded (`MAX_PROGRAM_FOLDERS` 256), rate samples bounded.
+4. `184a021` A progress callback raising at a stage change left a working record until the next
+   reconcile; it now fails at that stage. A grouped page that does not list the entry is ignored for
+   title and art. Keys with control characters are refused.
+
+Checked and found sound: no stage runs from `__init__`, `list`, `get` or `dismiss` (pinned by
+`8af8f60`); `resume(choice=)` accepts only offered, regular, non-symlink paths; `link_url` must be one
+of the page's links and automatic; every path the pipeline writes is under `<data_dir>/installs/<id>`
+or the catalog's own job dir; extraction stays in `archives` (validated, no symlinks); downloads keep
+`catalog_http` budgets and cancel; SQL is parameterised; a dismissed record leaves every file.
+
 ## How it was verified
 
 - `QT_QPA_PLATFORM=offscreen PYTHONPATH=src /home/lino/.venv/bin/python -m pytest tests/test_exe_detect.py -q -p no:cacheprovider`
@@ -101,12 +125,25 @@ Status: milestones 1, 2 and 3 of 4 done.
   the old root kept), running-game refusal, local archive/installer/exe, dismiss, persistence.
 - Full suite through the gate after milestone 3: `bash docs/evidence/2026-11-10-redesign/run-gate.sh install "$PWD"`
   461 passed (382 on the base plus 79 new), 0 failed, 162 s. `ruff check src scripts tests` clean.
+- Final, after milestone 4 (head `8af8f60` plus this handoff): scoped
+  `tests/test_exe_detect.py tests/test_installers.py tests/test_install_pipeline.py` 88 passed
+  (35 + 23 + 30), 0 failed; full suite through the gate (unit `gdgate-install-142904`) 470 passed,
+  0 failed, 162 s; `ruff check src scripts tests` clean.
 
 ## Not verified
 
 - Ranking against real game trees (only fixture trees; no real game is touched by rule).
 - Real installers under Proton: switches follow each vendor's documentation, never executed here.
   NSIS into a path with spaces falls back to the interactive window (by design, see decisions).
+- The default `ProtonRunner` end to end (runtime discovery plus a real `flatpak run`/Proton chain):
+  its command is the same as `build_redist_command`'s (tested), but no Proton process may run here.
+- `GameService.prepare_game` has no cancel parameter, so a cancel during its VC++ step takes effect
+  when it returns (up to its own 900 s timeout).
+- The UI: the install child owns no UI file; the UI child builds against `FakeInstalls`, whose
+  signatures still match (`tests/test_redesign_contract.py`).
+- Interactive installers that install outside `Program Files*`, `Games` or `GOG Games` of the prefix
+  and outside the given `game/` folder end in "El instalador terminó sin instalar el juego en su
+  carpeta" (the user can then use start_local on the installed exe).
 
 ## Decisions
 
@@ -130,4 +167,13 @@ Status: milestones 1, 2 and 3 of 4 done.
 
 ## Requests for the parent
 
-- None yet.
+- Wiring: the GUI needs one `InstallService(data_dir, game_service, catalog_service)` built from the
+  same `data_dir` as `GameService`/`CatalogService` (default runner `installers.ProtonRunner()`), driven
+  from a worker thread. I own no UI or service file, so that wiring is the UI child's or the parent's.
+- `FakeInstalls` differs from the real service in two details the UI may rely on: the real one skips
+  stages that do not apply (no `installing` for a portable archive, no `shortcut` when disabled), also
+  in steps mode; and it offers only candidates that may be the game. No fake change is required, but
+  a note in the contract would keep the UI child from expecting every stage to appear.
+- Contract wording, optional: say that `progress` in `Install` is the current stage's fraction (what
+  both the fake and the real service do).
+- No new dependency; no change needed in files I do not own.
