@@ -137,6 +137,7 @@ class VersionRow(QPushButton):
 
     def __init__(self, text: CatalogText, version: dict, recommended: bool) -> None:
         super().__init__()
+        self._text = text
         self.setObjectName("versionRow")
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -163,11 +164,11 @@ class VersionRow(QPushButton):
             extra = QLabel(meta)
             extra.setProperty("role", "secondary")
             row.addWidget(extra)
-        if recommended:
-            chip = QLabel(text("game.recommended"))
-            chip.setObjectName("recommendedChip")
-            chip.setProperty("role", "chip")
-            row.addWidget(chip)
+        # always built, shown only on the recommended release: moving it never rebuilds a row
+        self.chip = QLabel(text("game.recommended"))
+        self.chip.setObjectName("recommendedChip")
+        self.chip.setProperty("role", "chip")
+        row.addWidget(self.chip)
         row.addStretch(1)
         date = QLabel(text.short_date(version.get("date", "")))
         date.setProperty("role", "muted")
@@ -175,9 +176,14 @@ class VersionRow(QPushButton):
         row.addWidget(date)
         for child in self.findChildren(QLabel):
             child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        accessible = " ".join(filter(None, (label.text(), meta, text.short_date(
-            version.get("date", "")), text("game.recommended") if recommended else "")))
-        self.setAccessibleName(accessible)
+        self._name = " ".join(filter(None, (label.text(), meta, text.short_date(
+            version.get("date", "")))))
+        self.set_recommended(recommended)
+
+    def set_recommended(self, recommended: bool) -> None:
+        self.chip.setVisible(recommended)
+        self.setAccessibleName(" ".join(filter(None, (
+            self._name, self._text("game.recommended") if recommended else ""))))
 
 
 class GamePageView(QScrollArea):
@@ -198,6 +204,11 @@ class GamePageView(QScrollArea):
         self._entry = ""
         self._link = ""
         self._shots: list[str] = []
+        self._picked = False  # the reader chose a version: a late recommendation only moves the chip
+        self._rec_entry: str | None = None  # recommend_version's answer for this page ("" = none)
+        self._rec_state = ""  # "" | "checking" | "none"
+        self._rec_checked = 0
+        self.open_token = 0
         body = QWidget()
         body.setProperty("role", "clear")
         column = QVBoxLayout(body)
@@ -269,6 +280,11 @@ class GamePageView(QScrollArea):
         self.status.setProperty("role", "secondary")
         self.status.hide()
         info.addWidget(self.status)
+        self.recommend_note = ElideLabel("")
+        self.recommend_note.setObjectName("catalogRecommendNote")
+        self.recommend_note.setProperty("role", "secondary")
+        self.recommend_note.hide()
+        info.addWidget(self.recommend_note)
         hero_row.addLayout(info, 1)
         column.addWidget(self.hero)
 
@@ -428,6 +444,12 @@ class GamePageView(QScrollArea):
         self._entry = ""
         self._link = ""
         self._shots = []
+        self._picked = False
+        self._rec_entry = None
+        self._rec_state = ""
+        self._rec_checked = 0
+        self.open_token += 1
+        self.recommend_note.hide()
         self.read_more.setChecked(False)
         self.status.hide()
         self.title.setText(card.get("title", ""))
@@ -519,30 +541,99 @@ class GamePageView(QScrollArea):
             button.deleteLater()
 
     def _fill_versions(self, versions: list[dict]) -> None:
-        current = self._entry
         shape = [(v.get("entry_id"), v.get("label"), v.get("date")) for v in versions]
-        if shape == getattr(self, "_version_shape", None) and self._version_group.buttons():
-            self._fill_source()  # same releases: keep the rows (and focus), refresh the links
-            return
-        self._clear_versions()
-        self._version_shape = shape
-        if not versions:
-            return
-        recommended = next((v["entry_id"] for v in versions if v.get("recommended_link")),
-                           versions[0].get("entry_id", ""))
+        if shape != getattr(self, "_version_shape", None) or not self._version_group.buttons():
+            self._clear_versions()
+            self._version_shape = shape
+            if not versions:
+                return
+            for version in versions:
+                entry = version.get("entry_id", "")
+                row = VersionRow(self.ws.text, version, False)
+                row.clicked.connect(lambda _c=False, e=entry: self._choose(e))
+                self._version_group.addButton(row)
+                self.versions_box.addWidget(row)
+            self.more_versions.setChecked(False)
+        # same releases keep their rows (and focus); only the selection, the chip and the links move
+        self._sync_recommendation(versions)
+
+    @staticmethod
+    def _known_recommendation(versions: list[dict]) -> str | None:
+        """The newest version with an automatic link, judged from the pages already read; None
+        while a version before it is still unread or when every read version is manual-only."""
         for version in versions:
-            entry = version.get("entry_id", "")
-            row = VersionRow(self.ws.text, version, entry == versions[0].get("entry_id"))
-            row.clicked.connect(lambda _c=False, e=entry: self._choose(e))
-            self._version_group.addButton(row)
-            self.versions_box.addWidget(row)
-        self._entry = current if any(v.get("entry_id") == current for v in versions) else (
-            versions[0].get("entry_id", "") or recommended)
+            if not version.get("details_loaded"):
+                return None
+            if any(isinstance(link, dict) and link.get("kind") == "auto"
+                   for link in version.get("links") or []):
+                return version.get("entry_id", "") or None
+        return None
+
+    def recommended_entry(self) -> str:
+        """The entry the "Recomendada" chip marks, "" for none (yet)."""
+        versions = self._page.get("versions")
+        if self._rec_entry is not None:
+            return self._rec_entry
+        return self._known_recommendation(versions if isinstance(versions, list) else []) or ""
+
+    def _sync_recommendation(self, versions: list[dict]) -> None:
+        ids = [v.get("entry_id", "") for v in versions]
+        recommended = self.recommended_entry()
+        if recommended in ids and not self._picked and recommended != self._entry:
+            self._entry = recommended  # preselect it: its primary action is Instalar
+            self._link = ""
+        elif self._entry not in ids:
+            self._entry = ids[0] if ids else ""
         for button in self._version_group.buttons():
             button.setChecked(button.property("entryId") == self._entry)
-        self.more_versions.setChecked(False)
+            if isinstance(button, VersionRow):
+                button.set_recommended(bool(recommended) and button.entry_id == recommended)
         self._sync_version_rows()
+        self._sync_recommend_note()
         self._fill_source()
+
+    def needs_recommendation(self) -> bool:
+        """True once the newest version is read and has no automatic link, before any check."""
+        versions = self._page.get("versions")
+        if not isinstance(versions, list) or not versions or self._rec_entry is not None:
+            return False
+        if self._rec_state == "checking" or not versions[0].get("details_loaded"):
+            return False
+        return self._known_recommendation(versions) is None
+
+    def recommend_started(self) -> None:
+        self._rec_state = "checking"
+        self._sync_recommend_note()
+
+    def recommend_failed(self) -> None:
+        self._rec_state = ""
+        self._sync_recommend_note()
+
+    def apply_recommendation(self, result: dict) -> None:
+        entry = result.get("entry_id")
+        self._rec_entry = entry if isinstance(entry, str) else ""
+        checked = result.get("checked")
+        self._rec_checked = checked if isinstance(checked, int) else 0
+        self._rec_state = "" if self._rec_entry else "none"
+        page = result.get("page")
+        if isinstance(page, dict) and page.get("key") == self._key:
+            self.apply_page(page)  # its versions carry the links of every page just read
+        else:
+            versions = self._page.get("versions")
+            self._sync_recommendation(versions if isinstance(versions, list) else [])
+
+    def _sync_recommend_note(self) -> None:
+        text = self.ws.text
+        if self._rec_state == "checking":
+            line = text("game.recommend.checking")
+        elif self._rec_state == "none":
+            line = (text("game.recommend.none.one") if self._rec_checked == 1
+                    else text("game.recommend.none", count=self._rec_checked))
+        else:
+            line = ""
+        self.recommend_note.setText(line)
+        self.recommend_note.setAccessibleName(line)
+        self.recommend_note.setVisible(bool(line))
 
     def _sync_version_rows(self) -> None:
         """Five releases by default (the chosen one always shown); the rest behind one link."""
@@ -564,6 +655,7 @@ class GamePageView(QScrollArea):
         return {}
 
     def _choose(self, entry_id: str) -> None:
+        self._picked = True
         if entry_id == self._entry:
             return
         self._entry = entry_id
@@ -743,6 +835,7 @@ class CatalogWorkspace(QWidget):
         self._runner = TaskRunner(self, max_threads=4)
         self._runner.idle.connect(self._maybe_idle)
         self._cancel = threading.Event()
+        self._rec_cancel = threading.Event()  # the open page's recommend_version run
         self._search_gen = 0
         self._loaded = 0
         self._total = 0
@@ -873,6 +966,7 @@ class CatalogWorkspace(QWidget):
     # --- pages -----------------------------------------------------------------------
 
     def show_browse(self) -> None:
+        self._stop_recommend()
         if self.stack.currentWidget() is self.downloads:
             self.stack.setCurrentWidget(self.browse_page)
         elif self.stack.currentWidget() is self.game_page:
@@ -883,6 +977,7 @@ class CatalogWorkspace(QWidget):
             self.search()
 
     def show_game(self, key: str) -> None:
+        self._stop_recommend()
         card = self._cards.get(key, {"key": key, "title": ""})
         self.game_page.open(card)
         self.stack.setCurrentWidget(self.game_page)
@@ -1177,10 +1272,42 @@ class CatalogWorkspace(QWidget):
             if moved != key:  # the page's real heading moved it to another game: follow it
                 self._follow(key, moved)
             self.game_page.apply_page(result)
+            if entry_id is None:  # the newest version is read: is it one that installs by itself?
+                self._recommend(moved)
 
         self._runner.start(f"details:{key}:{entry_id}",
                            guarded(lambda: catalog.game_details(key, entry_id, cancel=cancel)),
                            done, lambda message: self._page_error(key, message))
+
+    def _recommend(self, key: str) -> None:
+        """Newest version manual-only: look for the newest automatic one in a worker (#8)."""
+        page = self.game_page
+        if self._closing or not supports(self.catalog, "recommend_version") \
+                or not page.needs_recommendation():
+            return
+        self._stop_recommend()
+        catalog, token = self.catalog, page.open_token
+        cancel = self._rec_cancel = threading.Event()
+
+        def done(result: object) -> None:
+            if page.open_token != token or page.key() != key:
+                return  # the reader left this page; its answer is dropped
+            if isinstance(result, dict):
+                page.apply_recommendation(result)
+            else:
+                page.recommend_failed()
+
+        def failed(_message: str) -> None:
+            if page.open_token == token:
+                page.recommend_failed()
+
+        if self._runner.start(f"recommend:{key}:{token}",
+                              guarded(lambda: catalog.recommend_version(key, cancel=cancel)),
+                              done, failed):
+            page.recommend_started()
+
+    def _stop_recommend(self) -> None:
+        self._rec_cancel.set()
 
     def _page_error(self, key: str, message: str) -> None:
         if self.game_page.key() == key and not self._closing:
@@ -1279,6 +1406,7 @@ class CatalogWorkspace(QWidget):
     def cancel_all(self) -> None:
         self._closing = True
         self._cancel.set()
+        self._stop_recommend()
         self._art_queue.clear()
         self.downloads.cancel_all()
 
