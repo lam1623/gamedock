@@ -658,3 +658,16 @@ def test_start_refuses_a_key_with_control_characters(env):
     entry = env.page("cv", "Cinder Valley Free Download", "cinder.zip", PORTABLE)
     with pytest.raises(GameDockError):
         env.service.start("bad\nkey", entry)
+
+
+def test_nothing_downloaded_runs_without_a_click(env):
+    entry = env.page("rp", "Repacked Game Free Download", "repack.zip", REPACK)
+    rec = env.service.start("", entry, mode="steps")
+    while rec["next_stage"] != "installing":
+        rec = env.service.resume(rec["id"])
+    assert rec["stage"] == "waiting" and env.runner.calls == []
+    again = env.reopen()  # a restart, a list and a get never run the waiting stage
+    assert again.get(rec["id"])["stage"] == "waiting" and again.list()[0]["next_stage"] == "installing"
+    assert env.runner.calls == []
+    assert again.resume(rec["id"])["next_stage"] == "detecting"  # the click runs the installer
+    assert [Path(c["exe"]).name for c in env.runner.calls] == ["setup.exe"]
