@@ -1,0 +1,25 @@
+{
+  "child": "ui",
+  "branch": "feat/4-redesign-ui",
+  "head": "dd584b473c13e54512ba48588aeb4b0342be154e",
+  "tests": {
+    "scoped": {"passed": 127, "failed": 0},
+    "full": {"passed": 435, "failed": 0}
+  },
+  "ruff": "ok",
+  "unverified": [
+    "Real grouped catalog, install pipeline, update report, self-update and sandbox repair: only the contract fakes (the base's stubs are hidden quietly, checked with the real CatalogService and InstallService stubs)",
+    "HiDPI rendering at device pixel ratio 2 (offscreen runs at 1)",
+    "A real on-screen window (native frame, window manager focus); no window was opened",
+    "Whether style-sheet font rules keep Inter's cv11 ss01 ss03 features on every label (family verified, features set on the application font)",
+    "Screen reader output and catalog performance with the real ~95,000-page index"
+  ],
+  "requests": [
+    "After meta's search_games lands, port or pin tests/test_catalog_integration.py::test_controlled_catalog_download_to_real_ui_worker_and_desktop and tests/test_catalog_review_regressions.py::test_real_main_window_close_is_prompt_over_trickled_download_and_details: they drive the page-level CatalogPanel through window.catalog_panel, which becomes CatalogWorkspace; then ui/catalog.py can retire",
+    "Contract has no download-only call: Solo descargar uses mode='steps' and auto-resumes until next_stage == 'extracting'; confirm or add a stop_before argument to InstallService.start",
+    "Updates child: let failed launch_game / game_status results carry action='repair_sandbox' when the portal is the cause so the hero offers Reparar after a failed Jugar",
+    "Default install_service_factory builds InstallService(service.data_dir, service, catalog_service) without runner/settings; wire them at integration if needed",
+    "tests/fakes_redesign.py: write_png is pure Python, a 35-game FakeCatalog takes about 3 s; cache fixtures or shrink default shots",
+    "Packaging: package-data already covers assets/fonts/* and assets/icons/*; the static Inter cuts (bundled because PySide6 6.12 does not map style-sheet weights onto the variable font's wght axis) add about 1.7 MB"
+  ]
+}
