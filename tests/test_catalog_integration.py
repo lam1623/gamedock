@@ -104,7 +104,8 @@ def tick():
         elif phase == "card":
             panel = window.catalog_panel
             grid = panel.findChild(QListWidget, "catalogGrid") if panel else None
-            if grid is not None and grid.count():
+            # skeleton cards show while the first grouped query runs: wait for a real game card
+            if grid is not None and grid.count() and grid.item(0).data(Qt.ItemDataRole.UserRole + 21) == "game":
                 rect = grid.visualItemRect(grid.item(0))
                 QTest.mouseClick(grid.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
                 state["phase"] = "install"
