@@ -210,6 +210,8 @@ These supersede the sections above where they differ. Each comes from a measurem
   comparable identity. The game's dominant scheme ranks first. Update detection uses the same comparator: a record is
   outdated only when the latest page is strictly newer than its `source_entry_id` page. Reason: the source re-dates
   thousands of old pages at once; the lastmod-first rule picked another latest page for 4,290 of 27,278 games.
+  The "Más recientes" sort follows each game's latest release date (the date of the page the rule picks),
+  so a bulk re-dating of old pages no longer floods it.
 - `CatalogService.game_details(key, ...)` may return a page whose `key` differs (the page's real heading moved it):
   follow `page["key"]`.
 - `CatalogService` real shapes: `stats() -> {"indexed", "last_sync": ISO str, "complete"}`;
