@@ -86,3 +86,21 @@ Verification:
   grouped call (parse + group) 3.2 to 3.8 s on a worker; 27,278 games. `search_games` latency, median / max of 7 on a
   fresh service: `""` 2.7 / 20 ms, `"007"` 20 / 35 ms, `"satis"` 28 / 47 ms, `"a"` 5 / 18 ms, `"first light"`
   17 / 31 ms (target 150 ms). `get_game("elin")` with 305 versions: 3 ms.
+
+## M3 Versions and sources (`game_details`)
+
+What works:
+- `game_details(key, entry_id=None, *, cancel=None)` loads the chosen version (default: the latest) through the
+  existing `details()` (robots, bounded article read, real heading, media URLs) and returns the game page. Nothing is
+  downloaded: only that version's article is requested.
+- Each Version's links carry `kind` (`auto` for `downloads.classify` kinds direct/pixeldrain/mediafire, `manual`
+  otherwise) and `host` on top of the existing link dict; `recommended_link` is direct HTTP over Pixeldrain over
+  MediaFire, else the first manual link, else `""`.
+- Refusals: an `entry_id` of another game, an unknown key, a set cancel Event (`GameDockError("Cancelado")` before any
+  request).
+- Decision: when the real heading moves the page to another game, the page of the game that now holds it is returned
+  (its `key` differs from the requested one; the UI should follow `page["key"]`).
+
+Verification: 4 more tests in `tests/test_catalog_games.py` against a local server (kinds and recommendation, host
+order, chosen version, cancel with zero requests, a page moved by its heading). `tests/test_catalog_games.py` +
+`tests/test_catalog.py`: 34 passed.

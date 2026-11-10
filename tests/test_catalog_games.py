@@ -285,3 +285,109 @@ def test_grouped_queries_stay_fast_on_a_larger_index(tmp_path):
         svc.search_games(query)
         assert time.perf_counter() - started < 0.15, query
     assert backfill < 10
+
+
+# ---- M3: versions and sources -----------------------------------------------------------------
+
+
+def article(*links: tuple[str, str], heading: str = "") -> str:
+    anchors = "".join(f'<a class="gp-download-buttons" href="{href}">{label}</a>' for href, label in links)
+    title = f"<h1>{heading}</h1>" if heading else ""
+    return f"<html><body>{title}<article><p>Body text of the page.</p>{anchors}</article></body></html>"
+
+
+def details_site(site_factory, pages: dict[str, str]):
+    site = site_factory({})
+    base = site.base
+    site.routes["/sitemap_index.xml"] = sitemap_index(f"{base}/post-sitemap.xml")
+    rows = "".join(
+        f"<url><loc>{base}/{slug}/</loc><lastmod>2026-0{i + 1}-01</lastmod></url>" for i, slug in enumerate(pages)
+    )
+    site.routes["/post-sitemap.xml"] = (
+        f'<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{rows}</urlset>'
+    )
+    for slug, html in pages.items():
+        site.routes[f"/{slug}/"] = html
+    return site
+
+
+def test_game_details_loads_the_latest_version_links_with_kinds_and_recommendation(tmp_path, site_factory):
+    site = details_site(site_factory, {
+        "tiny-quest-v1-0-free-download": article(("https://gofile.io/d/old", "Gofile")),
+        "tiny-quest-v1-1-free-download": article(
+            ("https://datanodes.to/abc/TinyQuest.zip", "Datanodes"),
+            ("https://www.mediafire.com/file/abc/TinyQuest.zip/file", "MediaFire"),
+            ("https://pixeldrain.com/u/kjQzs99y", "Pixeldrain"),
+            ("https://files.example/direct/TinyQuest.7z", "Direct"),
+        ),
+    })
+    svc = make_service(tmp_path, site)
+    svc.sync_index()
+    game = svc.game_details("tinyquest")
+    latest, older = game["versions"]
+    assert latest["label"] == "v1.1" and latest["details_loaded"] is True
+    assert older["details_loaded"] is False and older["links"] == []
+    kinds = {link["host"]: link["kind"] for link in latest["links"]}
+    assert kinds == {"datanodes.to": "manual", "www.mediafire.com": "auto", "pixeldrain.com": "auto",
+                     "files.example": "auto"}
+    assert all({"url", "label", "host", "automatic", "kind"} <= set(link) for link in latest["links"])
+    assert latest["recommended_link"] == "https://files.example/direct/TinyQuest.7z"  # direct first
+    paths = [hit.split("?")[0] for hit in site.hits]
+    assert paths.count("/tiny-quest-v1-1-free-download/") == 1
+    assert "/tiny-quest-v1-0-free-download/" not in paths  # only the chosen version is read
+    assert not any(hit.startswith("/u/") or "direct" in hit for hit in paths)  # nothing is downloaded
+    assert svc.get_game("tinyquest")["versions"][0]["links"] == latest["links"]  # cached, local
+
+
+def test_game_details_recommends_by_host_order_then_first_manual(tmp_path, site_factory):
+    site = details_site(site_factory, {
+        "aaa-free-download": article(("https://www.mediafire.com/file/x/A.zip/file", "MF"),
+                                     ("https://pixeldrain.com/u/abcd1234", "PD")),
+        "bbb-free-download": article(("https://www.mediafire.com/file/x/B.zip/file", "MF")),
+        "ccc-free-download": article(("https://gofile.io/d/one", "Gofile"), ("https://mega.nz/file/two", "Mega")),
+        "ddd-free-download": article(),
+    })
+    svc = make_service(tmp_path, site)
+    svc.sync_index()
+    rec = {key: svc.game_details(key)["versions"][0]["recommended_link"] for key in ("aaa", "bbb", "ccc", "ddd")}
+    assert rec == {"aaa": "https://pixeldrain.com/u/abcd1234", "bbb": "https://www.mediafire.com/file/x/B.zip/file",
+                   "ccc": "https://gofile.io/d/one", "ddd": ""}
+
+
+def test_game_details_for_a_chosen_version_and_refusals(tmp_path, site_factory):
+    import threading
+
+    site = details_site(site_factory, {
+        "tiny-quest-v1-0-free-download": article(("https://gofile.io/d/old", "Gofile")),
+        "tiny-quest-v1-1-free-download": article(("https://gofile.io/d/new", "Gofile")),
+        "other-game-free-download": article(),
+    })
+    svc = make_service(tmp_path, site)
+    svc.sync_index()
+    older = svc.get_game("tinyquest")["versions"][1]["entry_id"]
+    game = svc.game_details("tinyquest", older)
+    assert game["versions"][1]["details_loaded"] is True and game["versions"][0]["details_loaded"] is False
+    assert game["versions"][1]["recommended_link"] == "https://gofile.io/d/old"
+    foreign = svc.get_game("othergame")["versions"][0]["entry_id"]
+    with pytest.raises(GameDockError):
+        svc.game_details("tinyquest", foreign)
+    with pytest.raises(GameDockError):
+        svc.game_details("nosuchgame")
+    cancel = threading.Event()
+    cancel.set()
+    hits = len(site.hits)
+    with pytest.raises(GameDockError, match="Cancelado"):
+        svc.game_details("tinyquest", cancel=cancel)
+    assert len(site.hits) == hits
+
+
+def test_game_details_follows_a_page_that_its_heading_moves(tmp_path, site_factory):
+    site = details_site(site_factory, {
+        "odd-slug-free-download": article(("https://gofile.io/d/x", "Gofile"), heading="Real Game Free Download (v3.0)"),
+        "real-game-v2-0-free-download": article(),
+    })
+    svc = make_service(tmp_path, site)
+    svc.sync_index()
+    game = svc.game_details("oddslug")
+    # newest by sitemap lastmod first (the contract's order), even when the older page has the higher version
+    assert game["key"] == "realgame" and [v["label"] for v in game["versions"]] == ["v2.0", "v3.0"]

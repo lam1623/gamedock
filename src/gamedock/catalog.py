@@ -988,7 +988,22 @@ class CatalogService:
         return page
 
     def game_details(self, key: str, entry_id: str | None = None, *, cancel=None) -> dict:
-        raise NotImplementedError("CatalogService.game_details: owned by the meta child")
+        """Load one version's page (links, media, real heading) through details(); nothing is downloaded.
+
+        `entry_id` None loads the latest version. Returns the game page; when the real heading moves the
+        page to another game, the page of the game that now holds it is returned.
+        """
+        game = self.get_game(key)
+        versions = game["versions"]
+        target = entry_id if entry_id is not None else (versions[0]["entry_id"] if versions else "")
+        if target not in {v["entry_id"] for v in versions}:
+            raise GameDockError("La versión no pertenece a este juego")
+        if cancel is not None and cancel.is_set():
+            raise GameDockError("Cancelado")
+        self.details(target, cancel)
+        with self.store.connect() as conn:
+            row = conn.execute("SELECT game_key FROM entries WHERE id=?", (target,)).fetchone()
+        return self.get_game(row["game_key"] if row is not None else key)
 
     def game_art(self, key: str, *, hero: bool = False, screenshots: bool = False,
                  cancel=None) -> dict:
