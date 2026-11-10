@@ -20,6 +20,16 @@ def test_a_public_address_is_refused_at_once():
         socket.create_connection(("192.0.2.1", 9), timeout=0.5)
 
 
+def test_the_app_resolver_starts_no_lookup_of_a_public_name():
+    # GameDock resolves in a fresh interpreter, which the socket patch cannot reach
+    from gamedock import catalog_http
+    from gamedock.errors import GameDockError
+
+    with pytest.raises(GameDockError, match="consulta DNS"):
+        catalog_http._resolve("store.steampowered.com", 443, catalog_http.Budget(5.0))
+    assert catalog_http._resolve("127.0.0.1", 80, catalog_http.Budget(5.0))  # local: real lookup
+
+
 def test_loopback_servers_still_work():
     class Hello(BaseHTTPRequestHandler):
         def do_GET(self):  # noqa: N802 (http.server API)

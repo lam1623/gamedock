@@ -76,16 +76,42 @@ def _connect_ex(self, address):
     return _REAL_CONNECT_EX(self, address)
 
 
+def _guard_app_resolver() -> None:
+    """GameDock resolves names in a fresh interpreter (``catalog_http._start_resolver``), out of
+    reach of the socket patch: refuse there too a real lookup of a name that is not local. A test
+    that swaps ``_RESOLVER_CODE`` for a fake (a sleeping child) runs no lookup and is let through."""
+    try:
+        from gamedock import catalog_http
+    except ImportError:
+        return
+    real_start, real_code = catalog_http._start_resolver, catalog_http._RESOLVER_CODE
+
+    def start_resolver(host, port):
+        if catalog_http._RESOLVER_CODE == real_code and not _is_local(host) and not _is_address(host):
+            raise OSError(errno.ECONNREFUSED, _refuse(host))
+        return real_start(host, port)
+
+    _restore.append((catalog_http, "_start_resolver", real_start))
+    catalog_http._start_resolver = start_resolver
+
+
+_restore: list[tuple[object, str, object]] = []
+
+
 def pytest_configure(config):
     socket.getaddrinfo = _getaddrinfo
     socket.socket.connect = _connect
     socket.socket.connect_ex = _connect_ex
+    _guard_app_resolver()
 
 
 def pytest_unconfigure(config):
     socket.getaddrinfo = _REAL_GETADDRINFO
     socket.socket.connect = _REAL_CONNECT
     socket.socket.connect_ex = _REAL_CONNECT_EX
+    while _restore:
+        owner, name, value = _restore.pop()
+        setattr(owner, name, value)
 
 
 def pytest_runtest_setup(item):
