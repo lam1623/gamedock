@@ -951,3 +951,58 @@ def test_english_parity_on_the_main_actions(harness):
     assert child(h.window, QPushButton, "playButton").text() == "Play"
     assert child(h.window, QLabel, "librarySection").text() == "Your library"
     assert child(h.window, QPushButton, "filterChip_updates").text() == "Updates"
+
+
+# --- keyboard and accessibility ----------------------------------------------------------
+
+
+def test_tab_order_runs_nav_toolbar_then_grid_and_icon_buttons_have_names(harness, qtbot):
+    h = harness(games=3, catalog_count=3)
+    win = h.window
+    order = []
+    widget = child(win, QPushButton, "libraryNavButton")
+    for _ in range(40):
+        order.append(widget.objectName())
+        widget = widget.nextInFocusChain()
+        while not (widget.focusPolicy() & Qt.FocusPolicy.TabFocus) or not widget.isVisible():
+            widget = widget.nextInFocusChain()
+        if widget.objectName() == "gameList":
+            order.append("gameList")
+            break
+    for first, second in (("libraryNavButton", "catalogNavButton"),
+                          ("downloadsNavButton", "settingsButton"),
+                          ("playButton", "prepareButton"), ("searchInput", "addGameButton")):
+        assert order.index(first) < order.index(second), order
+    assert order.index("addGameButton") < order.index("gameList")
+    open_catalog(qtbot, h)
+    h.window.catalog_panel.show_game("game1")
+    child(h.window, QPushButton, "downloadsNavButton").click()
+    settle()
+    for button in win.findChildren(QPushButton):
+        if button.isVisible() and not button.text().strip():
+            assert button.accessibleName(), button.objectName()
+    for name in ("moreButton", "helpButton", "catalogRefreshButton", "catalogSourceButton"):
+        assert child(win, QPushButton, name).accessibleName(), name
+
+
+def test_focus_ring_is_white_two_pixels(harness):
+    from gamedock.ui import styles, tokens
+
+    for selector in ('QPushButton:focus', 'QPushButton[role="primary"]:focus',
+                     'QPushButton[role="nav"]:focus', 'QLineEdit:focus'):
+        rule = re.search(re.escape(selector) + r"[^{]*\{([^}]*)\}", styles.STYLE_SHEET)
+        assert rule and f"2px solid {tokens.FOCUS}" in rule.group(1), selector
+
+
+def test_escape_leaves_the_game_page_and_enter_opens_a_card(harness, qtbot):
+    from PySide6.QtTest import QTest
+
+    h = harness(games=0, catalog_count=4)
+    panel = open_catalog(qtbot, h)
+    panel.grid.setFocus()
+    panel.grid.setCurrentRow(1)
+    key = panel.grid.item(1).data(covers.KEY_ROLE)
+    QTest.keyClick(panel.grid, Qt.Key.Key_Return)
+    assert panel.game_page_shown() and panel.game_page.key() == key
+    QTest.keyClick(child(panel.game_page, QPushButton, "catalogBackButton"), Qt.Key.Key_Escape)
+    assert not panel.game_page_shown()

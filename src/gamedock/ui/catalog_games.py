@@ -201,6 +201,7 @@ class GamePageView(QScrollArea):
 
         self.hero = HeroBanner(workspace.images)
         self.hero.setObjectName("catalogHero")
+        self.hero.art_changed.connect(self._sync_cover)
         self.hero.setFixedHeight(340)
         hero_box = QVBoxLayout(self.hero)
         hero_box.setContentsMargins(PAD_X, 16, PAD_X, 24)
@@ -293,6 +294,7 @@ class GamePageView(QScrollArea):
         for number in range(6):
             shot = QPushButton()
             shot.setObjectName(f"catalogShot{number}")
+            shot.setAccessibleName(text("game.shots"))
             shot.setProperty("role", "icon")
             shot.setFixedSize(QSize(200, 113))
             shot.setIconSize(QSize(196, 109))
@@ -345,6 +347,10 @@ class GamePageView(QScrollArea):
         self.setWidget(body)
         self.viewport().installEventFilter(self)
         workspace.images.loaded.connect(self._on_image)
+        for keys in (QKeySequence(Qt.Key.Key_Escape), QKeySequence(QKeySequence.StandardKey.Back)):
+            shortcut = QShortcut(keys, self)
+            shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            shortcut.activated.connect(self.back_requested)
 
     # --- layout ------------------------------------------------------------------------
 
@@ -401,7 +407,7 @@ class GamePageView(QScrollArea):
         hero_path = page.get("hero_path", "")
         self.hero.set_art(hero_path, page.get("cover_path", ""), title)
         self.cover.set_cover(page.get("cover_path", ""), title)
-        self.cover.setVisible(not hero_path)
+        self._sync_cover()
         facts = []
         genres = page.get("genres") or []
         if genres:
@@ -429,6 +435,11 @@ class GamePageView(QScrollArea):
             self._fill_versions(versions)
         self._render_logo()
         self._sync_actions()
+
+    def _sync_cover(self) -> None:
+        wide = bool(self._page.get("hero_path")) or self.ws.images.is_landscape(
+            self._page.get("cover_path", ""))
+        self.cover.setVisible(not wide)
 
     def _sync_description(self) -> None:
         metrics = self.description.fontMetrics()
@@ -941,6 +952,8 @@ class CatalogWorkspace(QWidget):
         path = card.get("cover_path", "")
         pixmap = (self.images.request(path, size.width(), size.height(), images.FILL,
                                       self.devicePixelRatioF()) if path else None)
+        if pixmap is not None and self.images.is_landscape(path):
+            pixmap = None  # an og/header image cropped to 2:3 says nothing: typographic cover
         item.setData(covers.ART_ROLE, pixmap)
 
     def _refresh_art(self) -> None:

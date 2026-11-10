@@ -1,7 +1,8 @@
 # Redesign UI handoff (child `ui`, branch `feat/4-redesign-ui`)
 
-Status: milestones 1-4 done (shell and library; grouped catalog and game page; Descargas and the install flows; Ajustes, updates and dialogs). This file is
-updated after each milestone; the final version holds the score and the remaining defects.
+Status: all five milestones done (shell and library; grouped catalog and game page; Descargas and
+the install flows; Ajustes, updates and dialogs; polish and keyboard pass). Final score, remaining
+defects, what is not verified and the requests for the parent are at the end.
 
 ## Milestone 1: tokens, font, icons, shell, library
 
@@ -126,12 +127,40 @@ What works
   asks the name; reports show checks as row tiles with a dot and word and offer the check's action.
 
 Verification (milestone 4)
-- `tests/test_redesign_ui.py` 48 passed (adds settings persistence and refusal, dependent switches,
+- `tests/test_redesign_ui.py` 47 passed (adds settings persistence and refusal, dependent switches,
   Acerca de check, startup check honouring the settings, pill apply then restart after close,
   auto-apply asking once, game update badges and update install, English parity).
 - Captures: `/home/lino/AI/personal/games/.tmp/gamedock-redesign/ui-shots/m4/` (each Ajustes tab, the
   pill before and after applying, Añadir juego with an executable and with an archive, Editar,
   Diagnóstico, a failed preparation with Reparar).
+
+## Milestone 5: polish and keyboard pass
+
+Changes from the capture review
+- Landscape "covers" (header or logo images, such as the Satisfactory record's) are never cropped
+  into a 2:3 card any more: the card shows the typographic cover and the hero uses the image as key
+  art (`ImageCache.aspect`, threshold 1.15). Seen on the read-only snapshot of the real library,
+  where the 2:3 crop showed only "FA".
+- Typographic covers shrink the type until the longest word fits (no word is cut).
+- Ajustes: no horizontal scrolling; long paths elide with the full text in the tooltip.
+- Game page: Volver sits at the hero's top-left; body columns align with the page padding; the
+  window title bar hides while the game page shows so its hero reaches the top.
+- Global `font-size` removed from the style sheet so widget fonts set in code (titles, tabular
+  numbers) are not overridden; sizes come from the application font and role rules.
+- Descargas rows show immediately when added; the version rows are kept (not rebuilt) when the page
+  data refreshes, so focus and clicks survive.
+- Keyboard: explicit Tab chain (sidebar, hero actions, chips, search, Añadir, grid), arrows inside the
+  grids, Enter plays a library card or opens a catalog card, Escape or Alt+Left leaves the game page,
+  2 px white focus ring on every control, accessible names on every icon-only button.
+
+Verification (milestone 5)
+- Full suite through the gate: 435 passed (`gdgate-ui-144632`); scoped UI files 127 passed
+  (`tests/test_redesign_ui.py` 50); ruff clean on `src scripts tests` and `ui-preview.py`.
+- Captures at 1100x740, 1440x900 and 1920x1080 of every scene:
+  `/home/lino/AI/personal/games/.tmp/gamedock-redesign/ui-shots/m5/` (78 PNGs) and the real services
+  over a read-only snapshot of the owner's `gamedock.db` with the parent's `capture.py`:
+  `/home/lino/AI/personal/games/.tmp/gamedock-redesign/ui-shots/m5-real/` (library, the page-level
+  catalog fallback, Descargas).
 
 ## Font
 
@@ -154,7 +183,55 @@ Verification (milestone 4)
   Actualización disponible, the failure in one line (card: "No se pudo preparar").
 - Chip "Instalados" shows records that are ready to play (prepared, exited or running).
 
+## Score and remaining defects (own review of the m5 captures)
+
+Score: 7.5 / 10 against the brief. The library, catalog grid, game page and Descargas read as one
+designed product in the Stallion identity at the three sizes; nothing clips or overlaps in the
+measured tests. What keeps it from higher:
+- Libraries with one to three games at 1920x1080 leave a large empty area under the grid.
+- The fake logos are solid bars (fixture), so logo composition over real art is only verified with
+  the wide-logo test image, not with real logos.
+- Icon-to-text spacing inside buttons is Qt's default (tight).
+- A small landscape header used as hero art is upscaled and soft until real hero art arrives
+  (meta's `library_art`).
+- The game page body at 1920 with a one-line description leaves the left column mostly empty.
+- The page-level catalog fallback (shown while the grouped API is a stub, so also on the real
+  snapshot today) keeps its older layout and monogram placeholders, only recoloured.
+- The first Ajustes tab keeps the keyboard focus ring after a mouse click on another tab when the
+  click comes from code (captures only).
+
+## Not verified
+
+- The real grouped catalog, install pipeline, update report, self-update and sandbox repair: only the
+  fakes (the base's stubs are hidden quietly, verified with the real `CatalogService` and
+  `InstallService` stubs).
+- HiDPI (device pixel ratio 2): images request `width x dpr` pixels, but offscreen runs at 1.
+- A real on-screen window (native frame, window manager focus), as the rules forbid opening one.
+- Whether style-sheet font rules keep Inter's `cv11 ss01 ss03` features on every label (the family
+  is verified, the features are set on the application font).
+- Screen reader output; catalog performance with the real ~95 000-page index.
+
 ## Requests for the parent
+
+- Once the meta child's `search_games` lands, the window uses `CatalogWorkspace`, so two tests outside
+  my row that drive the page-level panel through the window need porting or pinning:
+  `tests/test_catalog_integration.py::test_controlled_catalog_download_to_real_ui_worker_and_desktop` (the
+  subprocess script clicks `catalogResultList` / `catalogDownloadButton` / `downloadExtractButton` /
+  `downloadRegisterButton` under `window.catalog_panel`) and
+  `tests/test_catalog_review_regressions.py::test_real_main_window_close_is_prompt_over_trickled_download_and_details`
+  (uses `win.catalog_panel.result_list` and `download_button`). The panel-level tests there construct
+  `CatalogPanel` directly and keep working. After that, `ui/catalog.py` (1 600 lines) can retire.
+- Contract: there is no download-only call. "Solo descargar" starts with `mode="steps"` and resumes
+  automatically until the record waits with `next_stage == "extracting"`. Confirm, or add a
+  `stop_before` argument to `InstallService.start`.
+- Updates child: a failed `launch_game` result (and `game_status`) could carry `action:
+  "repair_sandbox"` when the portal is the cause; the hero already shows Reparar for a record or
+  result with that action and for a failing check that carries it.
+- The default `install_service_factory` builds `InstallService(service.data_dir, service,
+  catalog_service)` without `runner` or `settings`; wire them in integration if the install child
+  needs them.
+- Packaging: `pyproject.toml` package-data already covers `assets/fonts/*` and `assets/icons/*`; the
+  static Inter cuts add about 1.7 MB.
 
 - `tests/fakes_redesign.py`: `write_png` is pure Python; a 35-game `FakeCatalog` costs about 3 s to
   build. A cache of written fixtures (or smaller default shots) would speed every UI test that builds

@@ -192,6 +192,8 @@ class HeroBanner(QFrame):
     from the cover's average colour; graphite scrims from the bottom and the left keep text
     readable. No blur, no glow. Children are laid out by the owner over the art."""
 
+    art_changed = Signal()
+
     def __init__(self, cache: images.ImageCache, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._cache = cache
@@ -220,6 +222,7 @@ class HeroBanner(QFrame):
         self.setProperty("heroSource", "")
         self._request()
         self.update()
+        self.art_changed.emit()
 
     def hero_source(self) -> str:
         return str(self.property("heroSource") or "")
@@ -233,19 +236,31 @@ class HeroBanner(QFrame):
             color = art.title_colors(self._title)[1]
         return images.ground_color(color)
 
+    def art_path(self) -> str:
+        """The hero, or a landscape "cover" (a header or logo image) used as the hero."""
+        if self._hero:
+            return self._hero
+        if self._cover and self._cache.is_landscape(self._cover):
+            return self._cover
+        return ""
+
     def _request(self) -> None:
         width, height = self.width(), self.height()
         if width <= 0 or height <= 0:
             return
         dpr = self.devicePixelRatioF()
-        if self._hero:
-            pixmap = self._cache.request(self._hero, width, height, images.TOP, dpr)
-            if pixmap is not None:
-                self._pixmap = pixmap
-                self.setProperty("heroSource", self._hero)
-                self.update()
         if self._cover:
             self._cache.request(self._cover, 60, 90, images.FILL, 1.0)
+        path = self.art_path()
+        if path:
+            pixmap = self._cache.request(path, width, height, images.TOP, dpr)
+            if pixmap is not None:
+                changed = self._pixmap is None
+                self._pixmap = pixmap
+                self.setProperty("heroSource", path)
+                self.update()
+                if changed:
+                    self.art_changed.emit()
 
     def _on_loaded(self, key: str) -> None:
         if (self._hero and key.endswith(f"|{self._hero}")) or (
@@ -316,6 +331,8 @@ class CoverLabel(QLabel):
             return
         pixmap = (self._cache.request(self._path, width, height, images.FILL,
                                       self.devicePixelRatioF()) if self._path else None)
+        if pixmap is not None and self._cache.is_landscape(self._path):
+            pixmap = None  # a header or logo cropped to 2:3 says nothing: set the title instead
         if pixmap is None:
             pixmap = art.typographic_cover(self._title, width, height)
         else:

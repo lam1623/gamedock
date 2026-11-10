@@ -78,8 +78,17 @@ def ground_color(color: QColor | None) -> QColor:
     return QColor.fromHsl(max(0, hue), min(90, int(sat * 0.6)), 46)
 
 
+LANDSCAPE = 1.15  # a "cover" wider than this is a header or logo, not a 2:3 cover
+
+
+def source_aspect(path: str) -> float | None:
+    """Worker-safe: width / height read from the file header."""
+    size = QImageReader(path).size()
+    return size.width() / size.height() if size.isValid() and size.height() > 0 else None
+
+
 class _Signals(QObject):
-    done = Signal(str, object, object)  # key, QImage | None, QColor | None
+    done = Signal(str, object, object, object)  # key, QImage | None, QColor | None, aspect
 
 
 class _Decode(QRunnable):
@@ -94,10 +103,11 @@ class _Decode(QRunnable):
         try:
             image = decode(path, size.width(), size.height(), mode)
             color = average_color(image) if image is not None else None
+            aspect = source_aspect(path) if image is not None else None
         except Exception:  # noqa: BLE001 - a broken file draws the typographic fallback
-            image, color = None, None
+            image, color, aspect = None, None, None
         try:
-            self._signals.done.emit(key, image, color)
+            self._signals.done.emit(key, image, color, aspect)
         except RuntimeError:  # the cache went away during shutdown
             pass
 
@@ -117,6 +127,7 @@ class ImageCache(QObject):
         self._signals.done.connect(self._on_done)
         self._cache: OrderedDict[str, QPixmap | None] = OrderedDict()
         self._colors: dict[str, QColor] = {}
+        self._aspects: dict[str, float] = {}
         self._pending: set[str] = set()
         self._capacity = capacity
         self._closed = False
@@ -139,6 +150,14 @@ class ImageCache(QObject):
     def color(self, path: str) -> QColor | None:
         return self._colors.get(path)
 
+    def aspect(self, path: str) -> float | None:
+        """The source's width / height once any size of it was decoded."""
+        return self._aspects.get(path)
+
+    def is_landscape(self, path: str) -> bool:
+        aspect = self._aspects.get(path)
+        return aspect is not None and aspect > LANDSCAPE
+
     def request(self, path: str, width: int, height: int, mode: str = FILL,
                 dpr: float = 1.0) -> QPixmap | None:
         """The cached pixmap, or None after scheduling its decode (``loaded`` fires later)."""
@@ -155,8 +174,8 @@ class ImageCache(QObject):
             self._pool.start(_Decode(f"{key}|{scale}", path, size, mode, self._signals))
         return None
 
-    @Slot(str, object, object)
-    def _on_done(self, tagged: str, image: object, color: object) -> None:
+    @Slot(str, object, object, object)
+    def _on_done(self, tagged: str, image: object, color: object, aspect: object) -> None:
         key, _, scale = tagged.rpartition("|")
         self._pending.discard(key)
         path = key.split("|", 2)[2]
@@ -166,6 +185,8 @@ class ImageCache(QObject):
             pixmap.setDevicePixelRatio(float(scale))
         if isinstance(color, QColor):
             self._colors[path] = color
+        if isinstance(aspect, float):
+            self._aspects[path] = aspect
         self._cache[key] = pixmap
         while len(self._cache) > self._capacity:
             self._cache.popitem(last=False)
@@ -179,6 +200,7 @@ class ImageCache(QObject):
         for key in [k for k in self._cache if k.endswith(f"|{path}")]:
             del self._cache[key]
         self._colors.pop(path, None)
+        self._aspects.pop(path, None)
 
     def close(self) -> None:
         """Stop scheduling; queued decodes are dropped, running ones finish on their own."""

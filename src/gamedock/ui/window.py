@@ -119,6 +119,7 @@ class MainWindow(QMainWindow):
         self.resize(1440, 900)
         self.setMinimumSize(1100, 740)
         self._build()
+        self._chain_focus()
         self._bind_shortcuts()
         self.reload()
         self._fetch_runtimes(self._store_runtimes, lambda _message: None)
@@ -351,6 +352,7 @@ class MainWindow(QMainWindow):
         hero = HeroBanner(self.images)
         hero.setObjectName("detailPanel")
         hero.setFixedHeight(HERO_MIN)
+        hero.art_changed.connect(self._sync_hero_cover)
         self.detail_panel = hero
         self.hero = hero
         row = QHBoxLayout(hero)
@@ -578,6 +580,16 @@ class MainWindow(QMainWindow):
         self.add_button.setText("" if compact else word)
         self.add_button.setFixedWidth(t.CONTROL_H if compact else full)
 
+    def _chain_focus(self) -> None:
+        """Tab goes through the sidebar, the hero's actions, the toolbar, then the grid."""
+        chain = [self.library_nav, self.catalog_nav, self.downloads_nav, self.update_pill,
+                 self.settings_button, self.help_button, self.play_button, self.prepare_button,
+                 self.repair_button, self.update_game_button, self.more_button,
+                 self.details_toggle, *self.filter_chips.values(), self.search_input,
+                 self.add_button, self.game_list]
+        for first, second in zip(chain, chain[1:], strict=False):
+            QWidget.setTabOrder(first, second)
+
     def _bind_shortcuts(self) -> None:
         QShortcut(QKeySequence.StandardKey.Find, self, self._focus_search)
         QShortcut(QKeySequence.StandardKey.New, self, self.open_add)
@@ -783,6 +795,8 @@ class MainWindow(QMainWindow):
         path = game.get("cover_path", "")
         pixmap = (self.images.request(path, size.width(), size.height(), images.FILL,
                                       self.devicePixelRatioF()) if path else None)
+        if pixmap is not None and self.images.is_landscape(path):
+            pixmap = None  # a header or logo cropped to 2:3 says nothing: typographic cover
         item.setData(covers.ART_ROLE, pixmap)
 
     def _refresh_card_art(self) -> None:
@@ -801,6 +815,9 @@ class MainWindow(QMainWindow):
                 self._set_item_art(item, game)
         if path == self._logo_path:
             self._render_logo()
+        game = self.selected_game()
+        if game is not None and path == game.get("cover_path"):
+            self._sync_hero_cover()
 
     def _is_game_item(self, item: QListWidgetItem | None) -> bool:
         return item is not None and item.data(covers.KIND_ROLE) == "game"
@@ -993,7 +1010,7 @@ class MainWindow(QMainWindow):
             self.cover.set_cover(game.get("cover_path", ""), game["name"])
             self.cover.setAccessibleName(self.tr_("art.cover", name=game["name"])
                                          if game.get("cover_path") else self.tr_("art.monogram"))
-            self.cover.setVisible(not hero_path)
+            self._sync_hero_cover()
             self._logo_path = game.get("logo_path", "") if hero_path or game.get("logo_path") else ""
             self._render_logo()
         self._fill_details(game)
@@ -1003,6 +1020,12 @@ class MainWindow(QMainWindow):
             self._poll.start()
         elif not running:
             self._poll.stop()
+
+    def _sync_hero_cover(self) -> None:
+        """The 2:3 cover sits beside the title only while no wide art fills the hero."""
+        game = self.selected_game() or {}
+        wide = bool(game.get("hero_path")) or self.images.is_landscape(game.get("cover_path", ""))
+        self.cover.setVisible(bool(game) and not wide)
 
     def _render_logo(self) -> None:
         """Contain-fit the record's logo in a box that scales with the hero; else the title."""

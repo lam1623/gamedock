@@ -127,6 +127,7 @@ class SettingsDialog(QDialog):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidget(page)
         return scroll
 
@@ -271,10 +272,8 @@ class SettingsDialog(QDialog):
         box.addSpacing(18)
         rows = self._group(box, "settings.group.data")
         self._data_dir = str(getattr(self.service, "data_dir", ""))
-        data = QLabel(self._data_dir)
+        data = ElideLabel(self._data_dir, role="secondary")
         data.setObjectName("dataDirLabel")
-        data.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        data.setProperty("role", "secondary")
         self._copy_button = push(tr("action.copy"), "copyDataDirButton", height=32)
         self._copy_button.clicked.connect(self._copy)
         holder = QWidget()
@@ -435,9 +434,8 @@ class SettingsDialog(QDialog):
             state.setProperty("role", "secondary" if available else "muted")
             row = self._row(self.runtime_rows, str(runtime.get("name", runtime.get("id", ""))),
                             state)
-            detail = QLabel(f"{runtime.get('backend', '')}  {runtime.get('proton_path', '')}".strip())
-            detail.setProperty("role", "muted")
-            detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            detail = ElideLabel(f"{runtime.get('backend', '')}  {runtime.get('proton_path', '')}"
+                                .strip(), role="muted")
             row.layout().itemAt(0).layout().addWidget(detail)
 
     def _show_error(self, message: str) -> None:

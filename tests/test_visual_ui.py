@@ -325,7 +325,7 @@ def test_wide_logo_stays_whole_and_covers_fill_their_card(qtbot, tmp_path):
 
     logo = write_image(tmp_path / "wide.png", 800, 120, "white", edges=True)
     hero = write_image(tmp_path / "hero.png", 1920, 620, "#334455")
-    wide_cover = write_image(tmp_path / "widecover.png", 460, 215, "#22aa66")
+    wide_cover = write_image(tmp_path / "cover.png", 320, 440, "#22aa66")
     service = FakeService(tmp_path, [make_game("Wide", "/g/w.exe", cover_path=wide_cover,
                                                hero_path=hero, logo_path=logo)])
     win = make_window(qtbot, service, (1100, 740))
@@ -349,6 +349,20 @@ def test_wide_logo_stays_whole_and_covers_fill_their_card(qtbot, tmp_path):
     hero_panel = child(win, QWidget, "detailPanel")
     qtbot.waitUntil(lambda: hero_panel.property("heroSource") == hero, timeout=3000)
     assert not child(win, QLabel, "detailCover").isVisible()
+
+
+def test_a_landscape_cover_becomes_hero_art_never_a_cropped_card(qtbot, tmp_path):
+    from gamedock.ui.covers import ART_ROLE
+
+    header = write_image(tmp_path / "header.png", 920, 430, "#aa3355", edges=True)
+    service = FakeService(tmp_path, [make_game("Header", "/g/h.exe", cover_path=header)])
+    win = make_window(qtbot, service, (1440, 900))
+    hero_panel = child(win, QWidget, "detailPanel")
+    qtbot.waitUntil(lambda: hero_panel.property("heroSource") == header, timeout=3000)
+    qtbot.waitUntil(lambda: not child(win, QLabel, "detailCover").isVisible(), timeout=3000)
+    item = child(win, QListWidget, "gameList").item(0)
+    settle_layout()
+    assert item.data(ART_ROLE) is None  # the card shows the title, not a 2:3 slice of a logo
 
 
 def test_long_title_never_overlaps_art_or_actions(qtbot, tmp_path):

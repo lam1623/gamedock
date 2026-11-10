@@ -215,9 +215,14 @@ def typographic_cover(title: str, width: int, height: int, radius: int = 0) -> Q
     painter.fillPath(shape, shade)
     pad = max(8, round(width * 0.09))
     size = max(11, round(width * (0.15 if height >= width else 0.08)))
-    font = fonts.px_font(size, QFont.Weight.Bold)
-    font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 98)
-    metrics = QFontMetrics(font)
+    longest = max((title or "?").split() or ["?"], key=len)
+    while True:  # the longest word fits on one line: no word is ever cut
+        font = fonts.px_font(size, QFont.Weight.Bold)
+        font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 98)
+        metrics = QFontMetrics(font)
+        if size <= 11 or metrics.horizontalAdvance(longest) <= width - pad * 2:
+            break
+        size -= 1
     lines = _wrap(title or "?", metrics, width - pad * 2, 4)
     painter.setFont(font)
     painter.setPen(QColor(255, 255, 255, 235))
