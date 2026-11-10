@@ -51,6 +51,13 @@ base `4072623` (`feat/4-redesign-base`). Gate child `sandbox`.
 - Tests replay the measured line verbatim:
   `bwrap: Can't find source path /run/user/1000/doc/by-app/com.valvesoftware.Steam: Transport endpoint is not connected`.
 
+### M4 diagnose and CLI
+
+- `diagnose_game` returns a new top-level key `"sandbox"` (the `sandbox_health()` dict) for every game, and for a
+  Windows record on a flatpak runtime a `portal` check (with `action: "repair_sandbox"` when it fails).
+- `gamedock check-sandbox` prints `sandbox_health()` as JSON (exit 0 healthy, 1 dead portal);
+  `gamedock repair-sandbox` prints `repair_sandbox()` as JSON (exit 0 when the portal works afterwards).
+
 ## How it was verified
 
 - `tests/test_sandbox.py` (M1 part): 18 tests over a fake host (dead mount revived only after unmount and restart),

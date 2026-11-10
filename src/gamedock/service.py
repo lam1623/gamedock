@@ -642,9 +642,13 @@ class GameService:
         game = self.get_game(game_id)
         checks: list[dict] = []
 
-        def check(name: str, passed: bool, detail: str) -> None:
-            checks.append({"name": name, "passed": passed, "detail": detail})
+        def check(name: str, passed: bool, detail: str, action: str = "") -> None:
+            entry = {"name": name, "passed": passed, "detail": detail}
+            if action:
+                entry["action"] = action
+            checks.append(entry)
 
+        sandbox = self.sandbox_health()  # cheap stat; reported for every game (#7)
         exe = Path(game["exe"])
         check("exe", exe.is_file(), str(exe))
         if game["platform"] == "linux":
@@ -654,6 +658,9 @@ class GameService:
             try:
                 runtime = self._runtime_for(game)
                 check("runtime", True, f"{runtime['name']} ({runtime['backend']})")
+                if runtime["backend"] == "flatpak":
+                    check("portal", sandbox["ok"], sandbox["message"] or sandbox["portal_path"],
+                          action="" if sandbox["ok"] else "repair_sandbox")
             except GameDockError as exc:
                 check("runtime", False, str(exc))
             check("prefix", Path(game["prefix_path"]).is_dir(), game["prefix_path"])
@@ -661,7 +668,7 @@ class GameService:
         log_path = self._log_path(game_id)
         shown = log_path if log_path.exists() else log_path.with_name("prepare.log")
         return {
-            "game_id": game_id, "checks": checks,
+            "game_id": game_id, "checks": checks, "sandbox": sandbox,
             "log_tail": runner.tail(shown), "log_path": str(log_path),
         }
 

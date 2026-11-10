@@ -6,6 +6,7 @@ restarts a service or starts flatpak. The measured failure line is replayed verb
 from __future__ import annotations
 
 import errno
+import json
 import os
 import sys
 import time
@@ -465,3 +466,77 @@ def test_launch_reports_the_sandbox_failure(svc, env):
     final = _wait_for(lambda: (s := svc.game_status(game["id"]))["status"] == "failed" and s)
     assert final["message"] == expected and final["exit_code"] == 1
     assert res["status"] == "running" or res["message"] == expected
+
+
+# ---- M4: diagnose and CLI ---------------------------------------------------------------
+
+def test_diagnose_includes_sandbox_health_and_the_portal_check(svc, env, monkeypatch):
+    monkeypatch.setattr(sandbox, "_stat", _raise(errno.ENOTCONN))
+    game = _flatpak_game(svc, env, redist=False)
+    diag = svc.diagnose_game(game["id"])
+    assert diag["sandbox"]["ok"] is False and diag["sandbox"]["portal_path"].endswith("/doc")
+    portal = next(c for c in diag["checks"] if c["name"] == "portal")
+    assert portal["passed"] is False and portal["action"] == "repair_sandbox"
+    monkeypatch.setattr(sandbox, "_stat", _ok)
+    healthy = svc.diagnose_game(game["id"])
+    assert healthy["sandbox"]["ok"] is True
+    assert "action" not in next(c for c in healthy["checks"] if c["name"] == "portal")
+
+
+def test_diagnose_of_a_linux_game_reports_sandbox_without_a_portal_check(svc, env):
+    exe = _script(env["tmp"] / "linux" / "game", "#!/bin/sh\nexit 0\n")
+    diag = svc.diagnose_game(svc.add_game({"name": "L", "exe": str(exe)})["id"])
+    assert diag["sandbox"]["ok"] is True and "portal" not in [c["name"] for c in diag["checks"]]
+
+
+def _cli(argv, capsys):
+    from gamedock import cli
+
+    code = cli.main(argv)
+    return code, json.loads(capsys.readouterr().out)
+
+
+def test_cli_check_sandbox_prints_json_and_fails_on_a_dead_portal(env, monkeypatch, capsys):
+    data = str(env["tmp"] / "data")
+    monkeypatch.setattr(sandbox, "_stat", _raise(errno.ENOTCONN))
+    code, out = _cli(["--data-dir", data, "check-sandbox"], capsys)
+    assert code == 1 and out["ok"] is False and "errno 107" in out["error"]
+    monkeypatch.setattr(sandbox, "_stat", _ok)
+    code, out = _cli(["--data-dir", data, "check-sandbox"], capsys)
+    assert code == 0 and out == {"ok": True, "portal_path": str(env["tmp"] / "run" / "doc"),
+                                 "error": "", "message": ""}
+
+
+def test_cli_repair_sandbox_runs_the_repair_through_the_seams(env, monkeypatch, capsys):
+    data = str(env["tmp"] / "data")
+    revived = {"done": False}
+    calls = []
+
+    def stat(path):
+        if not revived["done"]:
+            raise OSError(errno.ENOTCONN, os.strerror(errno.ENOTCONN), path)
+        return _ok(path)
+
+    def run(argv, timeout):
+        calls.append(argv)
+        if argv[1:3] == ["--user", "restart"]:
+            revived["done"] = True
+        return 0, ""
+
+    monkeypatch.setattr(sandbox, "_stat", stat)
+    monkeypatch.setattr(sandbox, "_run", run)
+    monkeypatch.setattr(sandbox.shutil, "which", lambda name: f"/usr/bin/{name}")
+    code, out = _cli(["--data-dir", data, "repair-sandbox"], capsys)
+    assert code == 0 and out["ok"] is True
+    assert [s["name"] for s in out["steps"]] == ["unmount", "restart", "recheck"]
+    assert calls[0] == ["/usr/bin/fusermount3", "-u", "-z", str(env["tmp"] / "run" / "doc")]
+    code, out = _cli(["--data-dir", data, "repair-sandbox"], capsys)  # now healthy: untouched
+    assert code == 0 and out["steps"] == [] and len(calls) == 2
+
+
+def test_cli_parser_lists_the_sandbox_commands():
+    from gamedock import cli
+
+    parser = cli.make_parser()
+    assert parser.parse_args(["check-sandbox"]).command == "check-sandbox"
+    assert parser.parse_args(["repair-sandbox"]).command == "repair-sandbox"
