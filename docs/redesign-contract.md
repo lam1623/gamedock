@@ -199,3 +199,31 @@ A child that needs a change in a file it does not own writes the exact request i
 - No game, installer or Proton process is started by tests or probes; Qt runs with `QT_QPA_PLATFORM=offscreen`; no
   window ever opens on the owner's monitors.
 - Spanish user-facing strings first, English parity, no em dashes.
+
+## Contract updates after the first wave (parent, 2026-11-10)
+
+These supersede the sections above where they differ. Each comes from a measurement or a delivered branch.
+
+- **Latest release** (parent decision from the meta child's measurement, the owner did not state it): pages of one game
+  are ordered by release identity first (`catalog_titles.release_identity`: build number, else a dated, single-number
+  or dotted version, compared within the same scheme), and by sitemap `lastmod` only when two pages carry no
+  comparable identity. The game's dominant scheme ranks first. Update detection uses the same comparator: a record is
+  outdated only when the latest page is strictly newer than its `source_entry_id` page. Reason: the source re-dates
+  thousands of old pages at once; the lastmod-first rule picked another latest page for 4,290 of 27,278 games.
+- `CatalogService.game_details(key, ...)` may return a page whose `key` differs (the page's real heading moved it):
+  follow `page["key"]`.
+- `CatalogService` real shapes: `stats() -> {"indexed", "last_sync": ISO str, "complete"}`;
+  `sync_index(...) -> {"indexed", "sitemaps_done", "sitemaps_total", "complete", "errors", "changed_sitemaps"}`;
+  extra helpers used by `artwork.library_art`: `steam_art(appid, *, cover=True, hero=False, cancel=None)`,
+  `steam_appid_for(title, *, cancel=None)` and the `steam` attribute (a `steam_store.SteamStore`).
+  The first grouped call on the owner's 95,780 pages takes about 5 s once per parser version: workers only.
+- `GameService.diagnose_game` adds a top-level `sandbox` key (the `sandbox_health()` dict).
+- `check_updates` and `apply_app_update` report progress as `{"phase", "message"}`: phases `catalog`, `app`,
+  `games`, `done`, and `check`, `merge`, `deps`, `done`.
+- Records gain the protected `last_action` (set by failures only, cleared by the next success); `game_status` and
+  therefore `launch_game` results carry `action` (`"repair_sandbox"` after a run that died in the sandbox or a dead
+  portal at preparation, else `""`).
+- `InstallService`: the real service skips stages that do not apply, in both modes (no `installing` for a portable
+  archive, no `shortcut` when disabled); `Install.progress` is the current stage's fraction. Defaults: `runner` is
+  `installers.ProtonRunner()`, settings are read from `settings.json` on every call, so the UI passes neither.
+- "Solo descargar" is UI-side: `start(..., mode="steps")`, then `resume` until `next_stage == "extracting"`.
