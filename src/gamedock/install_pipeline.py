@@ -62,6 +62,7 @@ _SANDBOX_LINE = re.compile(
 )
 _LABEL = re.compile(r"\bv?\d+(?:\.\d+)+[a-z]?\b", re.IGNORECASE)
 _FREE_DOWNLOAD = re.compile(r"\s*free download.*$", re.IGNORECASE)
+RUNNING_UPDATE = "El juego está en ejecución; ciérralo antes de actualizarlo"
 
 # Install ids being driven by this process (one driver per record; threads share the process).
 _ACTIVE: set[str] = set()
@@ -203,7 +204,8 @@ class InstallService:
         if link_url is not None and (not isinstance(link_url, str) or not link_url.strip()):
             raise GameDockError("Enlace de descarga no válido")
         if update_game_id:
-            self.games.get_game(str(update_game_id))
+            if self.games.get_game(str(update_game_id))["status"] == "running":
+                raise GameDockError(RUNNING_UPDATE)
         mode, shortcut = self._mode(mode), self._shortcut(shortcut)
         title, label, cover, art = self._describe(key, entry_id)
         st = {"kind": "catalog", "link_url": link_url or "", "shortcut": shortcut,
@@ -237,6 +239,8 @@ class InstallService:
             raise GameDockError("Esta instalación ya terminó")
         if _live(rec):
             raise GameDockError("Esta instalación ya está en curso")
+        if runner_mod.is_alive(st.get("installer_pid"), st.get("installer_start")):
+            raise GameDockError("El instalador anterior sigue abierto; ciérralo antes de reintentar")
         if rec["waiting_for"] == "choice":
             if not choice:
                 raise GameDockError("Elige el ejecutable del juego")
@@ -564,6 +568,15 @@ class _Run:
             return old["prefix_path"], old["userdata_path"]
         return str(self.root / "prefix"), str(self.root / "userdata")
 
+    def _guard_update(self) -> dict | None:
+        """The record being updated, refused while it runs: its prefix must not be shared."""
+        if not self.st.get("update_game_id"):
+            return None
+        old = self.svc.games.get_game(self.st["update_game_id"])
+        if old["status"] == "running":
+            raise GameDockError(RUNNING_UPDATE)
+        return old
+
     def _process_error(self, what: str, log: Path) -> _StageError:
         match = _SANDBOX_LINE.search(runner_mod.tail(log))
         if match:
@@ -687,9 +700,18 @@ class _Run:
         if window:
             self.update(stage="waiting", waiting_for="installer_window", next_stage="installing",
                         message="Completa el instalador en su ventana")
+
+        def started(pid: int, start: str) -> None:
+            # remembered so a resume after a crash never opens a second installer on this prefix
+            self.st.update(installer_pid=pid, installer_start=start)
+            self.svc.store.save(self.rec, self.st)
+
+        self._guard_update()
         code = self.svc.runner.run_windows(
             game, exe, args or [], state_dir=self.root, log_path=log, cancel=self.cancel,
-            timeout=installers.WINDOW_TIMEOUT if window else installers.SETUP_TIMEOUT)
+            timeout=installers.WINDOW_TIMEOUT if window else installers.SETUP_TIMEOUT, on_start=started)
+        self.st.pop("installer_pid", None)
+        self.st.pop("installer_start", None)
         if window:
             self.update(stage="installing", waiting_for="", message=STAGE_LABELS["installing"])
         if code != 0:
@@ -776,9 +798,7 @@ class _Run:
         }
         update_id = self.st.get("update_game_id")
         if update_id:
-            old = games.get_game(update_id)
-            if old["status"] == "running":
-                raise GameDockError("El juego está en ejecución; ciérralo antes de actualizarlo")
+            old = self._guard_update() or games.get_game(update_id)
             values: dict = dict(common, writable_game_dir=bool(owned or old["writable_game_dir"]))
             if old["exe"] != str(exe):  # never overwrite the kept root with the new one on a retry
                 values["previous_install_dir"] = old.get("install_dir") or str(
@@ -809,6 +829,7 @@ class _Run:
 
     def _stage_preparing(self):
         games = self.svc.games
+        self._guard_update()
         game = games.get_game(self.rec["game_id"])
         if game["platform"] == "windows":
             self._run_redists(game)

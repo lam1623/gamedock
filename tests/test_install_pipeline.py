@@ -450,9 +450,44 @@ def test_update_of_a_running_game_is_refused(env):
     gid = env.service.start("", first, mode="auto")["game_id"]
     exe = env.games.get_game(gid)["exe"]
     env.games.storage.update_game(gid, {"status": "running"})
-    rec = env.service.start("", second, mode="auto", update_game_id=gid)
+    with pytest.raises(GameDockError, match="ejecución"):  # nothing may touch its prefix meanwhile
+        env.service.start("", second, mode="auto", update_game_id=gid)
+    assert len(env.service.list()) == 1
+    env.games.storage.update_game(gid, {"status": "prepared"})
+
+    def launched_meanwhile(snap):
+        if snap["stage"] == "detecting":
+            env.games.storage.update_game(gid, {"status": "running"})
+
+    rec = env.service.start("", second, mode="auto", update_game_id=gid, progress=launched_meanwhile)
     assert rec["stage"] == "failed" and rec["next_stage"] == "registering" and "ejecución" in rec["error"]
     assert env.games.get_game(gid)["exe"] == exe
+
+
+def test_resume_refuses_while_the_previous_installer_is_still_open(env, monkeypatch):
+    from gamedock.downloads import process_start
+
+    entry = env.page("wg", "Windowed Game Free Download", "windowed.zip", WINDOWED)
+    original = env.runner.run_windows
+
+    def window_then_crash(game, exe, args, **kwargs):
+        kwargs["on_start"](os.getpid(), process_start(os.getpid()))  # a live process holds the window
+        raise Crash
+
+    monkeypatch.setattr(env.runner, "run_windows", window_then_crash)
+    with pytest.raises(Crash):
+        env.service.start("", entry, mode="auto")
+    rec = env.reopen().list()[0]
+    assert rec["stage"] == "failed" and rec["next_stage"] == "installing"
+    with pytest.raises(GameDockError, match="sigue abierto"):
+        env.service.resume(rec["id"])
+    assert env.reopen().get(rec["id"])["stage"] == "failed"  # the refusal leaves the record as it was
+    monkeypatch.setattr(env.runner, "run_windows", original)
+    with env.service.store.connect() as conn:  # the window closed: its process is gone
+        state = json.loads(conn.execute("SELECT state FROM installs WHERE id=?", (rec["id"],)).fetchone()[0])
+        state["installer_start"] = "0"
+        conn.execute("UPDATE installs SET state=? WHERE id=?", (json.dumps(state), rec["id"]))
+    assert env.service.resume(rec["id"])["stage"] == "ready"
 
 
 # ---- local files ------------------------------------------------------------------------------
