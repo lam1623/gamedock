@@ -54,7 +54,7 @@ REAL_PAGES = [
     ('027-tenoke-free-download/', '027-TENOKE Free Online Steam Games for PC',
      ('027', '027', '', '', 'TENOKE', '')),
     ('007-first-light-free-download-v1-1-0/', '007 First Light PC game via Direct Download Links & Torrent Files, DLCs and instantly Get pre-install Steam',
-     ('007 First Light', '007firstlight', '', '', '', '')),
+     ('007 First Light', '007firstlight', '1.1.0', '', '', '')),
     ('books-of-grandura-build-15011929-free-download/', None,
      ('Books Of Grandura', 'booksofgrandura', '', '', '', '15011929')),
     ('coral-island-build-16541577-free-download/', None,

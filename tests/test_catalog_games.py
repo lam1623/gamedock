@@ -1,0 +1,287 @@
+"""Catalog games: pages grouped into games, grouped search, game pages, versions, update detection.
+
+Pages are written through the real sitemap path (a local http.server, see test_catalog) or through
+CatalogService._save_batch, which is what sync_index calls per sitemap. No public host is contacted.
+"""
+# ruff: noqa: F811  (fixtures re-exported from test_catalog are used as arguments)
+from __future__ import annotations
+
+import json
+import sqlite3
+import time
+
+import pytest
+from test_catalog import (  # noqa: F401  (fixtures are re-exported on purpose)
+    allow_loopback,
+    make_service,
+    site_factory,
+    sitemap_index,
+)
+
+from gamedock import catalog_titles
+from gamedock.catalog import CatalogService
+from gamedock.errors import GameDockError
+
+SITE = "https://repack-games.com/"
+
+# real slugs of the owner's catalog (2026-11-10 snapshot), with their sitemap lastmod
+PAGES = [
+    ("007-first-light-hypervisor-p2p-free-download", "2026-05-26T19:01:01+00:00"),
+    ("007-first-light-v1-0-1-hypervisor-p2p-free-download", "2026-05-30T01:30:26+00:00"),
+    ("007-first-light-build-23531465-hypervisor-p2p-free-download", "2026-06-06T07:07:31+00:00"),
+    ("007-first-light-deluxe-edition-v1-1-1-free-download", "2026-08-31T19:30:29+00:00"),
+    ("007-first-light-build-23685521-hypervisor-p2p-free-download", "2026-10-30T06:25:27+00:00"),
+    ("james-bond-007-blood-stone-free-download-vi12", "2023-12-17T08:57:56+00:00"),
+    ("satisfactory-free-download", "2025-09-10T10:00:00+00:00"),
+    ("satisfactory-v1-1-1-0-p2p-free-download", "2025-06-01T10:00:00+00:00"),
+    ("027-tenoke-free-download", "2026-01-02T03:04:05+00:00"),
+    ("elin-build-20335648-free-download", "2026-08-27T11:16:24+00:00"),
+    ("elin-build-20335648-free-download-2", "2026-08-27T11:16:24+00:00"),
+    ("elin-build-23279836-free-download", "2026-10-22T09:00:00+00:00"),
+    ("hollow-knight-free-download", "2024-01-01T00:00:00+00:00"),
+    ("hollow-knight-silksong-v1-0-28324-p2p-free-download", "2025-09-05T00:00:00+00:00"),
+]
+
+
+def seeded(tmp_path, pages=PAGES) -> CatalogService:
+    svc = CatalogService(tmp_path / "data")
+    svc._save_batch([(SITE + slug + "/", lastmod) for slug, lastmod in pages])
+    return svc
+
+
+def entry_id(svc, slug) -> str:
+    with svc.store.connect() as conn:
+        return conn.execute("SELECT id FROM entries WHERE url=?", (SITE + slug + "/",)).fetchone()["id"]
+
+
+def titles(result) -> list[str]:
+    return [card["title"] for card in result["items"]]
+
+
+def test_search_games_groups_pages_into_games_with_the_contract_card(tmp_path):
+    svc = seeded(tmp_path)
+    result = svc.search_games("007")
+    assert result["total"] == 2
+    card = next(c for c in result["items"] if c["key"] == "007firstlight")
+    assert set(card) == {"key", "title", "latest_label", "latest_date", "versions", "cover_path", "art_state",
+                         "installed_game_id", "update_available"}
+    assert card["title"] == "007 First Light"
+    assert card["versions"] == 5
+    assert card["latest_date"] == "2026-10-30" and card["latest_label"] == "Build 23685521"
+    assert card["cover_path"] == "" and card["art_state"] == "unknown"
+    assert card["installed_game_id"] == "" and card["update_available"] is False
+    assert svc.search_games("")["total"] == 7  # 14 pages, 7 games
+    json.dumps(result)
+
+
+def test_sort_recent_and_az_offset_and_limit(tmp_path):
+    svc = seeded(tmp_path)
+    recent = svc.search_games("", sort="recent")
+    assert titles(recent)[:4] == ["007 First Light", "Elin", "027", "Satisfactory"]
+    az = svc.search_games("", sort="az")
+    assert titles(az) == sorted(titles(az), key=str.casefold)
+    page = svc.search_games("", sort="az", offset=2, limit=2)
+    assert page["total"] == 7 and titles(page) == titles(az)[2:4]
+    assert svc.search_games("", limit=0)["items"] == svc.search_games("", limit=1)["items"]
+    assert len(svc.search_games("", limit=10_000)["items"]) == 7
+    assert titles(svc.search_games("", offset=-3)) == titles(recent)
+    with pytest.raises(GameDockError):
+        svc.search_games("", sort="popular")
+    with pytest.raises(GameDockError):
+        svc.search_games("", filter="mine")
+
+
+def test_search_is_literal_and_every_word_must_match(tmp_path):
+    svc = seeded(tmp_path)
+    assert titles(svc.search_games("satis")) == ["Satisfactory"]
+    assert titles(svc.search_games("LIGHT first")) == ["007 First Light"]
+    assert svc.search_games("%")["total"] == 0
+    assert svc.search_games("_")["total"] == 0
+    assert titles(svc.search_games("hollow knight", sort="az")) == ["Hollow Knight", "Hollow Knight Silksong"]
+
+
+def test_get_game_lists_every_version_newest_first_without_network(tmp_path):
+    svc = seeded(tmp_path)
+    game = svc.get_game("007firstlight")
+    for field in ("description", "hero_path", "logo_path", "screenshot_paths", "art_appid", "genres",
+                  "release_date", "versions"):
+        assert field in game
+    labels = [v["label"] for v in game["versions"]]
+    assert labels == ["Build 23685521", "v1.1.1 Deluxe Edition", "Build 23531465", "v1.0.1", ""]
+    first = game["versions"][0]
+    assert set(first) == {"entry_id", "url", "label", "version", "edition", "group", "date", "details_loaded",
+                          "links", "recommended_link"}
+    assert first["group"] == "HYPERVISOR-P2P" and first["date"] == "2026-10-30"
+    assert first["details_loaded"] is False and first["links"] == [] and first["recommended_link"] == ""
+    assert game["versions"][1]["edition"] == "Deluxe Edition" and game["versions"][1]["version"] == "1.1.1"
+    with pytest.raises(GameDockError):
+        svc.get_game("nope")
+    for bad in ("", None, "Not A Key", "x" * 400, "a\nb"):
+        with pytest.raises(GameDockError):
+            svc.get_game(bad)
+
+
+def test_same_lastmod_falls_back_to_the_version(tmp_path):
+    svc = seeded(tmp_path, [
+        ("tiny-game-v1-9-free-download", "2026-08-27T11:16:24+00:00"),
+        ("tiny-game-v1-10-free-download", "2026-08-27T11:16:24+00:00"),
+        ("tiny-game-v1-2-free-download", "2026-08-27T11:16:24+00:00"),
+    ])
+    assert svc.get_game("tinygame")["latest_label"] == "v1.10"
+    assert [v["label"] for v in svc.get_game("tinygame")["versions"]] == ["v1.10", "v1.9", "v1.2"]
+
+
+def test_grouping_is_lazy_never_in_init_and_runs_once(tmp_path):
+    svc = seeded(tmp_path)  # _save_batch parses each page, but nothing is grouped yet
+    with svc.store.connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM games").fetchone()[0] == 0
+    fresh = CatalogService(tmp_path / "data")
+    with fresh.store.connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM games").fetchone()[0] == 0
+    assert fresh.search_games("")["total"] == 7
+    assert fresh.store.meta("games_parser") == str(catalog_titles.PARSER_VERSION)
+
+
+def test_an_old_database_is_migrated_then_backfilled_on_the_first_grouped_call(tmp_path):
+    root = tmp_path / "data" / "catalog"
+    root.mkdir(parents=True)
+    conn = sqlite3.connect(root / "catalog.sqlite3")  # the schema of the build the owner runs today
+    conn.executescript(
+        "CREATE TABLE entries (id TEXT PRIMARY KEY, url TEXT NOT NULL UNIQUE, title TEXT NOT NULL,"
+        " title_verified INTEGER NOT NULL DEFAULT 0, lastmod TEXT NOT NULL DEFAULT '',"
+        " details_loaded INTEGER NOT NULL DEFAULT 0, links TEXT NOT NULL DEFAULT '[]', search TEXT NOT NULL);"
+        "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);"
+        "INSERT INTO meta VALUES ('complete', '1'), ('last_sync', '2026-11-02T23:28:57+00:00');"
+    )
+    conn.executemany(
+        "INSERT INTO entries (id, url, title, title_verified, lastmod, search) VALUES (?, ?, ?, ?, ?, ?)",
+        [("a1", SITE + "satisfactory-free-download/", "Satisfactory Free Download (v1.2.3.1hf + Co-op)", 1,
+          "2025-09-10T10:00:00+00:00", "x"),
+         ("a2", SITE + "satisfactory-v1-1-1-0-p2p-free-download/", "Satisfactory V1 1 1 0 P2p", 0,
+          "2025-06-01T10:00:00+00:00", "x")],
+    )
+    conn.commit()
+    conn.close()
+    svc = CatalogService(tmp_path / "data")
+    assert svc.stats()["indexed"] == 2
+    game = svc.get_game("satisfactory")
+    assert game["versions"][0]["label"] == "v1.2.3.1hf" and game["versions"][1]["group"] == "P2P"
+
+
+def test_a_parser_change_reparses_and_regroups_lazily(tmp_path, monkeypatch):
+    svc = seeded(tmp_path)
+    assert svc.search_games("")["total"] == 7
+    monkeypatch.setattr(catalog_titles, "PARSER_VERSION", catalog_titles.PARSER_VERSION + 1)
+    real = catalog_titles.parse_entry
+
+    def merge_hollow(title, url, verified):
+        parsed = real(title, url, verified)
+        if parsed["key"].startswith("hollowknight"):
+            parsed.update(key="hollowknight", game="Hollow Knight")
+        return parsed
+
+    monkeypatch.setattr(catalog_titles, "parse_entry", merge_hollow)
+    fresh = CatalogService(tmp_path / "data")
+    assert fresh.search_games("")["total"] == 6
+    assert fresh.get_game("hollowknight")["versions"][0]["label"] == "v1.0.28324"
+    with pytest.raises(GameDockError):
+        fresh.get_game("hollowknightsilksong")  # its pages moved: the stale game row is gone
+
+
+def test_new_pages_from_sync_join_their_game_immediately(tmp_path, site_factory):
+    site = site_factory({})
+    base = site.base
+
+    def urlset(*rows):
+        body = "".join(f"<url><loc>{base}/{slug}/</loc><lastmod>{lastmod}</lastmod></url>" for slug, lastmod in rows)
+        return f'<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+
+    site.routes["/sitemap_index.xml"] = sitemap_index(f"{base}/post-sitemap.xml")
+    site.routes["/post-sitemap.xml"] = urlset(*PAGES[:5])
+    svc = make_service(tmp_path, site)
+    assert svc.sync_index()["complete"]
+    before = svc.get_game("007firstlight")
+    assert before["versions"][0]["label"] == "Build 23685521" and len(before["versions"]) == 5
+    site.routes["/post-sitemap.xml"] = urlset(*PAGES[:5], ("007-first-light-v1-4-0-p2p-free-download",
+                                                            "2026-11-09T00:00:00+00:00"),
+                                              ("brand-new-game-tenoke-free-download", "2026-11-09T01:00:00+00:00"))
+    svc.sync_index()
+    after = svc.get_game("007firstlight")
+    assert len(after["versions"]) == 6 and after["latest_label"] == "v1.4.0"
+    assert svc.search_games("", sort="recent")["items"][0]["title"] == "Brand New Game"
+
+
+def test_a_verified_heading_regroups_its_page(tmp_path, site_factory):
+    site = site_factory({})
+    base = site.base
+    site.routes["/sitemap_index.xml"] = sitemap_index(f"{base}/post-sitemap.xml")
+    site.routes["/post-sitemap.xml"] = (
+        '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f"<url><loc>{base}/the-odd-slug-free-download/</loc><lastmod>2026-01-01</lastmod></url>"
+        f"<url><loc>{base}/real-name-v1-0-free-download/</loc><lastmod>2025-01-01</lastmod></url></urlset>"
+    )
+    site.routes["/the-odd-slug-free-download/"] = (
+        "<h1>Real Name Free Download (v2.0)</h1><article><p>body</p></article>"
+    )
+    svc = make_service(tmp_path, site)
+    svc.sync_index()
+    assert svc.search_games("")["total"] == 2
+    odd = svc.get_game("theoddslug")["versions"][0]["entry_id"]
+    svc.details(odd)
+    assert svc.search_games("")["total"] == 1
+    game = svc.get_game("realname")
+    assert game["title"] == "Real Name" and [v["label"] for v in game["versions"]] == ["v2.0", "v1.0"]
+
+
+def test_set_library_drives_installed_and_update_badges_and_filters(tmp_path):
+    svc = seeded(tmp_path)
+    old_007 = entry_id(svc, "007-first-light-deluxe-edition-v1-1-1-free-download")
+    latest_sat = entry_id(svc, "satisfactory-free-download")
+    svc.set_library([
+        {"id": "g-007", "name": "007 First Light", "source_key": "007firstlight", "source_entry_id": old_007,
+         "installed_label": "v1.1.1"},
+        {"id": "g-sat", "name": "Satisfactory", "source_key": "satisfactory", "source_entry_id": latest_sat},
+        {"id": "g-local", "name": "Local game", "source_key": ""},
+        "not a record",
+    ])
+    cards = {c["key"]: c for c in svc.search_games("")["items"]}
+    assert cards["007firstlight"]["installed_game_id"] == "g-007" and cards["007firstlight"]["update_available"]
+    assert cards["satisfactory"]["installed_game_id"] == "g-sat"
+    assert cards["satisfactory"]["update_available"] is False
+    assert cards["elin"]["installed_game_id"] == ""
+    assert sorted(titles(svc.search_games("", filter="installed"))) == ["007 First Light", "Satisfactory"]
+    assert titles(svc.search_games("", filter="updates")) == ["007 First Light"]
+    assert svc.search_games("satis", filter="updates") == {"total": 0, "items": []}
+    assert svc.get_game("007firstlight")["update_available"] is True
+    svc.set_library([])
+    assert svc.search_games("", filter="installed") == {"total": 0, "items": []}
+    with pytest.raises(GameDockError):
+        svc.set_library("nope")
+
+
+def test_cached_page_cover_is_the_card_cover_until_game_art_exists(tmp_path):
+    svc = seeded(tmp_path)
+    svc.search_games("")
+    eid = entry_id(svc, "satisfactory-free-download")
+    art = svc.root / "art" / eid
+    art.mkdir(parents=True)
+    (art / "cover.jpg").write_bytes(b"\xff\xd8\xff fake but owned")
+    with svc.store.write() as conn:
+        conn.execute("UPDATE entries SET cover_path=? WHERE id=?", (f"art/{eid}/cover.jpg", eid))
+    card = svc.search_games("satis")["items"][0]
+    assert card["cover_path"] == str(art / "cover.jpg") and card["art_state"] == "cached"
+    (art / "cover.jpg").unlink()
+    assert svc.search_games("satis")["items"][0]["cover_path"] == ""
+
+
+def test_grouped_queries_stay_fast_on_a_larger_index(tmp_path):
+    pages = [(f"game-{i % 3000}-v1-{i // 3000}-free-download", f"2026-{1 + i % 12:02d}-01") for i in range(12000)]
+    svc = seeded(tmp_path, pages)
+    started = time.perf_counter()
+    assert svc.search_games("")["total"] == 3000
+    backfill = time.perf_counter() - started
+    for query in ("", "game", "12", "g"):
+        started = time.perf_counter()
+        svc.search_games(query)
+        assert time.perf_counter() - started < 0.15, query
+    assert backfill < 10

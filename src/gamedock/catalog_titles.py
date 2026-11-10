@@ -342,5 +342,9 @@ def parse_entry(title: str, url: str, verified: bool) -> dict:
     if verified and title.strip():
         parsed = parse_title(title)
         if parsed["key"]:
+            if not parsed["version"] and not parsed["build"]:
+                # some headings drop the version the slug still carries ('...-free-download-v1-1-0')
+                guessed = parse_title(slug_text(url), from_slug=True)
+                parsed["version"], parsed["build"] = guessed["version"], guessed["build"]
             return parsed
     return parse_title(slug_text(url), from_slug=True)

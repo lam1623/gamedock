@@ -53,6 +53,34 @@ CREATE TABLE IF NOT EXISTS registrations (
     game_id TEXT NOT NULL,
     PRIMARY KEY (job_id, exe)
 );
+CREATE TABLE IF NOT EXISTS games (
+    key TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    search TEXT NOT NULL,
+    latest_entry TEXT NOT NULL,
+    latest_label TEXT NOT NULL DEFAULT '',
+    lastmod TEXT NOT NULL DEFAULT '',
+    versions INTEGER NOT NULL DEFAULT 0,
+    cover_path TEXT NOT NULL DEFAULT '',
+    hero_path TEXT NOT NULL DEFAULT '',
+    logo_path TEXT NOT NULL DEFAULT '',
+    screenshot_paths TEXT NOT NULL DEFAULT '[]',
+    description TEXT NOT NULL DEFAULT '',
+    genres TEXT NOT NULL DEFAULT '[]',
+    release_date TEXT NOT NULL DEFAULT '',
+    art_appid TEXT NOT NULL DEFAULT '',
+    art_name TEXT NOT NULL DEFAULT '',
+    art_state TEXT NOT NULL DEFAULT 'unknown',
+    art_tried REAL NOT NULL DEFAULT 0,
+    meta_loaded INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS games_recent ON games (lastmod DESC, key);
+CREATE INDEX IF NOT EXISTS games_az ON games (title COLLATE NOCASE, key);
+CREATE TABLE IF NOT EXISTS sitemaps (
+    url TEXT PRIMARY KEY,
+    lastmod TEXT NOT NULL DEFAULT '',
+    synced REAL NOT NULL DEFAULT 0
+);
 """
 
 # Columns added after the first release. A database created by an older build lacks them; they are
@@ -65,6 +93,20 @@ MEDIA_COLUMNS = {
     "cover_tried": "REAL NOT NULL DEFAULT 0",
     "screenshot_paths": "TEXT NOT NULL DEFAULT '[]'",
     "shots_tried": "REAL NOT NULL DEFAULT 0",
+}
+# Redesign: each page's parsed game (catalog_titles). Filled lazily by CatalogService on the first
+# grouped query (never here: the UI may build the service on the GUI thread); `parsed` holds the
+# parser version that produced the row, so a parser change re-parses on the next grouped query.
+GAME_COLUMNS = {
+    "game_key": "TEXT NOT NULL DEFAULT ''",
+    "game_title": "TEXT NOT NULL DEFAULT ''",
+    "version": "TEXT NOT NULL DEFAULT ''",
+    "edition": "TEXT NOT NULL DEFAULT ''",
+    "grp": "TEXT NOT NULL DEFAULT ''",
+    "build": "TEXT NOT NULL DEFAULT ''",
+    "label": "TEXT NOT NULL DEFAULT ''",
+    "vsort": "TEXT NOT NULL DEFAULT ''",
+    "parsed": "INTEGER NOT NULL DEFAULT 0",
 }
 
 
@@ -79,9 +121,11 @@ class CatalogStore:
 
     @staticmethod
     def _migrate(conn) -> None:
-        """Add the media columns an older database lacks. Idempotent and safe across processes."""
+        """Add the columns an older database lacks (metadata only, no row is rewritten).
+
+        Idempotent and safe across processes."""
         have = {row["name"] for row in conn.execute("PRAGMA table_info(entries)")}
-        for name, definition in MEDIA_COLUMNS.items():
+        for name, definition in {**MEDIA_COLUMNS, **GAME_COLUMNS}.items():
             if name in have:
                 continue
             try:

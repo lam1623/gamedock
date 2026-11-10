@@ -54,3 +54,35 @@ Not handled (decisions):
 - `EMU` and `Ryujinx Emulator` packages stay separate games: they are Switch builds, not editions of the PC game.
 - Roman vs Arabic numerals are not unified (`Hellblade II` vs `Hellblade 2`).
 - Slug truncations made by the site (`Vagrus The Riven Realms T`) stay as they are.
+- A verified heading without a version takes the version its slug still carries
+  (`007-first-light-free-download-v1-1-0` with the heading "007 First Light PC game via ..." gives `v1.1.0`).
+
+## M2 Grouped storage and queries (`catalog_store.py`, `catalog.py`)
+
+What works:
+- Additive migration: nine columns on `entries` (`game_key`, `game_title`, `version`, `edition`, `grp`, `build`,
+  `label`, `vsort`, `parsed`), a `games` table (one row per key: title, search text, latest page, latest label,
+  lastmod, page count, plus artwork columns used by M4) with `games_recent (lastmod DESC, key)` and
+  `games_az (title COLLATE NOCASE, key)` indexes, and a `sitemaps` table for M5. `__init__` only adds columns
+  (metadata-only ALTERs); the `entries_game` index, the parsing and the grouping run on the first grouped call
+  (`_ensure_games`, once per service, guarded by a lock and the `games_parser` meta value). Bumping
+  `catalog_titles.PARSER_VERSION` re-parses and regroups on the next grouped call.
+- `search_games(query, sort=recent|az, offset, limit<=200, filter=all|installed|updates)` -> `{total, items}` with
+  the contract's GameCard; every query word must match (literal LIKE with escaping). `cover_path` is the game's own
+  art (M4) or, until then, a cover already cached for one of its pages by the existing `artwork()`.
+- `get_game(key)` -> GamePage, local only, versions newest first (sitemap lastmod, then `version_sort`, then id).
+  Display title: the newest verified heading, else the newest page's parsed title.
+- `set_library(records)`: in-memory; `installed_game_id` and `update_available` come from it (update rule: M5).
+- `_save_batch` (one sitemap) parses every page it writes and, once grouping exists, regroups the touched keys in the
+  same transaction, so new pages join their game immediately; `details()` re-parses a page whose real heading was
+  read and regroups its old and new game.
+
+Verification:
+- `tests/test_catalog_games.py` (13 tests so far): card shape, grouping, sort/offset/limit and clamping, literal
+  search, versions order and tie-break by version, laziness (no `games` row after `__init__`), migration of the
+  schema the owner runs today, re-parse on a parser bump, sync adding a page to an existing game, a verified heading
+  moving its page, library badges and filters, page-cover fallback, latency on a 12,000-page index.
+- Snapshot copy (`measure_games.py`; the owner's old schema, 95,780 pages): `__init__` with migration 166 ms; first
+  grouped call (parse + group) 3.2 to 3.8 s on a worker; 27,278 games. `search_games` latency, median / max of 7 on a
+  fresh service: `""` 2.7 / 20 ms, `"007"` 20 / 35 ms, `"satis"` 28 / 47 ms, `"a"` 5 / 18 ms, `"first light"`
+  17 / 31 ms (target 150 ms). `get_game("elin")` with 305 versions: 3 ms.
