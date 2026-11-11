@@ -185,3 +185,40 @@ def test_a_single_old_page_in_a_site_wide_redate_never_jumps_first(tmp_path):
     assert first[0] == "approaching-infinity-build-22439930-free-download"  # the highest build
     assert first.index("approaching-infinity-build-22336775-free-download") \
         < first.index("approaching-infinity-build-15256060-free-download-2")
+
+
+def test_an_old_page_redated_alone_does_not_lift_the_newer_releases_of_its_scheme(tmp_path):
+    # v1.0 re-dated alone (in no batch, so its lastmod looks like evidence): its scheme's newest release is still v1.1
+    # of March, older than the June build. A release is dated by the earliest evidence of itself and the releases
+    # above it, never by a later date of a lower one.
+    svc = seeded(tmp_path, [
+        ("lone-redate-v1-0-free-download", "2026-09-01T10:00:00+00:00"),
+        ("lone-redate-v1-1-free-download", "2026-03-01T10:00:00+00:00"),
+        ("lone-redate-build-23000000-free-download", "2026-06-01T10:00:00+00:00"),
+    ])
+    assert order(svc, "loneredate") == ["lone-redate-build-23000000-free-download",
+                                        "lone-redate-v1-1-free-download", "lone-redate-v1-0-free-download"]
+    old = {"id": "g", "name": "Lone", "source_key": "loneredate",
+           "source_entry_id": entry_id(svc, "lone-redate-v1-1-free-download")}
+    assert [i["new_label"] for i in svc.check_game_updates([old])] == ["Build 23000000"]
+
+
+def test_build_pages_redated_in_a_batch_are_dated_by_the_build_clock(tmp_path):
+    # Twelve other games' build pages, dated in no batch, put builds 22,8xx,xxx in April 2026 (the catalog's own
+    # clock). The game's three builds were re-dated together, so their lastmods say nothing; the clock still dates
+    # them after the v2.0 page of June 2025 (the versions are the majority scheme).
+    clock = [(f"clock-filler-{n}-build-228{n:05d}-free-download", f"2026-04-{10 + n:02d}T08:00:00+00:00")
+             for n in range(12)]
+    svc = seeded(tmp_path, clock + [
+        ("batch-builds-v2-0-free-download", "2025-06-01T10:00:00+00:00"),
+        ("batch-builds-v1-9-free-download", "2025-05-01T10:00:00+00:00"),
+        ("batch-builds-v1-8-free-download", "2025-04-01T10:00:00+00:00"),
+        ("batch-builds-v1-7-free-download", "2025-03-01T10:00:00+00:00"),
+        ("batch-builds-build-22800000-free-download", "2026-10-01T10:00:00+00:00"),
+        ("batch-builds-build-22700000-free-download", "2026-10-01T10:00:03+00:00"),
+        ("batch-builds-build-22600000-free-download", "2026-10-01T10:00:06+00:00"),
+    ])
+    assert order(svc, "batchbuilds")[:4] == ["batch-builds-build-22800000-free-download",
+                                             "batch-builds-build-22700000-free-download",
+                                             "batch-builds-build-22600000-free-download",
+                                             "batch-builds-v2-0-free-download"]

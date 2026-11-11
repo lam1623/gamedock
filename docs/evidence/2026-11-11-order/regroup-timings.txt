@@ -1,0 +1,4 @@
+own run 1 {"first_search_games_seconds": 1.57, "games": 27618, "second_search_games_seconds": 0.002, "evidence_seconds": 0.083, "rank_all_games_seconds": 0.39, "one_reparse_seconds": 0.098} 1396 4128
+own run 2 {"first_search_games_seconds": 1.54, "games": 27618, "second_search_games_seconds": 0.002, "evidence_seconds": 0.089, "rank_all_games_seconds": 0.38, "one_reparse_seconds": 0.091} 1396 4128
+own run 3 {"first_search_games_seconds": 1.56, "games": 27618, "second_search_games_seconds": 0.002, "evidence_seconds": 0.081, "rank_all_games_seconds": 0.38, "one_reparse_seconds": 0.094} 1396 4128
+as-parent {"first_search_games_seconds": 1.48, "games": 27618, "second_search_games_seconds": 0.002, "evidence_seconds": 0.078, "rank_all_games_seconds": 0.39, "one_reparse_seconds": 0.09} 1397 4128 {'old first dated by a site batch': 602, 'new first dated later': 763, "old first's lastmod is in a game batch or later than the new first's evidence": 32}

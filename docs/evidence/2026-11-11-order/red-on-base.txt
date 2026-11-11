@@ -1,8 +1,8 @@
-.FFFFFF..                                                                [100%]
+.FFFFFF..FF                                                              [100%]
 =================================== FAILURES ===================================
 ____ test_a_page_reparsed_into_the_minority_scheme_keeps_its_place_in_time _____
 
-tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_a_page_reparsed_into_the_0')
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-378/test_a_page_reparsed_into_the_0')
 
     def test_a_page_reparsed_into_the_minority_scheme_keeps_its_place_in_time(tmp_path):
         svc = seeded(tmp_path, without(MISLABELLED))
@@ -17,7 +17,7 @@ E         + Build 22869276
 tests/test_version_order.py:109: AssertionError
 ____ test_builds_redated_in_one_batch_never_outrank_versions_dated_after_it ____
 
-tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_builds_redated_in_one_bat0')
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-378/test_builds_redated_in_one_bat0')
 
     def test_builds_redated_in_one_batch_never_outrank_versions_dated_after_it(tmp_path):
         svc = seeded(tmp_path, without(MISLABELLED))
@@ -33,7 +33,7 @@ E         Use -v to get more diff
 tests/test_version_order.py:119: AssertionError
 _ test_inside_one_scheme_the_value_order_stays_even_for_a_mislabelled_release __
 
-tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_inside_one_scheme_the_val0')
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-378/test_inside_one_scheme_the_val0')
 
     def test_inside_one_scheme_the_value_order_stays_even_for_a_mislabelled_release(tmp_path):
         # The page, its heading and its file names all say v43.15.3 (read 2026-11-11); Project Zomboid never shipped a
@@ -50,7 +50,7 @@ E         Use -v to get more diff
 tests/test_version_order.py:132: AssertionError
 _ test_the_update_check_follows_the_same_order[project-zomboid-build-22869276-free-download] _
 
-tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_the_update_check_follows_0')
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-378/test_the_update_check_follows_0')
 installed = 'project-zomboid-build-22869276-free-download'
 
     @pytest.mark.parametrize("installed", [
@@ -73,7 +73,7 @@ E         Use -v to get more diff
 tests/test_version_order.py:147: AssertionError
 _ test_the_update_check_follows_the_same_order[project-zomboid-v42-20-4-free-download] _
 
-tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_the_update_check_follows_1')
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-378/test_the_update_check_follows_1')
 installed = 'project-zomboid-v42-20-4-free-download'
 
     @pytest.mark.parametrize("installed", [
@@ -96,7 +96,7 @@ E         Use -v to get more diff
 tests/test_version_order.py:147: AssertionError
 _ test_the_update_check_follows_the_same_order[project-zomboid-v42-17-0-0xdeadcode-free-download] _
 
-tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_the_update_check_follows_2')
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-378/test_the_update_check_follows_2')
 installed = 'project-zomboid-v42-17-0-0xdeadcode-free-download'
 
     @pytest.mark.parametrize("installed", [
@@ -117,6 +117,56 @@ E         Right contains one more item: ('3a24e814ca66d0970c91', 'v42.22.2')
 E         Use -v to get more diff
 
 tests/test_version_order.py:147: AssertionError
+_ test_an_old_page_redated_alone_does_not_lift_the_newer_releases_of_its_scheme _
+
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-378/test_an_old_page_redated_alone0')
+
+    def test_an_old_page_redated_alone_does_not_lift_the_newer_releases_of_its_scheme(tmp_path):
+        # v1.0 re-dated alone (in no batch, so its lastmod looks like evidence): its scheme's newest release is still v1.1
+        # of March, older than the June build. A release is dated by the earliest evidence of itself and the releases
+        # above it, never by a later date of a lower one.
+        svc = seeded(tmp_path, [
+            ("lone-redate-v1-0-free-download", "2026-09-01T10:00:00+00:00"),
+            ("lone-redate-v1-1-free-download", "2026-03-01T10:00:00+00:00"),
+            ("lone-redate-build-23000000-free-download", "2026-06-01T10:00:00+00:00"),
+        ])
+>       assert order(svc, "loneredate") == ["lone-redate-build-23000000-free-download",
+                                            "lone-redate-v1-1-free-download", "lone-redate-v1-0-free-download"]
+E       AssertionError: assert ['lone-redate...ree-download'] == ['lone-redate...ree-download']
+E         
+E         At index 0 diff: 'lone-redate-v1-1-free-download' != 'lone-redate-build-23000000-free-download'
+E         Use -v to get more diff
+
+tests/test_version_order.py:199: AssertionError
+_______ test_build_pages_redated_in_a_batch_are_dated_by_the_build_clock _______
+
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-378/test_build_pages_redated_in_a_0')
+
+    def test_build_pages_redated_in_a_batch_are_dated_by_the_build_clock(tmp_path):
+        # Twelve other games' build pages, dated in no batch, put builds 22,8xx,xxx in April 2026 (the catalog's own
+        # clock). The game's three builds were re-dated together, so their lastmods say nothing; the clock still dates
+        # them after the v2.0 page of June 2025 (the versions are the majority scheme).
+        clock = [(f"clock-filler-{n}-build-228{n:05d}-free-download", f"2026-04-{10 + n:02d}T08:00:00+00:00")
+                 for n in range(12)]
+        svc = seeded(tmp_path, clock + [
+            ("batch-builds-v2-0-free-download", "2025-06-01T10:00:00+00:00"),
+            ("batch-builds-v1-9-free-download", "2025-05-01T10:00:00+00:00"),
+            ("batch-builds-v1-8-free-download", "2025-04-01T10:00:00+00:00"),
+            ("batch-builds-v1-7-free-download", "2025-03-01T10:00:00+00:00"),
+            ("batch-builds-build-22800000-free-download", "2026-10-01T10:00:00+00:00"),
+            ("batch-builds-build-22700000-free-download", "2026-10-01T10:00:03+00:00"),
+            ("batch-builds-build-22600000-free-download", "2026-10-01T10:00:06+00:00"),
+        ])
+>       assert order(svc, "batchbuilds")[:4] == ["batch-builds-build-22800000-free-download",
+                                                 "batch-builds-build-22700000-free-download",
+                                                 "batch-builds-build-22600000-free-download",
+                                                 "batch-builds-v2-0-free-download"]
+E       AssertionError: assert ['batch-build...ree-download'] == ['batch-build...ree-download']
+E         
+E         At index 0 diff: 'batch-builds-v2-0-free-download' != 'batch-builds-build-22800000-free-download'
+E         Use -v to get more diff
+
+tests/test_version_order.py:221: AssertionError
 ==================================== PASSES ====================================
 =========================== short test summary info ============================
 PASSED tests/test_version_order.py::test_slug_only_the_newest_dated_page_stays_first
@@ -128,4 +178,6 @@ FAILED tests/test_version_order.py::test_inside_one_scheme_the_value_order_stays
 FAILED tests/test_version_order.py::test_the_update_check_follows_the_same_order[project-zomboid-build-22869276-free-download]
 FAILED tests/test_version_order.py::test_the_update_check_follows_the_same_order[project-zomboid-v42-20-4-free-download]
 FAILED tests/test_version_order.py::test_the_update_check_follows_the_same_order[project-zomboid-v42-17-0-0xdeadcode-free-download]
-6 failed, 3 passed in 2.44s
+FAILED tests/test_version_order.py::test_an_old_page_redated_alone_does_not_lift_the_newer_releases_of_its_scheme
+FAILED tests/test_version_order.py::test_build_pages_redated_in_a_batch_are_dated_by_the_build_clock
+8 failed, 3 passed in 2.62s
