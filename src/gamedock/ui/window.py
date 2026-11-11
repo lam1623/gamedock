@@ -4,6 +4,7 @@ hosts for Catálogo, Descargas, Ajustes and the update pill (docs/redesign-contr
 from __future__ import annotations
 
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -356,6 +357,9 @@ class MainWindow(QMainWindow):
                                           language=self.tr_.language)
         self.game_list.currentItemChanged.connect(self._on_selection)
         self.game_list.itemActivated.connect(self._on_card_activated)
+        self.game_list.itemClicked.connect(self._on_card_clicked)
+        self.game_list.installEventFilter(self)  # Space on an action card
+        self._card_fired: tuple[str, float] = ("", 0.0)
         self.game_list.covers_resized.connect(self._refresh_card_art)
         grid_row.addWidget(self.game_list)
         column.addWidget(grid_box, 1)
@@ -563,6 +567,12 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, self, self._fit_library)
         elif event.type() == QEvent.Type.Resize and watched is self.library_toolbar:
             self._fit_toolbar()
+        elif (event.type() == QEvent.Type.KeyPress and watched is self.game_list
+              and event.key() == Qt.Key.Key_Space and not event.isAutoRepeat()):
+            item = self.game_list.currentItem()
+            if item is not None and not item.isHidden() and item.data(covers.KIND_ROLE) == "action":
+                self._fire_card(item.data(GAME_ID_ROLE))
+                return True
         return super().eventFilter(watched, event)
 
     def hero_height(self, page_height: int) -> int:
@@ -920,13 +930,28 @@ class MainWindow(QMainWindow):
         self._show_details()
 
     def _on_card_activated(self, item: QListWidgetItem) -> None:
-        key = item.data(GAME_ID_ROLE)
+        """Enter or a double click: an action card acts, a game card plays."""
+        if item.data(covers.KIND_ROLE) == "action":
+            self._fire_card(item.data(GAME_ID_ROLE))
+        elif self._is_game_item(item):
+            self.play_selected()
+
+    def _on_card_clicked(self, item: QListWidgetItem) -> None:
+        """One click acts on Añadir juego / Explorar catálogo (#11); a game card only selects."""
+        if item is not None and item.data(covers.KIND_ROLE) == "action":
+            self._fire_card(item.data(GAME_ID_ROLE))
+
+    def _fire_card(self, key: str) -> None:
+        # a double click delivers a click and an activation: the second one is the same request
+        now = time.monotonic()
+        last_key, last_at = self._card_fired
+        if key == last_key and now - last_at < QApplication.doubleClickInterval() / 1000:
+            return
+        self._card_fired = (key, now)
         if key == ACTION_ADD:
             self.open_add()
         elif key == ACTION_BROWSE:
             self.show_catalog()
-        elif self._is_game_item(item):
-            self.play_selected()
 
     def _update_game(self, game: dict) -> None:
         self._games[game["id"]] = game
