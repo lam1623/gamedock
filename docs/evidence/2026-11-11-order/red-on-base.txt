@@ -1,0 +1,131 @@
+.FFFFFF..                                                                [100%]
+=================================== FAILURES ===================================
+____ test_a_page_reparsed_into_the_minority_scheme_keeps_its_place_in_time _____
+
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_a_page_reparsed_into_the_0')
+
+    def test_a_page_reparsed_into_the_minority_scheme_keeps_its_place_in_time(tmp_path):
+        svc = seeded(tmp_path, without(MISLABELLED))
+        read_heading(svc, UPDATED_IN_PLACE, HEADING)
+        game = svc.get_game("projectzomboid")
+>       assert game["versions"][0]["label"] == "v42.22.2"
+E       AssertionError: assert 'Build 22869276' == 'v42.22.2'
+E         
+E         - v42.22.2
+E         + Build 22869276
+
+tests/test_version_order.py:109: AssertionError
+____ test_builds_redated_in_one_batch_never_outrank_versions_dated_after_it ____
+
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_builds_redated_in_one_bat0')
+
+    def test_builds_redated_in_one_batch_never_outrank_versions_dated_after_it(tmp_path):
+        svc = seeded(tmp_path, without(MISLABELLED))
+        read_heading(svc, UPDATED_IN_PLACE, HEADING)
+        pages = order(svc)
+>       assert pages[:3] == [UPDATED_IN_PLACE, "project-zomboid-v42-20-4-free-download",
+                             "project-zomboid-v42-17-0-0xdeadcode-free-download"]
+E       AssertionError: assert ['project-zom...ree-download'] == ['project-zom...ree-download']
+E         
+E         At index 0 diff: 'project-zomboid-build-22869276-free-download' != 'project-zomboid-build-23177452-free-download'
+E         Use -v to get more diff
+
+tests/test_version_order.py:119: AssertionError
+_ test_inside_one_scheme_the_value_order_stays_even_for_a_mislabelled_release __
+
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_inside_one_scheme_the_val0')
+
+    def test_inside_one_scheme_the_value_order_stays_even_for_a_mislabelled_release(tmp_path):
+        # The page, its heading and its file names all say v43.15.3 (read 2026-11-11); Project Zomboid never shipped a
+        # 43.x (Steam news), but GameDock has no evidence of that: the value rule keeps it above v42.22.2.
+        svc = seeded(tmp_path, ZOMBOID)
+        read_heading(svc, UPDATED_IN_PLACE, HEADING)
+        pages = order(svc)
+>       assert pages[:3] == [MISLABELLED, UPDATED_IN_PLACE, "project-zomboid-v42-20-4-free-download"]
+E       AssertionError: assert ['project-zom...ree-download'] == ['project-zom...ree-download']
+E         
+E         At index 0 diff: 'project-zomboid-build-22869276-free-download' != 'project-zomboid-v43-15-3-0xdeadcode-free-download'
+E         Use -v to get more diff
+
+tests/test_version_order.py:132: AssertionError
+_ test_the_update_check_follows_the_same_order[project-zomboid-build-22869276-free-download] _
+
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_the_update_check_follows_0')
+installed = 'project-zomboid-build-22869276-free-download'
+
+    @pytest.mark.parametrize("installed", [
+        "project-zomboid-build-22869276-free-download",  # the highest build, re-dated in the April batch
+        "project-zomboid-v42-20-4-free-download",
+        "project-zomboid-v42-17-0-0xdeadcode-free-download",
+    ])
+    def test_the_update_check_follows_the_same_order(tmp_path, installed):
+        svc = seeded(tmp_path, without(MISLABELLED))
+        read_heading(svc, UPDATED_IN_PLACE, HEADING)
+        record = {"id": "g", "name": "Project Zomboid", "source_key": "projectzomboid",
+                  "source_entry_id": entry_id(svc, installed)}
+        items = svc.check_game_updates([record])
+>       assert [(i["entry_id"], i["new_label"]) for i in items] == [(entry_id(svc, UPDATED_IN_PLACE), "v42.22.2")]
+E       AssertionError: assert [] == [('3a24e814ca..., 'v42.22.2')]
+E         
+E         Right contains one more item: ('3a24e814ca66d0970c91', 'v42.22.2')
+E         Use -v to get more diff
+
+tests/test_version_order.py:147: AssertionError
+_ test_the_update_check_follows_the_same_order[project-zomboid-v42-20-4-free-download] _
+
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_the_update_check_follows_1')
+installed = 'project-zomboid-v42-20-4-free-download'
+
+    @pytest.mark.parametrize("installed", [
+        "project-zomboid-build-22869276-free-download",  # the highest build, re-dated in the April batch
+        "project-zomboid-v42-20-4-free-download",
+        "project-zomboid-v42-17-0-0xdeadcode-free-download",
+    ])
+    def test_the_update_check_follows_the_same_order(tmp_path, installed):
+        svc = seeded(tmp_path, without(MISLABELLED))
+        read_heading(svc, UPDATED_IN_PLACE, HEADING)
+        record = {"id": "g", "name": "Project Zomboid", "source_key": "projectzomboid",
+                  "source_entry_id": entry_id(svc, installed)}
+        items = svc.check_game_updates([record])
+>       assert [(i["entry_id"], i["new_label"]) for i in items] == [(entry_id(svc, UPDATED_IN_PLACE), "v42.22.2")]
+E       AssertionError: assert [] == [('3a24e814ca..., 'v42.22.2')]
+E         
+E         Right contains one more item: ('3a24e814ca66d0970c91', 'v42.22.2')
+E         Use -v to get more diff
+
+tests/test_version_order.py:147: AssertionError
+_ test_the_update_check_follows_the_same_order[project-zomboid-v42-17-0-0xdeadcode-free-download] _
+
+tmp_path = PosixPath('/home/lino/.hermes/cache/scratch/pytest-of-lino/pytest-364/test_the_update_check_follows_2')
+installed = 'project-zomboid-v42-17-0-0xdeadcode-free-download'
+
+    @pytest.mark.parametrize("installed", [
+        "project-zomboid-build-22869276-free-download",  # the highest build, re-dated in the April batch
+        "project-zomboid-v42-20-4-free-download",
+        "project-zomboid-v42-17-0-0xdeadcode-free-download",
+    ])
+    def test_the_update_check_follows_the_same_order(tmp_path, installed):
+        svc = seeded(tmp_path, without(MISLABELLED))
+        read_heading(svc, UPDATED_IN_PLACE, HEADING)
+        record = {"id": "g", "name": "Project Zomboid", "source_key": "projectzomboid",
+                  "source_entry_id": entry_id(svc, installed)}
+        items = svc.check_game_updates([record])
+>       assert [(i["entry_id"], i["new_label"]) for i in items] == [(entry_id(svc, UPDATED_IN_PLACE), "v42.22.2")]
+E       AssertionError: assert [] == [('3a24e814ca..., 'v42.22.2')]
+E         
+E         Right contains one more item: ('3a24e814ca66d0970c91', 'v42.22.2')
+E         Use -v to get more diff
+
+tests/test_version_order.py:147: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_version_order.py::test_slug_only_the_newest_dated_page_stays_first
+PASSED tests/test_version_order.py::test_the_newest_release_installed_is_up_to_date
+PASSED tests/test_version_order.py::test_a_single_old_page_in_a_site_wide_redate_never_jumps_first
+FAILED tests/test_version_order.py::test_a_page_reparsed_into_the_minority_scheme_keeps_its_place_in_time
+FAILED tests/test_version_order.py::test_builds_redated_in_one_batch_never_outrank_versions_dated_after_it
+FAILED tests/test_version_order.py::test_inside_one_scheme_the_value_order_stays_even_for_a_mislabelled_release
+FAILED tests/test_version_order.py::test_the_update_check_follows_the_same_order[project-zomboid-build-22869276-free-download]
+FAILED tests/test_version_order.py::test_the_update_check_follows_the_same_order[project-zomboid-v42-20-4-free-download]
+FAILED tests/test_version_order.py::test_the_update_check_follows_the_same_order[project-zomboid-v42-17-0-0xdeadcode-free-download]
+6 failed, 3 passed in 2.44s
