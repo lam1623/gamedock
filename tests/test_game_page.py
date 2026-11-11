@@ -287,6 +287,24 @@ def test_the_software_section_is_mounted_and_follows_every_record_change(harness
     assert len(seen) > count and seen[-1] == (game_id, "running")
 
 
+def test_a_choice_in_the_software_section_updates_the_page_and_the_library_hero(harness, qtbot):
+    """#13 request: the section's saved record reaches the window, so every facts line follows the choice."""
+    h = harness(games=2)
+    win = h.window
+    unreal = next(g["name"] for g in win._games.values() if g["engine"] == "unreal")  # renderer shows for Unreal
+    page = open_page(qtbot, h, unreal)
+    game_id = win.selected_id()
+    renderer = child(page, QLabel, "detail_renderer")
+    assert "Vulkan" not in renderer.text()
+    page.software.record_changed.emit(dict(win._games[game_id], renderer="vulkan"))
+    settle()
+    assert win._games[game_id]["renderer"] == "vulkan"
+    assert renderer.text() == "Vulkan"
+    win.show_library()
+    settle()
+    assert "Vulkan" in child(win, QLabel, "detailFacts").text()
+
+
 def test_removing_the_game_from_its_page_returns_to_the_library(harness, qtbot):
     h = harness(games=2)
     win = h.window

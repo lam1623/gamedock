@@ -504,6 +504,8 @@ class MainWindow(QMainWindow):
         page.repair_requested.connect(lambda: self._page_act(self.repair_sandbox))
         page.update_requested.connect(lambda: self._page_act(self.update_selected_game))
         page.open_folder_requested.connect(lambda: self._page_act(self.open_folder_selected))
+        # a runner or renderer chosen in the software section (#13) updates every facts line
+        page.software.record_changed.connect(self._update_game)
         self.game_menu.aboutToShow.connect(self._page_select)
         return page
 
