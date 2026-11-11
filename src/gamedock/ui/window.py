@@ -1881,6 +1881,20 @@ class MainWindow(QMainWindow):
         dialog = SettingsDialog(self, load)
         dialog.open()
 
+    def settings_saved(self, key: str, values: dict) -> None:
+        """Settings saved ``key`` (#13): a new default runner redraws everything that names it."""
+        self._settings = dict(values)
+        if key != "default_runtime_id" or self._closing:
+            return
+
+        def done(_runtimes: list[dict]) -> None:
+            self._show_details()  # the library facts line
+            self._sync_game_page()  # the open page's runtime row and its software section
+
+        self._fetch_runtimes(done, lambda _message: None)
+        if self.software_page.inventory is not None or self.views.currentWidget() is self.software_page:
+            self.software_page.refresh()  # its runner rows mark the default «Por defecto»
+
     def open_help(self) -> None:
         HelpDialog(self.tr_, self).open()
 

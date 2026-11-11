@@ -68,7 +68,7 @@ def test_the_runner_choice_names_what_auto_resolves_to_below_it(harness, qtbot):
     _page, section = _open_unreal_page(qtbot, h, (1100, 740))
     combo = section.runner_combo
     assert combo.currentData() == "auto"
-    assert combo.currentText() == "Automático"
+    assert combo.currentText() == "Por defecto"
     assert section.layers_label.text().startswith("Proton - Experimental · Wine ")
     runner = combo.findData("flatpak:Proton - Experimental")
     assert combo.itemText(runner) == "Proton - Experimental"

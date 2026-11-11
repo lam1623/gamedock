@@ -22,6 +22,7 @@ from . import exe_detect, runner, runtimes
 from .archives import is_installer
 from .downloads import Cancelled
 from .errors import GameDockError
+from .settings import Settings, default_data_dir
 
 CHUNK = 1024 * 1024
 SCAN_LIMIT = 16 * 1024 * 1024  # bytes of an installer read while looking for its signature
@@ -298,7 +299,11 @@ class ProtonRunner:
 
     def __init__(self, *, home: Path | None = None, discover: Callable[[], list] | None = None,
                  execute: Callable[..., int] = run_setup, flatpak_bin=_UNSET,
-                 base_env: Mapping[str, str] | None = None) -> None:
+                 base_env: Mapping[str, str] | None = None,
+                 default_runtime: Callable[[], str] | None = None) -> None:
+        # #13: the Settings default runner ("Proton por defecto") of the data dir GameService uses
+        self._default_runtime = default_runtime or (lambda: str(Settings(default_data_dir(home)).get().get(
+            "default_runtime_id") or ""))
         self.home = Path(home) if home else Path.home()
         self.flatpak_bin: str | None = shutil.which("flatpak") if flatpak_bin is _UNSET else flatpak_bin  # type: ignore[assignment]
         self._discover = discover or (lambda: runtimes.discover(
@@ -308,7 +313,7 @@ class ProtonRunner:
 
     def runtime_for(self, game: dict) -> dict:
         found = self._discover()
-        runtime = runtimes.pick(found, game.get("runtime_id") or "auto")
+        runtime = runtimes.pick(found, game.get("runtime_id") or "auto", self._default_runtime())
         if runtime is None or not runtime.get("available"):
             raise GameDockError(
                 "No hay un runtime Proton disponible. Instale Proton Experimental y su runtime "

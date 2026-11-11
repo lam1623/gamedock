@@ -57,8 +57,8 @@ def test_hidden_until_the_first_read_then_shows_runner_versions_and_choices(qtbo
     combo = section.runner_combo
     items = [combo.itemText(i) for i in range(combo.count())]
     # short choices (the column is narrow); the version shows on hover, and the line below says
-    # which runner Automático resolves to (parent's fix of the clipped combo, see test_game_software_fit)
-    assert items == ["Automático", "Proton - Experimental"]
+    # which runner Por defecto resolves to (parent's fix of the clipped combo, see test_game_software_fit)
+    assert items == ["Por defecto", "Proton - Experimental"]
     assert combo.itemData(1, 3) == "experimental-11.0-20261014"  # ToolTipRole
     assert combo.currentData() == "auto"
     assert section.layers_label.text() == "Proton - Experimental · Wine 11.0 · DXVK 3.1.1-97 · VKD3D-Proton 1.1-5656"
@@ -148,7 +148,7 @@ def test_english_parity(qtbot, tmp_path):
     service = FakeGameService(tmp_path, games=2)
     unreal, _ = _games(service)
     section = _section(qtbot, service, unreal, "en")
-    assert section.runner_combo.itemText(0) == "Automatic"
+    assert section.runner_combo.itemText(0) == "Default"
     assert section.layers_label.text().startswith("Proton - Experimental · Wine ")
     assert section.prefix_label.text() == "Created with Proton - Experimental 11.0-100"
     assert [w.text() for w in section.findChildren(QLabel) if w.text() == "Graphics mode"]

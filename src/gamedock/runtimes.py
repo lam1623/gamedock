@@ -128,8 +128,19 @@ def discover(home: Path | None = None, flatpak_available: bool = True) -> list[d
     return found
 
 
-def pick(found: list[dict[str, Any]], runtime_id: str) -> dict[str, Any] | None:
+def pick(found: list[dict[str, Any]], runtime_id: str, default: str = "") -> dict[str, Any] | None:
+    """The runner a game runs with: its own, else (``auto``) the Settings default when it is
+    usable, else the first usable runner discovery found (#13)."""
     if runtime_id in ("", "auto"):
         usable = [r for r in found if r["available"]]
-        return usable[0] if usable else None
+        chosen = next((r for r in usable if default and r["id"] == default), None)
+        return chosen or (usable[0] if usable else None)
     return next((r for r in found if r["id"] == runtime_id), None)
+
+
+def resolve_default(found: list[dict[str, Any]], default: str) -> dict[str, Any]:
+    """What "auto" resolves to under the Settings default, and whether a saved default is missing."""
+    chosen = pick(found, "auto", default)
+    return {"setting": default, "id": chosen["id"] if chosen else "",
+            "name": (chosen.get("name") or chosen["id"]) if chosen else "",
+            "missing": bool(default) and (chosen is None or chosen["id"] != default)}

@@ -349,11 +349,26 @@ class GameService:
                 known.add(extra["id"])
                 found.append({key: extra[key] for key in (
                     "id", "name", "backend", "proton_path", "runtime_path", "steam_root", "available")})
+        # #13: the runner "auto" resolves to (the Settings default when usable) is flagged, and a
+        # chosen default comes first, so "the first usable runner" names it for every reader
+        resolved = runtimes.resolve_default(found, self._default_setting())
+        for entry in found:
+            entry["default"] = entry["id"] == resolved["id"]
+        if resolved["setting"] and not resolved["missing"]:
+            found.sort(key=lambda entry: not entry["default"])
         return found
+
+    def _default_setting(self) -> str:
+        """The runner chosen in Settings for games on "auto" ("" = the first usable one)."""
+        return str(self.settings().get("default_runtime_id") or "")
+
+    def default_runtime(self) -> dict:
+        """What "auto" runs with: {"setting", "id", "name", "missing"} (#13)."""
+        return runtimes.resolve_default(self.list_runtimes(), self._default_setting())
 
     def _runtime_for(self, game: dict) -> dict:
         found = self.list_runtimes()
-        runtime = runtimes.pick(found, game["runtime_id"])
+        runtime = runtimes.pick(found, game["runtime_id"], self._default_setting())
         if runtime is None or not runtime["available"]:
             broken = [r["name"] for r in found if not r["available"]]
             hint = f" Hay runners incompletos: {', '.join(broken)}." if broken else ""
@@ -708,16 +723,19 @@ class GameService:
         """Every runner with its versions and the games that run on it, plus the translation layers."""
         found = self._runners()
         usable = self.list_runtimes()
+        default = self._default_setting()
+        resolved = runtimes.resolve_default(usable, default)
         by_id = {r["id"]: r for r in found}
         for r in found:
             r["games"] = []
+            r["default"] = r["id"] == resolved["id"]
         unmatched = []
         for game in self.list_games():
             if cancel is not None and cancel.is_set():
                 raise GameDockError("Cancelado")
             if game.get("platform") != "windows":
                 continue
-            picked = runtimes.pick(usable, game.get("runtime_id", "auto"))
+            picked = runtimes.pick(usable, game.get("runtime_id", "auto"), default)
             entry = {"id": game["id"], "name": game["name"],
                      "auto": game.get("runtime_id", "auto") in ("", "auto")}
             if picked is not None and picked["id"] in by_id:
@@ -734,7 +752,8 @@ class GameService:
         direct3d = components.exe_direct3d(game["exe"], engine=game.get("engine", "generic"))
         found = self._runners() if windows else []
         usable = self.list_runtimes() if windows else []
-        picked = runtimes.pick(usable, game.get("runtime_id", "auto")) if windows else None
+        default = runtimes.resolve_default(usable, self._default_setting() if windows else "")
+        picked = runtimes.pick(usable, game.get("runtime_id", "auto"), default["setting"]) if windows else None
         current = next((r for r in found if picked and r["id"] == picked["id"]), None)
         choices = [{"id": r["id"], "name": r["name"], "version": r["version"], "backend": r["backend"],
                     "available": True} for r in found if r["available"]]
@@ -745,6 +764,7 @@ class GameService:
         return {
             "game_id": game_id, "platform": game["platform"], "engine": game.get("engine", "generic"),
             "runtime_id": configured, "auto": configured in ("", "auto"), "runner": current,
+            "default": default,  # #13: what "Por defecto" resolves to, and a missing saved default
             "runners": choices, "renderer": game.get("renderer", "auto"),
             "renderers": self._renderer_choices(game, direct3d), "direct3d": direct3d,
             "prefix": components.prefix_info(game["prefix_path"]) if windows else None,
@@ -774,7 +794,8 @@ class GameService:
         found = self._runners()
         usable = [r for r in found if r["available"]]
         if usable or found:
-            return Path((usable or found)[0]["steam_root"]) / "compatibilitytools.d"
+            chosen = runtimes.pick(usable, "auto", self._default_setting()) or (usable or found)[0]
+            return Path(chosen["steam_root"]) / "compatibilitytools.d"
         roots = components.steam_roots(Path.home(), shutil.which("flatpak") is not None)
         return roots[0][1] / "compatibilitytools.d" if roots else None
 
@@ -865,7 +886,15 @@ class GameService:
     def update_settings(self, values: dict) -> dict:
         from . import settings as settings_mod
 
-        return settings_mod.Settings(self.data_dir).update(values)
+        store = settings_mod.Settings(self.data_dir)
+        default = values.get("default_runtime_id") if isinstance(values, dict) else None
+        if default and default != store.get().get("default_runtime_id"):
+            # #13: a new default must be a runner that can run games now (a saved one that Steam
+            # removed since is kept as it is, so it applies again once Steam installs it)
+            usable = [r["id"] for r in self.list_runtimes() if r.get("available")]
+            if default not in usable:
+                raise GameDockError(f"Ese runner no está disponible: {default}")
+        return store.update(values)
 
     def check_updates(self, *, progress=None, cancel=None) -> dict:
         from . import updates
