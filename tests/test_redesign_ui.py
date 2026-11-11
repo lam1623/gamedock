@@ -18,7 +18,7 @@ from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QLabel, QListWidget, QPushButton, QWidget
 
-from gamedock.ui import catalog_strings, covers, strings
+from gamedock.ui import catalog_games, catalog_strings, covers, strings
 from gamedock.ui.window import MainWindow
 from gamedock.ui.workers import UNSUPPORTED, guarded, supports
 
@@ -423,17 +423,19 @@ def test_missing_covers_request_art_for_visible_cards_only_bounded(harness, qtbo
         if key not in ("game3", "game10"):
             continue
     panel = open_catalog(qtbot, h)
-    missing = [panel.grid.item(r).data(covers.KEY_ROLE) for r in panel.grid.visible_rows()
+    rows = panel.grid.visible_rows()
+    nearby = rows + list(range(rows[-1] + 1, min(panel.grid.count(), rows[-1] + 1 + len(rows))))
+    missing = [panel.grid.item(r).data(covers.KEY_ROLE) for r in nearby
                if not panel._cards[panel.grid.item(r).data(covers.KEY_ROLE)]["cover_path"]]
     qtbot.waitUntil(lambda: len(state["keys"]) >= min(2, len(missing)), timeout=3000)
-    assert state["peak"] <= 2 and len(panel.art_queue()) <= 8
+    assert state["peak"] <= catalog_games.ART_RUNNING and len(panel.art_queue()) <= catalog_games.ART_QUEUE
     gate.set()
     qtbot.waitUntil(lambda: not panel.art_running(), timeout=3000)
     assert set(state["keys"]) <= set(missing)
     for row in range(panel.grid.count()):
         key = panel.grid.item(row).data(covers.KEY_ROLE)
         if key not in missing and not panel._cards[key]["cover_path"]:
-            assert key not in state["keys"]  # off-screen cards are never asked
+            assert key not in state["keys"]  # cards beyond the next screen are never asked
 
 
 def test_cards_without_art_draw_a_typographic_cover_not_a_glyph(harness, qtbot):

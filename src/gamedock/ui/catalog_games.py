@@ -55,8 +55,8 @@ PAGE = 60
 SHOT_GAP = 10
 VERSIONS_SHOWN = 5
 RIGHT_MIN = 300
-ART_QUEUE = 8
-ART_RUNNING = 2
+ART_QUEUE = 48  # the visible cards, then one more screen (prefetched)
+ART_RUNNING = 4  # cards asked at once; Steam's store pace still bounds the searches
 PAD_X = 40
 SEARCH_DELAY_MS = 250
 # mirror labels that say nothing about the mirror (every link on the source's pages is "Download Here")
@@ -982,6 +982,8 @@ class CatalogWorkspace(QWidget):
             self.page_changed.emit("catalog")
         if self._library_dirty:
             self.search()
+        else:
+            QTimer.singleShot(0, self, self._queue_art)  # card art paused while the page was open
 
     def show_game(self, key: str) -> None:
         self._stop_recommend()
@@ -1170,24 +1172,34 @@ class CatalogWorkspace(QWidget):
 
     # --- art for visible cards -------------------------------------------------------
 
+    def _wants_art(self, key: str) -> bool:
+        card = self._cards.get(key)
+        if card is None or key in self._art_asked:
+            return False  # skeleton placeholders, or asked once this session already
+        cover = card.get("cover_path", "")
+        if cover:
+            return self.images.is_landscape(cover)  # a header, not a 2:3 cover: a portrait may exist now
+        return card.get("art_state", "unknown") != "cached"
+
     def _queue_art(self) -> None:
+        """Visible cards without a 2:3 cover first, then the cards of the next screen."""
         if not self._art_supported or self._closing:
             return
-        wanted = []
-        for row in self.grid.visible_rows():
-            key = self.grid.item(row).data(covers.KEY_ROLE)
-            if key not in self._cards:
-                continue  # skeleton placeholders
-            card = self._cards[key]
-            if card.get("cover_path") or key in self._art_asked:
-                continue
-            if card.get("art_state", "unknown") == "cached":
-                continue
-            wanted.append(key)
+        rows = self.grid.visible_rows()
+        following: list[int] = []
+        row = (rows[-1] + 1) if rows else 0
+        while rows and row < self.grid.count() and len(following) < len(rows):
+            if not self.grid.item(row).isHidden():
+                following.append(row)
+            row += 1
+        wanted = [key for key in (self.grid.item(r).data(covers.KEY_ROLE) for r in rows + following)
+                  if self._wants_art(key)]
         self._art_queue = deque(wanted[:ART_QUEUE])
         self._pump_art()
 
     def _pump_art(self) -> None:
+        if self.stack.currentWidget() is self.game_page:
+            return  # the open page's own art goes first; the grid resumes on show_browse
         while self._art_queue and len(self._art_running) < ART_RUNNING and self._art_supported:
             key = self._art_queue.popleft()
             if key in self._art_asked:
