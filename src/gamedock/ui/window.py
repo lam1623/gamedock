@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from gamedock.ui import art, covers, fonts, icons, images, styles
+from gamedock.ui import art, components_view, covers, fonts, icons, images, styles
 from gamedock.ui import tokens as t
 from gamedock.ui.catalog_strings import CatalogText
 from gamedock.ui.dialogs import (
@@ -172,6 +172,8 @@ class MainWindow(QMainWindow):
         self.catalog_unavailable.hide()
         self._catalog_layout.addWidget(self.catalog_unavailable, 0, Qt.AlignmentFlag.AlignTop)
         self.views.addWidget(self.catalog_page)
+        self.software_page = components_view.SoftwarePage(self.service, self.tr_.language)
+        self.views.addWidget(self.software_page)
         column.addWidget(self.views, 1)
         shell.addWidget(main, 1)
         self.setCentralWidget(root)
@@ -213,6 +215,9 @@ class MainWindow(QMainWindow):
         self.catalog_nav = self._nav_button(ctext("nav.catalog"), "catalogNavButton", "catalog")
         self.downloads_nav = self._nav_button(ctext("nav.downloads"), "downloadsNavButton",
                                               "downloads")
+        # Software (#13): the entry shows once its page has content (components_view.SoftwarePage.READY)
+        self.software_nav = self._nav_button(ctext("nav.software"), "softwareNavButton", "software")
+        self.software_nav.setVisible(bool(components_view.SoftwarePage.READY))
         badge_row = QHBoxLayout(self.downloads_nav)
         badge_row.setContentsMargins(0, 0, 10, 0)
         badge_row.addStretch(1)
@@ -225,18 +230,20 @@ class MainWindow(QMainWindow):
         badge_row.addWidget(self.downloads_badge, 0, Qt.AlignmentFlag.AlignVCenter)
         self._nav_group = QButtonGroup(self)
         self._nav_group.setExclusive(True)
-        for nav in (self.library_nav, self.catalog_nav, self.downloads_nav):
+        for nav in (self.library_nav, self.catalog_nav, self.downloads_nav, self.software_nav):
             self._nav_group.addButton(nav)
             box.addWidget(nav)
         self.library_nav.setChecked(True)
         self.library_nav.clicked.connect(self.show_library)
         self.catalog_nav.clicked.connect(self.show_catalog)
         self.downloads_nav.clicked.connect(self.show_downloads)
+        self.software_nav.clicked.connect(self.show_software)
         # Native accessibility toggles checked state without emitting clicked.
         self.library_nav.toggled.connect(lambda checked: self.show_library() if checked else None)
         self.catalog_nav.toggled.connect(lambda checked: self.show_catalog() if checked else None)
         self.downloads_nav.toggled.connect(
             lambda checked: self.show_downloads() if checked else None)
+        self.software_nav.toggled.connect(lambda checked: self.show_software() if checked else None)
         box.addStretch(1)
 
         self.update_pill = push(tr("nav.update_app"), "updatePill", role="pill", height=34,
@@ -645,6 +652,15 @@ class MainWindow(QMainWindow):
         if self.catalog_panel is not None:
             self.catalog_panel.show_downloads()
             self.catalog_panel.job_list.setFocus()
+
+    def show_software(self) -> None:
+        """The Software page (#13): runners and translation layers, re-read on arrival."""
+        arriving = self.views.currentWidget() is not self.software_page
+        self.software_nav.setChecked(True)
+        self.views.setCurrentWidget(self.software_page)
+        self._set_title("software")
+        if arriving:  # clicked and toggled both land here: read once per visit
+            self.software_page.refresh()
 
     def _on_panel_page(self, page: str) -> None:
         if self.views.currentWidget() is not self.catalog_page:

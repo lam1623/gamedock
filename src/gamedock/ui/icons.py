@@ -21,6 +21,7 @@ FILES: dict[str, str] = {
     "library": "library-big",
     "catalog": "compass",
     "downloads": "arrow-down-to-line",
+    "software": "package-open",
     "help": "circle-help",
     "settings": "settings",
     "play": "play",
