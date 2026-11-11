@@ -265,7 +265,10 @@ def gated_art(h: Harness):
                 state["keys"].append(key)
         try:
             if not hero:
-                gate.wait(3)
+                deadline = time.monotonic() + 3
+                while not gate.wait(0.02) and time.monotonic() < deadline:
+                    if cancel is not None and cancel.is_set():
+                        raise steam_store.GameDockError("Cancelado")
             return original(key, hero=hero, screenshots=screenshots, cancel=cancel)
         finally:
             if not hero:
@@ -292,20 +295,40 @@ def test_the_grid_asks_several_visible_cards_at_once_then_prefetches_the_next_sc
     beyond = [k for k in asked if k not in visible]
     assert beyond and len(beyond) <= len(visible)  # one more screen, prefetched
     order = {k: i for i, k in enumerate(asked)}
-    assert max(order[k] for k in visible) < min(order[k] for k in beyond)
+    # visible cards are started first (worker threads may enter a few places out of order)
+    assert max(order[k] for k in visible) < min(order[k] for k in beyond) + catalog_games.ART_RUNNING
 
 
-def test_card_art_waits_while_a_game_page_loads_its_own_art(harness, qtbot):
+def test_a_game_page_stops_the_running_card_art_and_the_grid_resumes_after(harness, qtbot):
     h = harness(catalog_count=80, size=(1440, 900))
     coverless(h)
     gate, state = gated_art(h)
     panel = open_catalog(qtbot, h)
-    qtbot.waitUntil(lambda: state["running"] >= 1, timeout=3000)
+    qtbot.waitUntil(lambda: state["running"] >= catalog_games.ART_RUNNING, timeout=3000)
+    interrupted = set(panel.art_running())
     panel.show_game(visible_keys(panel)[-1])
     started = len(state["keys"])
-    gate.set()
-    qtbot.waitUntil(lambda: bool(state["page"]) and not panel.art_running(), timeout=5000)
+    # the running card art is cancelled (its requests would delay the page's), without the gate opening
+    qtbot.waitUntil(lambda: bool(state["page"]) and not panel.art_running(), timeout=3000)
+    assert not gate.is_set()
     qtbot.wait(200)
     assert len(state["keys"]) == started  # no new card art while the page is open
+    gate.set()
     panel.show_browse()
-    qtbot.waitUntil(lambda: len(state["keys"]) > started, timeout=3000)
+    qtbot.waitUntil(lambda: interrupted <= set(state["keys"][started:]), timeout=5000)  # asked again
+
+
+def test_cached_covers_decoded_off_screen_are_painted_when_scrolled_into_view(harness, qtbot):
+    h = harness(catalog_count=80, size=(1440, 900))
+    panel = open_catalog(qtbot, h)
+    qtbot.waitUntil(lambda: not panel.images.active_count, timeout=5000)
+    bar = panel.grid.verticalScrollBar()
+    bar.setValue(bar.value() + panel.grid.viewport().height())
+
+    def painted() -> bool:
+        rows = panel.grid.visible_rows()
+        cards = [panel._cards[panel.grid.item(r).data(covers.KEY_ROLE)] for r in rows]
+        return bool(rows) and all(panel.grid.item(r).data(covers.ART_ROLE) is not None
+                                  for r, card in zip(rows, cards, strict=True) if card["cover_path"])
+
+    qtbot.waitUntil(painted, timeout=2000)

@@ -840,7 +840,11 @@ class CatalogWorkspace(QWidget):
         self.open_url: Callable[[QUrl], Any] = QDesktopServices.openUrl
         self._runner = TaskRunner(self, max_threads=4)
         self._runner.idle.connect(self._maybe_idle)
+        # card art has its own threads, so a page, a search or details never wait behind the grid
+        self._art_runner = TaskRunner(self, max_threads=ART_RUNNING)
+        self._art_runner.idle.connect(self._maybe_idle)
         self._cancel = threading.Event()
+        self._card_cancel = threading.Event()  # the running card art; set when a game page opens
         self._rec_cancel = threading.Event()  # the open page's recommend_version run
         self._search_gen = 0
         self._loaded = 0
@@ -987,6 +991,7 @@ class CatalogWorkspace(QWidget):
 
     def show_game(self, key: str) -> None:
         self._stop_recommend()
+        self._pause_card_art()
         card = self._cards.get(key, {"key": key, "title": ""})
         self.game_page.open(card)
         self.stack.setCurrentWidget(self.game_page)
@@ -1183,9 +1188,16 @@ class CatalogWorkspace(QWidget):
 
     def _queue_art(self) -> None:
         """Visible cards without a 2:3 cover first, then the cards of the next screen."""
-        if not self._art_supported or self._closing:
+        if self._closing:
             return
         rows = self.grid.visible_rows()
+        for row in rows:  # cached covers decoded while off-screen: attach them now, no worker round trip
+            item = self.grid.item(row)
+            card = self._cards.get(item.data(covers.KEY_ROLE))
+            if card is not None and card.get("cover_path") and item.data(covers.ART_ROLE) is None:
+                self._set_art(item, card)
+        if not self._art_supported:
+            return
         following: list[int] = []
         row = (rows[-1] + 1) if rows else 0
         while rows and row < self.grid.count() and len(following) < len(rows):
@@ -1206,11 +1218,22 @@ class CatalogWorkspace(QWidget):
                 continue
             self._art_asked.add(key)
             self._art_running.add(key)
-            self._runner.start(f"art:{key}",
-                               guarded(lambda k=key, c=self.catalog, stop=self._cancel:
-                                       c.game_art(k, cancel=stop)),
-                               lambda result, k=key: self._on_art(k, result),
-                               lambda _message, k=key: self._on_art(k, None))
+            stop = self._card_cancel
+            self._art_runner.start(f"art:{key}",
+                                   guarded(lambda k=key, c=self.catalog, s=stop: c.game_art(k, cancel=s)),
+                                   lambda result, k=key: self._on_art(k, result),
+                                   lambda _message, k=key, s=stop: self._on_art_failed(k, s))
+
+    def _pause_card_art(self) -> None:
+        """A game page opened: stop the running card art so the page's requests go first."""
+        if self._art_running:
+            self._card_cancel.set()
+            self._card_cancel = threading.Event()
+
+    def _on_art_failed(self, key: str, stop: threading.Event) -> None:
+        if stop.is_set() and not self._closing:
+            self._art_asked.discard(key)  # cancelled for a page, not failed: asked again on browse
+        self._on_art(key, None)
 
     def art_queue(self) -> list[str]:
         return list(self._art_queue)
@@ -1424,11 +1447,12 @@ class CatalogWorkspace(QWidget):
     # --- lifecycle -------------------------------------------------------------------
 
     def is_busy(self) -> bool:
-        return bool(self._runner.active_count) or self.downloads.is_busy()
+        return bool(self._runner.active_count or self._art_runner.active_count) or self.downloads.is_busy()
 
     def cancel_all(self) -> None:
         self._closing = True
         self._cancel.set()
+        self._card_cancel.set()
         self._stop_recommend()
         self._art_queue.clear()
         self.downloads.cancel_all()

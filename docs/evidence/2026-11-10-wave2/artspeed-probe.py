@@ -37,6 +37,9 @@ parser.add_argument("--scroll-wait", type=float, default=20.0)
 parser.add_argument("--game", action="append", default=None)
 parser.add_argument("--game-wait", type=float, default=15.0)
 parser.add_argument("--cap", type=int, default=150)
+parser.add_argument("--page-reserve", type=int, default=30, help="requests of the cap kept for the game pages")
+parser.add_argument("--art-running", type=int, default=0, help="override catalog_games.ART_RUNNING (0: keep)")
+parser.add_argument("--art-queue", type=int, default=0, help="override catalog_games.ART_QUEUE (0: keep)")
 args = parser.parse_args()
 games_to_open = args.game or ["satisfactory", "projectzomboid"]
 args.out.mkdir(parents=True, exist_ok=True)
@@ -54,7 +57,7 @@ import gamedock  # noqa: E402
 from gamedock import catalog_http, steam_store  # noqa: E402
 from gamedock.errors import GameDockError  # noqa: E402
 from gamedock.service import GameService  # noqa: E402
-from gamedock.ui import covers  # noqa: E402
+from gamedock.ui import catalog_games, covers  # noqa: E402
 from gamedock.ui.window import MainWindow  # noqa: E402
 
 T0 = time.monotonic()
@@ -78,6 +81,8 @@ def kind_of(url: str) -> str:
         return "store_search"
     if "/api/appdetails" in url:
         return "app_details"
+    if "/IStoreBrowseService/GetItems" in url:
+        return "store_items"
     if host in catalog_http.STEAM_HOSTS:
         return "cdn_image"
     if url.endswith("/robots.txt"):
@@ -111,7 +116,7 @@ def logged_fetch(url, limit, *a, **kw):
     with lock:
         record["n"] = len(requests) + 1
         requests.append(record)
-        over = len(requests) > args.cap
+        over = len(requests) > (args.cap if phase["name"] == "pages" else args.cap - args.page_reserve)
     if over:
         record.update(status="capped", transfer=0.0, bytes=0)
         raise GameDockError("probe request cap reached")
@@ -130,6 +135,10 @@ def logged_fetch(url, limit, *a, **kw):
 
 catalog_http.fetch_bytes = logged_fetch
 MainWindow.check_updates_on_start = lambda self: None  # never touch a checkout from a probe
+if args.art_running:
+    catalog_games.ART_RUNNING = args.art_running
+if args.art_queue:
+    catalog_games.ART_QUEUE = args.art_queue
 
 app = QApplication([])
 w, h = (int(v) for v in args.size.split("x"))
@@ -217,7 +226,8 @@ def screen_report(keys: list[str], opened: float) -> dict:
 
 settle(args.library_wait)
 grab("library")
-report: dict = {"label": args.label, "module": gamedock.__file__, "cap": args.cap}
+report: dict = {"label": args.label, "module": gamedock.__file__, "cap": args.cap,
+                "art_running": catalog_games.ART_RUNNING, "art_queue": catalog_games.ART_QUEUE}
 mark("catalog_click")
 t_catalog = time.monotonic() - T0
 click_text("Catálogo", "Catalog")
@@ -239,6 +249,7 @@ report["second_screen"] = screen_report([k for k in second_screen if k not in fi
 grab("catalog-scrolled")
 
 report["pages"] = {}
+phase["name"] = "pages"
 for key in games_to_open:
     mark("open_game", key=key)
     t_open = time.monotonic()
