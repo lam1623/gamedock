@@ -256,7 +256,8 @@ def _identities(rows, trusted: set, clock) -> list[tuple[str, str]]:
     - a day-shaped "build" (DDMMYYYY) posted, in no re-date batch, within CLOCK_LATE of the clock's date for that
       Steam build number and more than a year after the day it spells is that Steam build (Aooni's "Build 18112020",
       posted 2025-05-27; the clock dates build 18,112,020 to 2025-04-19). Never on a page of the 0xdeadcode group,
-      which names its builds by day: Handball 17's "17112016" is its 2016 release day, though the clock fits too;
+      which names its builds by day: Handball 17's "17112016" is 17 Nov 2016, six days after its release, though
+      the clock fits too;
     - a "build" shaped YYYYMMDD posted, in no batch, 0 to 60 days after that day while the clock dates the number (if
       at all) more than CLOCK_LATE after the post is that day (The Troop's "Build 20241125", posted 2024-12-04; the
       clock dates build 20,241,125 to 2025-10): a page cannot name a Steam build that did not exist yet;

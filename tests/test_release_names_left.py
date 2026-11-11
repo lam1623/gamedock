@@ -7,7 +7,7 @@ docs/evidence/2026-11-11-names2/.
 - Kind 4: Aooni's "Build 18112020" (posted 2025-05-27) and Idle Fleet's "Build 25012016" (posted 2026-08-30) spell
   days of 2020 and 2016, but the build clock dates those Steam build numbers weeks before each post: Steam builds.
   The 0xdeadcode group names its builds by day (#17), so its pages stay days whatever the clock says (Handball 17's
-  "17112016" is the game's 2016 release day, though the clock also fits it).
+  "17112016" is 17 Nov 2016, six days after the game's release, though the clock also fits it).
 - Kind 3: The Troop's "Build 20241125" (posted 2024-12-04) spells a day nine days before its post, while the clock
   dates Steam build 20,241,125 in 2025-10: a day. Tiny Rogues' "Build 20241007", posted a year after that day and
   days after the clock's date, stays a Steam build.
@@ -77,7 +77,8 @@ def test_idle_fleet_build_25012016_posted_days_after_its_clock_date_is_a_steam_b
 
 
 def test_a_0xdeadcode_day_stays_a_day_when_the_clock_also_fits_it(tmp_path):
-    # passes on the base too: Handball 17's "Build 17112016" (posted 2025-02-21) is 17 Nov 2016, the game's release;
+    # passes on the base too: Handball 17's "Build 17112016" (posted 2025-02-21) is 17 Nov 2016, six days after the
+    # game's release (11 Nov 2016);
     # the clock dates bucket 171 in January 2025, yet the group writes days
     svc = seeded(tmp_path, clock_pages("clock", 171, "2025-01") + [
         ("handball-17-build-17112016-0xdeadcode-free-download", "2025-02-21T20:46:51+00:00"),
