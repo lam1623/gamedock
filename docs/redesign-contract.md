@@ -389,3 +389,28 @@ changes; labels keep the page's own text ("Build 29022024").
 - `GROUPING_VERSION` = 4 (no parsed column changes, so pages are not re-parsed): stored games regroup once on the
   first grouped call, 1.7 s on the owner's 27,618 games (1.5 s before), off the UI thread. 110 games change their first
   page. Evidence: `docs/evidence/2026-11-11-names/`.
+
+## Release names only dates and the clock decide (#18, names2 child)
+
+`catalog._identities(rows, trusted, clock)` gives `_rank_keys` its identities: `release_identities` (#17), then the
+readings below, which need a page's trusted lastmod (in no site or game re-date batch) or the build clock. No API
+shape changes; labels keep the page's own text. `_regroup` now also selects `grp`.
+
+- A day-shaped build (DDMMYYYY, read as a day by #17) posted within `CLOCK_LATE` (60 days) of the clock's date for
+  that Steam build number and more than a year after the day it spells is the Steam build: Aooni's "Build 18112020"
+  (posted 2025-05-27, clock 2025-04-19), Idle Fleet's "Build 25012016". Never on a page of the 0xdeadcode group
+  (`DAY_GROUPS`), which names its builds by day: Handball 17's "17112016" is 17 Nov 2016, six days after its
+  release, though the clock fits.
+- A build shaped YYYYMMDD posted 0 to 60 days (`DAY_LATE`) after that day, while the clock dates the number (if at
+  all) more than `CLOCK_LATE` after the post, is that day: The Troop's "Build 20241125" (posted 2024-12-04, clock
+  2025-10). Such a day still feeds the build clock (deciding needs the clock; 3 pages in his catalog).
+- `catalog_titles.decimal_identities(identities, [(version, trusted lastmod or ""), ...])`: in a major whose dotted
+  versions all have two numeric parts, the versions read as decimals (0.956 < 0.98 < 0.985; 3.2 < 3.20) when the
+  game's dated pairs that the two readings order differently follow the decimals 2+ times and 5 times as often as
+  the integers (Liar's Bar 27 to 1, Hellish Quart's 0.x beside its 2026.01.09.0, Dragon is Dead). Hades II's
+  counters (72 integer votes) and Fears to Fathom (1.4 < 1.6 < 1.10) keep the dotted reading.
+- Plain numbers beside dotted versions (889 pages in 374 games) keep comparing across schemes by dated evidence: no
+  rule restores a dropped dot without inventing versions (Cyberpunk's "v208" would read 2.08).
+- `GROUPING_VERSION` = 5: stored games regroup once on the first grouped call, 1.9 s on the owner's 27,618 games
+  (1.6 s before), off the UI thread. 42 games reorder, 19 change their first page. Evidence:
+  `docs/evidence/2026-11-11-names2/`.

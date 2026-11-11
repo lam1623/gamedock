@@ -148,7 +148,9 @@ def _game_columns(title: str, url: str, verified: bool) -> dict:
 # 3: dated evidence orders the schemes (#16): a v42.22.2 page no longer drops below builds re-dated in a batch.
 # 4: release names read for what they are (#17, catalog_titles.release_identities): days written as builds are dates,
 #    bare counters join their dotted family. No parsed column changes, so the pages are not re-parsed.
-GROUPING_VERSION = 4
+# 5: release names only dates and the build clock decide (#18, _identities): day-shaped Steam builds, YYYYMMDD days,
+#    decimal-style versions.
+GROUPING_VERSION = 5
 
 # Evidence a re-date cannot fake (#16, measured on the owner's catalog of 2026-11-11). The site re-dates pages in
 # batches: whole-site ones put thousands of pages on one sitemap-lastmod minute (12,758 on 2026-09-06 07:11; an
@@ -164,6 +166,12 @@ CLOCK_PAGES = 10
 # A build page posted more than this after its build's clock date is a re-date or an in-place update; measured on
 # ten such pages (headings read): six still held the old build, four had been updated in place.
 CLOCK_LATE = 60 * 86400
+# #18: a day-shaped build posted more than YEAR after the day it spells, near its clock date, is a Steam build; a
+# YYYYMMDD build posted within DAY_LATE of its day, long before its clock date, is a day. The 0xdeadcode group names
+# its builds by day (#17: 502 of its 507 day-shaped builds), so the clock never overrules its days.
+YEAR = 365 * 86400
+DAY_LATE = 60 * 86400
+DAY_GROUPS = frozenset({"0xdeadcode", "0xdeadc0de"})
 
 
 def _grouping_stamp() -> str:
@@ -241,6 +249,41 @@ def _updated_in_place(row) -> bool:
             != catalog_titles.release_identity(row["version"], row["build"]))
 
 
+def _identities(rows, trusted: set, clock) -> list[tuple[str, str]]:
+    """Release identity of every page of ONE game (catalog_titles.release_identities), plus the readings only its
+    dated pages and the build clock can decide (#18, measured on the owner's catalog of 2026-11-11):
+
+    - a day-shaped "build" (DDMMYYYY) posted, in no re-date batch, within CLOCK_LATE of the clock's date for that
+      Steam build number and more than a year after the day it spells is that Steam build (Aooni's "Build 18112020",
+      posted 2025-05-27; the clock dates build 18,112,020 to 2025-04-19). Never on a page of the 0xdeadcode group,
+      which names its builds by day: Handball 17's "17112016" is 17 Nov 2016, six days after its release, though
+      the clock fits too;
+    - a "build" shaped YYYYMMDD posted, in no batch, 0 to 60 days after that day while the clock dates the number (if
+      at all) more than CLOCK_LATE after the post is that day (The Troop's "Build 20241125", posted 2024-12-04; the
+      clock dates build 20,241,125 to 2025-10): a page cannot name a Steam build that did not exist yet;
+    - two-part versions whose dates follow the decimals read as decimals (catalog_titles.decimal_identities).
+    """
+    identities = catalog_titles.release_identities([(r["version"], r["build"], r["lastmod"]) for r in rows])
+    identities = catalog_titles.decimal_identities(
+        identities, [(r["version"], r["lastmod"] if r["id"] in trusted else "") for r in rows])
+    for index, (row, (scheme, value)) in enumerate(zip(rows, identities, strict=True)):
+        build, posted = row["build"], _stamp(row["lastmod"])
+        if row["id"] not in trusted or not build or posted is None:
+            continue
+        clock_date = _clock_date(clock, build)
+        if scheme == "date" and clock_date is not None and abs(posted - clock_date) <= CLOCK_LATE \
+                and posted - (_version_date(value) or posted) > YEAR \
+                and not DAY_GROUPS.intersection(row["grp"].casefold().split("-")):
+            identities[index] = ("build", build.zfill(12))
+        elif scheme == "build":
+            day = catalog_titles.release_identity(build, "")
+            when = _version_date(day[1]) if day[0] == "date" else None
+            if when is not None and 0 <= posted - when <= DAY_LATE \
+                    and (clock_date is None or clock_date > posted + CLOCK_LATE):
+                identities[index] = day
+    return identities
+
+
 def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
     """Newest-first sort text for every page of ONE game (descending string order = newest first).
 
@@ -257,11 +300,9 @@ def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
     because a lastmod is always at or after its content: Project Zomboid's "v43.15.3", unchanged since a batch of
     2026-04-25, cannot be newer than v42.22.2, posted in place on 2026-11-10 (Steam news has no 43.x: the release
     group mislabelled it). Ties (no evidence at all) fall back to ranking whole schemes: the one most pages use
-    first, then the scheme of the most recently dated page. Pages naming no release come last.
+    first, then the scheme of the most recently dated page. Pages naming no release come last. Release identities
+    come from _identities (rows need the entries columns id, url, lastmod, version, build, grp, title_verified).
     """
-    identity = dict(zip((r["id"] for r in rows),
-                        catalog_titles.release_identities([(r["version"], r["build"], r["lastmod"]) for r in rows]),
-                        strict=True))
     stamps = {r["id"]: _stamp(r["lastmod"]) for r in rows}
     dated = sorted((s, i) for i, s in stamps.items() if s is not None)
     in_batch: set[str] = set()
@@ -272,6 +313,10 @@ def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
             run = []
         run.append(entry)
     in_batch.update(run if len(run) >= GAME_BATCH_PAGES else ())
+    # a lastmod in no re-date batch: the page's post date
+    trusted = {r["id"] for r in rows
+               if stamps[r["id"]] is not None and r["lastmod"][:16] not in batches and r["id"] not in in_batch}
+    identity = dict(zip((r["id"] for r in rows), _identities(rows, trusted, clock), strict=True))
     evidence: dict[str, int] = {}
     proven: set[str] = set()  # evidence that is the release's own date beyond doubt
     for row in rows:
@@ -279,14 +324,13 @@ def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
         scheme = identity[entry][0]
         date = (_version_date(identity[entry][1]) if scheme == "date"
                 else _clock_date(clock, row["build"]) if scheme == "build" else None)
-        trusted = stamp is not None and row["lastmod"][:16] not in batches and entry not in in_batch
         if scheme == "date" and date is not None:  # the release's own day, in its name
             evidence[entry] = date
             proven.add(entry)
         elif stamp is not None and _updated_in_place(row):  # the heading proves the page now holds this release
             evidence[entry] = stamp
             proven.add(entry)
-        elif trusted and stamp is not None:
+        elif entry in trusted and stamp is not None:
             # a heading that names the slug's own build proves an old page: its late lastmod is a re-date
             evidence[entry] = min(stamp, date + CLOCK_LATE) if date is not None and _stale(row) else stamp
         elif date is not None:
@@ -1039,7 +1083,7 @@ class CatalogService:
 
     def _regroup(self, conn, keys) -> None:
         """Recompute the games rows of `keys` (None: every key) from their pages; artwork is kept."""
-        select = "SELECT id, url, game_key, game_title, title_verified, lastmod, version, build, label FROM entries"
+        select = "SELECT id, url, game_key, game_title, title_verified, lastmod, version, build, grp, label FROM entries"
         if keys is None:
             rows = conn.execute(select).fetchall()
         else:
