@@ -60,20 +60,19 @@ SHELF_SMALL = _svg(_tile_small(), (
 ))
 
 # B: Dock. A cartridge seated in a dock: the name, and "insert and play".
-_CART = "M86 58 H154 L170 74 V176 H86 Z"
 DOCK_FULL = _svg(_tile_full(), (
-    f'<path fill-rule="evenodd" fill="{VIOLET}" stroke="{VIOLET}" stroke-width="12" stroke-linejoin="round" '
-    f'd="{_CART}"/>'
-    f'<rect x="98" y="80" width="60" height="44" rx="6" fill="{INK}" fill-opacity="0.55"/>'
-    f'<rect x="50" y="160" width="156" height="46" rx="14" fill="{GREY_HI}" stroke="#2b2c32" '
+    f'<path fill="{VIOLET}" d="M84 54H172A14 14 0 0 1 186 68V176H70V68A14 14 0 0 1 84 54Z"/>'
+    f'<rect x="96" y="66" width="64" height="6" rx="3" fill="{INK}" fill-opacity="0.45"/>'
+    f'<rect x="96" y="80" width="64" height="6" rx="3" fill="{INK}" fill-opacity="0.45"/>'
+    f'<rect x="88" y="98" width="80" height="50" rx="8" fill="{INK}" fill-opacity="0.55"/>'
+    f'<rect x="46" y="158" width="164" height="48" rx="16" fill="{GREY_HI}" stroke="#2b2c32" '
     'stroke-width="8"/>'
-    f'<rect x="74" y="178" width="108" height="8" rx="4" fill="{GREY_LO}"/>'
+    f'<rect x="96" y="176" width="64" height="8" rx="4" fill="{GREY_LO}"/>'
 ))
 DOCK_SMALL = _svg(_tile_small(), (
-    f'<path fill="{VIOLET}" stroke="{VIOLET}" stroke-width="16" stroke-linejoin="round" '
-    'd="M80 52 H160 L180 72 V172 H80 Z"/>'
-    f'<rect x="100" y="78" width="60" height="44" rx="8" fill="{INK}" fill-opacity="0.6"/>'
-    f'<rect x="34" y="158" width="188" height="62" rx="18" fill="{GREY_HI}" stroke="#2c2d34" '
+    f'<path fill="{VIOLET}" d="M78 40H178A18 18 0 0 1 196 58V176H60V58A18 18 0 0 1 78 40Z"/>'
+    f'<rect x="84" y="86" width="88" height="56" rx="10" fill="{INK}" fill-opacity="0.6"/>'
+    f'<rect x="28" y="160" width="200" height="64" rx="20" fill="{GREY_HI}" stroke="#2c2d34" '
     'stroke-width="10"/>'
 ))
 
@@ -114,19 +113,37 @@ def _grid(x0: float, y0: float, size: float, gap: float, rx: float, play: float)
                     f'{x + rx} {y}Z{tri}"/>'
                 )
             else:
-                tone = GREY_HI if (row, col) == (0, 0) else GREY_MID
+                tone = GREY_MID
                 cells.append(f'<rect x="{x}" y="{y}" width="{size}" height="{size}" rx="{rx}" fill="{tone}"/>')
     return "".join(cells)
 
 
 GRID_FULL = _svg(_tile_full(), _grid(60, 56, 62, 14, 14, 30))
-GRID_SMALL = _svg(_tile_small(), _grid(42, 42, 78, 16, 16, 40))
+# Small (24-32 px): on the 32 px pixel grid (8 units = 1 px): tile 1..31, cells 9 px, gap 2 px.
+GRID_SMALL = _svg(
+    '<rect x="8" y="8" width="240" height="240" rx="56" fill="#2c2d34"/>',
+    "".join(
+        f'<rect x="{x}" y="{y}" width="72" height="72" rx="14" fill="{GREY_MID}"/>'
+        for x, y in ((48, 48), (136, 48), (48, 136))
+    )
+    + f'<path fill-rule="evenodd" fill="{VIOLET}" d="M150 136H194A14 14 0 0 1 208 150V194A14 14 0 0 1 194 208'
+    'H150A14 14 0 0 1 136 194V150A14 14 0 0 1 150 136ZM160 152L192 172L160 192Z"/>',
+)
+# Tiny (16 px), drawn on the 16 px grid (16 units = 1 px): 5 px cells, the play cut would be one
+# blurred pixel, so the violet cell stays whole.
+GRID_TINY = _svg(
+    '<rect x="0" y="0" width="256" height="256" rx="56" fill="#2c2d34"/>',
+    "".join(
+        f'<rect x="{x}" y="{y}" width="80" height="80" rx="16" fill="{c}"/>'
+        for x, y, c in ((32, 32, GREY_MID), (144, 32, GREY_MID), (32, 144, GREY_MID), (144, 144, VIOLET))
+    ),
+)
 
 DIRECTIONS = {
     "grid": {
         "name": "D. Grid",
         "idea": "The library grid GameDock shows, one tile violet with a play cut: library and launcher in one.",
-        "full": GRID_FULL, "small": GRID_SMALL,
+        "full": GRID_FULL, "small": GRID_SMALL, "tiny": GRID_TINY,
     },
     "dock": {
         "name": "B. Dock",

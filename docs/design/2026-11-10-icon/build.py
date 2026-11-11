@@ -46,6 +46,8 @@ def write_sources() -> None:
         (d / "png").mkdir(parents=True, exist_ok=True)
         (d / f"{key}.svg").write_text(DIRECTIONS[key]["full"], encoding="utf-8")
         (d / f"{key}-small.svg").write_text(DIRECTIONS[key]["small"], encoding="utf-8")
+        if "tiny" in DIRECTIONS[key]:
+            (d / f"{key}-16.svg").write_text(DIRECTIONS[key]["tiny"], encoding="utf-8")
     write_placeholders()
 
 
@@ -67,13 +69,20 @@ def write_placeholders() -> None:
         )
 
 
+def source(key: str, size: int) -> Path:
+    """The SVG drawn for one size: the 16 px mark, the small mark up to 32 px, else the full mark."""
+    d = HERE / key
+    if size <= 16 and (d / f"{key}-16.svg").is_file():
+        return d / f"{key}-16.svg"
+    return d / (f"{key}-small.svg" if size <= 32 else f"{key}.svg")
+
+
 def rasterize() -> None:
     args: list[str] = []
     for key in ORDER:
         d = HERE / key
         for size in SIZES:
-            src = d / (f"{key}-small.svg" if size in SMALL else f"{key}.svg")
-            args += [str(src), str(size), str(d / "png" / f"{size}.png")]
+            args += [str(source(key, size)), str(size), str(d / "png" / f"{size}.png")]
         for size in SMALL:  # the full mark at small sizes, to show why the small mark exists
             args += [str(d / f"{key}.svg"), str(size), str(d / "png" / f"full-{size}.png")]
         args += [str(d / f"{key}.svg"), "96", str(d / "png" / "96.png")]
@@ -108,8 +117,7 @@ def qt_render() -> None:
     for key in ORDER:
         d = HERE / key
         for size in (28, 56, 72, 144):
-            src = d / (f"{key}-small.svg" if size <= 32 else f"{key}.svg")
-            args += [str(src), str(size), str(d / "png" / f"qt-{size}.png")]
+            args += [str(source(key, size)), str(size), str(d / "png" / f"qt-{size}.png")]
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
     subprocess.run([sys.executable, "-c", QT_SCRIPT, *args], check=True, env=env)
 
@@ -215,23 +223,22 @@ def sidebar_sheet(key: str) -> Image.Image:
                       fill=(169, 170, 179))
         draw.text((x0, y0 + h + 12), f"{scale}x", font=font(15), fill=(169, 170, 179))
     big = Image.open(d / "qt-144.png").convert("RGBA")
-    draw.rectangle((40, 560, 340, 740), fill=(26, 27, 31))
     sheet.paste(Image.open(d / "qt-72.png").convert("RGBA"), (60, 600), Image.open(d / "qt-72.png").convert("RGBA"))
     sheet.paste(big, (170, 570), big)
-    draw.text((60, 690), "72 px at 1x and 2x (empty library)", font=font(15), fill=(169, 170, 179))
+    draw.text((60, 724), "72 px at 1x and 2x (empty library)", font=font(15), fill=(169, 170, 179))
     return sheet
 
 
 def compare_sheet() -> Image.Image:
-    sheet = Image.new("RGB", (1400, 760), DARK)
+    sheet = Image.new("RGB", (1400, 840), DARK)
     draw = ImageDraw.Draw(sheet)
     draw.text((40, 24), "All four directions, 16 to 128 px, dark and light", font=font(22, "SemiBold"),
               fill=(230, 230, 236))
     for half, bg in enumerate((DARK, LIGHT)):
         x_off = half * 700
-        draw.rectangle((x_off, 70, x_off + 700, 760), fill=bg)
+        draw.rectangle((x_off, 70, x_off + 700, 840), fill=bg)
         for row, key in enumerate(ORDER):
-            y = 90 + row * 165
+            y = 86 + row * 186
             fg = TEXT_D if half == 0 else TEXT_L
             label = DIRECTIONS[key]["name"] + ("  (recommended)" if key == RECOMMENDED else "")
             draw.text((x_off + 30, y), label, font=font(16, "SemiBold"), fill=fg)
