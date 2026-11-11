@@ -226,6 +226,17 @@ def _stale(row) -> bool:
     return catalog_titles.parse_title(catalog_titles.slug_text(row["url"]), from_slug=True)["build"] == row["build"]
 
 
+def _updated_in_place(row) -> bool:
+    """True when the page's real heading was read and names another release than its URL slug: the site updated
+    the page in place (Project Zomboid's build-23177452 page now holds v42.22.2), so its lastmod is the date of
+    the release it holds, proven by the heading, not a re-date."""
+    if not row["title_verified"]:
+        return False
+    slug = catalog_titles.parse_title(catalog_titles.slug_text(row["url"]), from_slug=True)
+    return (catalog_titles.release_identity(slug["version"], slug["build"])
+            != catalog_titles.release_identity(row["version"], row["build"]))
+
+
 def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
     """Newest-first sort text for every page of ONE game (descending string order = newest first).
 
@@ -236,9 +247,13 @@ def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
     build clock. A release is
     placed at the earliest evidence of itself and every higher release of its scheme (a late date on an old page,
     a re-date no batch revealed, cannot lift it), and releases above every dated one at the latest evidence below
-    them. That keeps the value order inside the scheme and makes the order total. Ties (no evidence at all) fall
-    back to ranking whole schemes: the one most pages use first, then the scheme of the most recently dated page.
-    Pages naming no release come last.
+    them. That keeps the value order inside the scheme and makes the order total, with one exception: a release
+    with no evidence of its own whose pages have not changed since before a proven date of a lower release (a
+    date-named release's day, or a page the heading proved updated in place) is placed at its own last change,
+    because a lastmod is always at or after its content: Project Zomboid's "v43.15.3", unchanged since a batch of
+    2026-04-25, cannot be newer than v42.22.2, posted in place on 2026-11-10 (Steam news has no 43.x: the release
+    group mislabelled it). Ties (no evidence at all) fall back to ranking whole schemes: the one most pages use
+    first, then the scheme of the most recently dated page. Pages naming no release come last.
     """
     identity = {r["id"]: catalog_titles.release_identity(r["version"], r["build"]) for r in rows}
     stamps = {r["id"]: _stamp(r["lastmod"]) for r in rows}
@@ -252,6 +267,7 @@ def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
         run.append(entry)
     in_batch.update(run if len(run) >= GAME_BATCH_PAGES else ())
     evidence: dict[str, int] = {}
+    proven: set[str] = set()  # evidence that is the release's own date beyond doubt
     for row in rows:
         entry, stamp = row["id"], stamps[row["id"]]
         scheme = identity[entry][0]
@@ -260,6 +276,10 @@ def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
         trusted = stamp is not None and row["lastmod"][:16] not in batches and entry not in in_batch
         if scheme == "date" and date is not None:  # the release's own day, in its name
             evidence[entry] = date
+            proven.add(entry)
+        elif stamp is not None and _updated_in_place(row):  # the heading proves the page now holds this release
+            evidence[entry] = stamp
+            proven.add(entry)
         elif trusted and stamp is not None:
             # a heading that names the slug's own build proves an old page: its late lastmod is a re-date
             evidence[entry] = min(stamp, date + CLOCK_LATE) if date is not None and _stale(row) else stamp
@@ -284,10 +304,18 @@ def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
         for index in range(len(releases) - 1, -1, -1):
             above = ceiling[index + 1] if index + 1 < len(releases) else None
             ceiling[index] = min((d for d in (dates[index], above) if d is not None), default=None)
-        floor = 0  # the latest evidence of the lower releases
+        floor, floor_proven = 0, False  # the latest evidence of the lower releases, and whether it is proven
         for (value, group), date, cap in zip(releases, dates, ceiling, strict=True):
             # an undated release sits as low as the releases around it allow, above every dated one at the floor
             when = floor if cap is None else cap if date is not None else min(floor, cap)
+            if date is None and floor_proven:
+                # ...but never after its own last change when a lower release's date is proven (a mislabel)
+                changed = max((stamps[r["id"]] for r in group if stamps[r["id"]] is not None), default=None)
+                if changed is not None and changed < when:
+                    when = changed
+            if date is not None and date >= floor:
+                own = any(r["id"] in proven and evidence[r["id"]] == date for r in group)
+                floor_proven = own if date > floor else floor_proven or own
             floor = max(floor, date or 0)
             for row in group:
                 # ' ' sorts below '.', '0'-'9' and 'a'-'z': a shorter value ("1") is older than its extension

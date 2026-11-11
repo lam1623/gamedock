@@ -363,3 +363,10 @@ changes.
   naming no release compares by lastmod.
 - `GROUPING_VERSION` = 3: stored games regroup once on the first grouped call (1.5 to 1.7 s on the owner's 27,618
   games); evidence: `docs/evidence/2026-11-11-order/`.
+- Mislabelled releases (parent, #16 review): a lastmod is always at or after its page's content, so a release with
+  no evidence of its own is never placed after its own last change when a lower release of its scheme has a proven
+  date (a date-named release's day, or a page whose read heading names another release than its slug: updated in
+  place, so its lastmod is that release's date). Project Zomboid's "v43.15.3" (unchanged since a batch of 2026-04-25;
+  Steam news has no 43.x) sits below v42.22.2 (posted in place on 2026-11-10) instead of first. Measured: it changes
+  that one game on a copy where its heading was read and none on the owner's own catalog (26 headings read); the
+  regroup time is unchanged.

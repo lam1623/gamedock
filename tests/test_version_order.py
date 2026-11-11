@@ -127,14 +127,42 @@ def test_builds_redated_in_one_batch_never_outrank_versions_dated_after_it(tmp_p
         assert all(pages.index(undated) > pages.index(build) for build in BATCH_BUILDS)
 
 
-def test_inside_one_scheme_the_value_order_stays_even_for_a_mislabelled_release(tmp_path):
+def test_a_mislabelled_release_unchanged_since_before_a_proven_release_is_not_newer(tmp_path):
     # The page, its heading and its file names all say v43.15.3 (read 2026-11-11); Project Zomboid never shipped a
-    # 43.x (Steam news), but GameDock has no evidence of that: the value rule keeps it above v42.22.2.
+    # 43.x (Steam news). Its page has not changed since the batch of 2026-04-25, while the heading proves v42.22.2
+    # was posted on 2026-11-10: a lastmod is always at or after its content, so v43.15.3 sits at its last change
+    # (parent's review of #16; the child's rule kept it first by value).
     svc = seeded(tmp_path, ZOMBOID)
     read_heading(svc, UPDATED_IN_PLACE, HEADING)
     pages = order(svc)
-    assert pages[:3] == [MISLABELLED, UPDATED_IN_PLACE, "project-zomboid-v42-20-4-free-download"]
+    assert pages[:3] == [UPDATED_IN_PLACE, "project-zomboid-v42-20-4-free-download",
+                         "project-zomboid-v42-17-0-0xdeadcode-free-download"]
+    assert pages[3] == MISLABELLED  # at its own last change, 2026-04-25 10:48:48, below v42.17.0 of 04-29
     assert all(pages.index(UPDATED_IN_PLACE) < pages.index(build) for build in BATCH_BUILDS)
+    game = svc.get_game("projectzomboid")
+    assert game["latest_label"] == "v42.22.2"
+    record = {"id": "g", "name": "Project Zomboid", "source_key": "projectzomboid",
+              "source_entry_id": entry_id(svc, UPDATED_IN_PLACE)}
+    assert svc.check_game_updates([record]) == []  # v42.22.2 installed: no "update" to the mislabelled page
+
+
+def test_slug_only_the_mislabelled_release_keeps_the_value_order(tmp_path):
+    # Before the heading is read nothing proves a date below it (v42.20.4's lone lastmod may be a re-date), so the
+    # value order of the version scheme stands, as in the child's rule.
+    svc = seeded(tmp_path, ZOMBOID)
+    pages = order(svc)
+    assert pages[:2] == [UPDATED_IN_PLACE, MISLABELLED]
+
+
+def test_an_undated_newer_release_above_an_unproven_date_keeps_the_value_order(tmp_path):
+    """Only a proven date caps: an unread page's lone lastmod can be a re-date, so a higher release dated by a batch
+    only stays above it (the child's measured case: re-dated pages must not lift or bury the newest release)."""
+    pages = [("some-game-v2-0-free-download", "2026-09-06T07:11:42+00:00"),
+             ("some-game-v1-9-free-download", "2026-10-20T09:00:00+00:00"),
+             ("some-game-v1-8-free-download", "2026-06-01T09:00:00+00:00")]
+    batch = [(f"other-game-{n}-v1-0-free-download", "2026-09-06T07:11:42+00:00") for n in range(40)]
+    svc = seeded(tmp_path, pages + batch)
+    assert order(svc, "somegame")[:2] == ["some-game-v2-0-free-download", "some-game-v1-9-free-download"]
 
 
 @pytest.mark.parametrize("installed", [
