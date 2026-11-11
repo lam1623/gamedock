@@ -273,6 +273,23 @@ for key in games_to_open:
             seen.setdefault("all_shots_painted", elapsed)
         time.sleep(0.02)
     grab(f"game-{key}")
+    if page._shots:  # the strip's first screenshot opened: thumbnail at once, then the full-size file
+        t_shot = time.monotonic()
+        page._open_shot(0)
+        dialog = window.findChild(QWidget, "shotDialog")
+        view = dialog.findChild(QWidget, "shotView") if dialog is not None else None
+        while view is not None and time.monotonic() - t_shot < 8:
+            app.processEvents()
+            source = str(view.property("shotSource") or "")
+            if source:
+                seen.setdefault("shot_view_painted", round(time.monotonic() - t_shot, 2))
+            if "/full" in source:
+                seen["full_shot_painted"] = round(time.monotonic() - t_shot, 2)
+                break
+            time.sleep(0.02)
+        if dialog is not None:
+            dialog.reject()
+            settle(0.2)
     report["pages"][key] = {"times_s": seen, "shots": len(page._page.get("screenshot_paths") or []),
                             "hero": bool(page._page.get("hero_path"))}
     ws.show_browse()

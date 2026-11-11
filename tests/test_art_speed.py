@@ -437,3 +437,71 @@ def test_card_art_is_background_and_page_art_is_not(tmp_path, steam_site):
     assert not steam_store.in_background()
     svc.game_art("satisfactory", hero=True, screenshots=True)
     assert bucket.reserves[1:] == [0]  # the page's appdetails
+
+
+
+# ---- full-size screenshots on open --------------------------------------------------------------
+
+
+def test_full_screenshot_url_follows_appdetails_path_full():
+    thumb = ("https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/108600/e0dd/"
+             "ss_e0dd.600x338.jpg?t=1794338497")
+    assert steam_store.full_screenshot_url(thumb) == thumb.replace(".600x338.", ".1920x1080.")
+    assert steam_store.full_screenshot_url(thumb.split("?")[0]).endswith("ss_e0dd.1920x1080.jpg")
+    assert steam_store.full_screenshot_url("https://shared.akamai.steamstatic.com/x/header.jpg") == ""
+    assert steam_store.full_screenshot_url("") == ""
+
+
+def test_game_screenshot_caches_the_full_size_file_of_a_shown_screenshot(tmp_path, steam_site):
+    from test_artwork import details_json, full_satisfactory
+
+    full_satisfactory(steam_site)
+    thumbs = [f"{steam_site.base}/shots/ss_{i}abc.600x338.jpg?t=1" for i in range(3)]
+    steam_site.routes["/api/appdetails"] = details_json(APPID, thumbs)
+    for i in range(3):
+        steam_site.routes[f"/shots/ss_{i}abc.600x338.jpg"] = jpg(600, 338, 0xFF000000 + i)
+        steam_site.routes[f"/shots/ss_{i}abc.1920x1080.jpg"] = jpg(1920, 1080, 0xFF000000 + i)
+    steam_site.routes["/shots/ss_0abc.600x338.jpg"] = (404, {}, b"gone")  # the strip shows shots 2 and 3
+    svc = fast_catalog(tmp_path, steam_site, (("satisfactory-free-download", "2025-09-10"),))
+    page = svc.game_art("satisfactory", hero=True, screenshots=True)
+    assert [Path(p).name for p in page["screenshot_paths"]] == ["shot2.jpg", "shot3.jpg"]
+    full = svc.game_screenshot("satisfactory", 0)  # the first SHOWN one is Steam's second
+    assert Path(full).name == "full2.jpg" and QImage(full).width() == catalog_media.MAX_EDGE
+    assert any(h.startswith("/shots/ss_1abc.1920x1080.jpg") for h in steam_site.hits)
+    before = len(steam_site.hits)
+    assert svc.game_screenshot("satisfactory", 0) == full and len(steam_site.hits) == before
+    assert svc.game_screenshot("satisfactory", 5) == "" and svc.game_screenshot("satisfactory", -1) == ""
+
+
+def test_the_shot_view_shows_the_thumbnail_then_the_full_size_picture(harness, qtbot, tmp_path):
+    from fakes_redesign import write_png
+    from PySide6.QtWidgets import QLabel, QPushButton, QWidget
+
+    h = harness(catalog_count=3, size=(1440, 900))
+    big = write_png(tmp_path / "full" / "big.png", 1280, 720, (10, 20, 30), (200, 210, 220))
+    gate = threading.Event()
+
+    def game_screenshot(key, index, *, cancel=None):
+        gate.wait(5)
+        return str(big)
+
+    h.catalog.game_screenshot = game_screenshot
+    panel = open_catalog(qtbot, h)
+    panel.show_game("game1")
+    shot = panel.game_page.findChild(QPushButton, "catalogShot0")
+    qtbot.waitUntil(shot.isVisible, timeout=3000)
+    shot.click()
+    qtbot.waitUntil(lambda: h.window.findChild(QWidget, "shotDialog") is not None, timeout=2000)
+    view = h.window.findChild(QWidget, "shotDialog").findChild(QLabel, "shotView")
+    qtbot.waitUntil(lambda: str(view.property("shotSource")).endswith("shot0.png"), timeout=3000)
+    gate.set()
+    qtbot.waitUntil(lambda: view.property("shotSource") == str(big), timeout=3000)
+
+
+
+def test_the_fake_keeps_the_real_game_screenshot_signature():
+    import inspect
+
+    from gamedock.catalog import CatalogService
+
+    assert inspect.signature(FakeCatalog.game_screenshot) == inspect.signature(CatalogService.game_screenshot)

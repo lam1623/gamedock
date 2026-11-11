@@ -65,6 +65,7 @@ _NOT_THE_GAME = re.compile(
     re.IGNORECASE,
 )
 _APPID = re.compile(r"^\d{1,10}$")
+_SHOT_SIZE = re.compile(r"\.\d{2,4}x\d{2,4}\.(jpg|png)(?=$|\?)")
 _TAG = re.compile(r"<[^>]+>")
 
 
@@ -152,6 +153,13 @@ def valid_appid(appid) -> str:
     if not _APPID.match(text):
         raise GameDockError("Identificador de Steam no válido")
     return text
+
+
+def full_screenshot_url(thumbnail: str) -> str:
+    """The 1920x1080 file of a Steam screenshot thumbnail (``ss_<hash>.600x338.jpg`` -> ``.1920x1080.jpg``),
+    the URL appdetails gives as ``path_full``; '' when the URL is not a sized Steam screenshot."""
+    url, count = _SHOT_SIZE.subn(r".1920x1080.\1", str(thumbnail or ""), count=1)
+    return url if count and "/ss_" in url else ""
 
 
 def clean_description(text: str) -> str:

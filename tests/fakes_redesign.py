@@ -355,6 +355,13 @@ class FakeCatalog:
         self._wait(cancel)
         return self.get_game(key)
 
+    def game_screenshot(self, key: str, index: int, *, cancel=None) -> str:
+        """The full-size screenshot (#15): the fake has only one size, so the strip's own file."""
+        self.calls.append(("shot", key, index))
+        self._wait(cancel)
+        shots = self.get_game(key)["screenshot_paths"]
+        return shots[index] if 0 <= index < len(shots) else ""
+
     def set_library(self, games: list[dict]) -> None:
         self.library = [dict(g) for g in games]
 

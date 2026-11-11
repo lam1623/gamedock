@@ -66,11 +66,19 @@ _GENERIC_LINK_TEXT = frozenset({"", "download", "download here", "descargar", "d
 
 
 class ShotDialog(QDialog):
-    """A larger view of one screenshot with previous / next."""
+    """A larger view of one screenshot with previous / next.
+
+    The strip's thumbnail shows at once; with ``full`` (``full(index, done)``, ``done(path)`` called
+    later with the full-size file or "") the full-size picture replaces it as soon as it is cached.
+    """
 
     def __init__(self, text: CatalogText, cache: images.ImageCache, paths: list[str], index: int,
-                 title: str, parent: QWidget | None) -> None:
+                 title: str, parent: QWidget | None,
+                 full: Callable[[int, Callable[[str], None]], Any] | None = None) -> None:
         super().__init__(parent)
+        self._full_fetch = full
+        self._full: dict[int, str] = {}
+        self._full_asked: set[int] = set()
         self.setObjectName("shotDialog")
         self.setWindowTitle(title)
         self.setWindowModality(Qt.WindowModality.WindowModal)
@@ -113,8 +121,18 @@ class ShotDialog(QDialog):
             self._index = (self._index + delta) % len(self._paths)
             self._show()
 
+    def _current(self) -> str:
+        return self._full.get(self._index) or self._paths[self._index]
+
     def _on_loaded(self, key: str) -> None:
-        if self._paths and key.endswith(f"|{self._paths[self._index]}"):
+        if self._paths and key.endswith(f"|{self._current()}"):
+            self._show()
+
+    def _got_full(self, index: int, path: str) -> None:
+        if not shiboken6.isValid(self) or not path:
+            return
+        self._full[index] = path
+        if index == self._index:
             self._show()
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
@@ -124,10 +142,18 @@ class ShotDialog(QDialog):
     def _show(self) -> None:
         if not self._paths:
             return
-        path = self._paths[self._index]
+        index = self._index
+        if self._full_fetch is not None and index not in self._full_asked:
+            self._full_asked.add(index)
+            self._full_fetch(index, lambda found, i=index: self._got_full(i, found))
+        path = self._current()
         size = self.view.size()
         pixmap = self._cache.request(path, max(1, size.width()), max(1, size.height()),
                                      images.CONTAIN, self.devicePixelRatioF())
+        if pixmap is None and path != self._paths[index]:  # the full file is decoding: thumbnail meanwhile
+            pixmap = self._cache.request(self._paths[index], max(1, size.width()), max(1, size.height()),
+                                         images.CONTAIN, self.devicePixelRatioF())
+            path = self._paths[index] if pixmap is not None else path
         if pixmap is not None:
             self.view.setPixmap(pixmap)
             self.view.setProperty("shotSource", path)
@@ -786,8 +812,11 @@ class GamePageView(QScrollArea):
 
     def _open_shot(self, index: int) -> None:
         if index < len(self._shots):
+            key, ws = self._key, self.ws
+            full = ((lambda i, done: ws.load_full_shot(key, i, done))
+                    if supports(ws.catalog, "game_screenshot") else None)
             ShotDialog(self.ws.text, self.ws.images, self._shots, index,
-                       self._page.get("title", ""), self).open()
+                       self._page.get("title", ""), self, full).open()
 
     # --- actions -----------------------------------------------------------------------
 
@@ -1321,6 +1350,19 @@ class CatalogWorkspace(QWidget):
                 item.setData(covers.KEY_ROLE, new)
         self._library_dirty = True  # the next browse re-reads the grouped list
         self._start_page_art(new)
+
+    def load_full_shot(self, key: str, index: int, done: Callable[[str], Any]) -> None:
+        """The full-size screenshot ``index`` of ``key`` in a worker; ``done(path)`` ("" when none)."""
+        if self._closing:
+            return
+        catalog, cancel = self.catalog, self._cancel
+
+        def finished(result: object) -> None:
+            done(result if isinstance(result, str) else "")
+
+        self._runner.start(f"shotfull:{key}:{index}",
+                           guarded(lambda: catalog.game_screenshot(key, index, cancel=cancel)),
+                           finished, lambda _message: done(""))
 
     def _on_page_art(self, key: str, result: object) -> None:
         if result is UNSUPPORTED:

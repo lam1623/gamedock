@@ -1515,6 +1515,35 @@ class CatalogService:
         tasks = [cover] + ([banner] if hero else []) + ([meta] if hero or screenshots else [])
         _parallel(lambda task: task(), tasks)
 
+    def game_screenshot(self, key: str, index: int, *, cancel=None) -> str:
+        """Absolute path of the full-size (1920x1080, cached at most 1600 wide) copy of the page's
+        screenshot ``index`` (0-based, as in ``get_game()["screenshot_paths"]``), fetched on first ask.
+
+        Only Steam screenshots have one; '' otherwise or when Steam does not serve it. Only
+        cancellation raises.
+        """
+        key = self._check_key(key)
+        self._art_check(cancel)
+        with self.store.connect() as conn:
+            row = conn.execute("SELECT art_appid, shot_urls, screenshot_paths FROM games WHERE key=?",
+                               (key,)).fetchone()
+        if row is None:
+            raise GameDockError("Juego no encontrado en el catálogo")
+        shown = _json_strings(row["screenshot_paths"])
+        urls = _json_strings(row["shot_urls"])
+        if not row["art_appid"] or not isinstance(index, int) or not 0 <= index < len(shown):
+            return ""
+        match = re.fullmatch(r"art/steam-\d+/shot(\d)\.(?:jpg|png)", shown[index])
+        number = int(match.group(1)) if match else 0
+        if not 1 <= number <= min(len(urls), steam_store.MAX_SCREENSHOTS):
+            return ""
+        url = steam_store.full_screenshot_url(urls[number - 1])
+        if not url:
+            return ""
+        with self._art_lock(f"steam-{row['art_appid']}-full{number}", cancel):
+            relative = self._steam_images(row["art_appid"], {f"full{number}": [url]}, cancel).get(f"full{number}", "")
+        return owned_art(self.root, relative)
+
     def set_library(self, games: list[dict]) -> None:
         """Library records used for the installed and update badges (kept in memory, never stored)."""
         if not isinstance(games, (list, tuple)):
