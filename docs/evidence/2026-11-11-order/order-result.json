@@ -1,0 +1,30 @@
+{
+ "child": "order",
+ "branch": "fix/16-newest-release-order",
+ "head": "d08abba",
+ "head_note": "last code commit, the one the full gate ran on; the commit adding this file changes docs only",
+ "tests": {
+  "scoped": {"passed": 285, "failed": 0},
+  "full": {"passed": 1077, "failed": 0}
+ },
+ "full_gate": "gdgate-order-021844 (base 8ac4490: 1064 passed; +13 in tests/test_version_order.py)",
+ "red_on_base": "tests/test_version_order.py: 10 failed, 3 passed (docs/evidence/2026-11-11-order/red-on-base.txt)",
+ "ruff": "ok",
+ "measured": {
+  "mixed_games": 4128,
+  "changed_first_page": 1404,
+  "regroup_seconds": "1.5 to 1.7 (copies of his catalog, niced, while he played)",
+  "hand_checks": "20 random: 12 right, 4 probably right, 2 same release, 1 slightly less precise, 1 unverified",
+  "page_reads": 18
+ },
+ "unverified": [
+  "The one-time regroup through the installed app on his machine (measured on copies with this branch's code).",
+  "A site re-date batch that one sync saves across several sitemaps with fewer than 30 pages of that minute in the first one.",
+  "Two Point Hospital's new first page (no outside date for v1.30.0); four hand checks only by consistent dates."
+ ],
+ "requests": [
+  "Update issue #16's acceptance: v42.22.2 cannot be first while the value order holds; the v43.15.3 page is really labelled so (heading, 24 file names) and Steam news shows no 43.x. Corrected item in docs/redesign-order-handoff.md.",
+  "Decide on the v43.15.3 consequence: once his app reads Project Zomboid's page, the card shows v43.15.3 and an installed v42.22.2 would be offered it as an update.",
+  "Optional issue for release-identity faults found (catalog_titles): 549 day-shaped builds (DDMMYYYY), counters inside dotted versions, number/dotted split of one version family."
+ ]
+}
