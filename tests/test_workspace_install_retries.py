@@ -1,7 +1,7 @@
 # ruff: noqa: F811  (fixtures imported from sibling test modules are used as arguments)
 """Extraction retries on the new path: Descargas over the real InstallService (issue #9).
 
-These replace the CAT-R3/R4 UI regressions that drove the old page-level ``CatalogPanel``. Each one
+These replace the CAT-R3/R4 UI regressions that drove the removed page-level panel. Each one
 uses the real ``MainWindow`` (catalog workspace and Descargas), the real ``InstallService``,
 ``CatalogService`` and ``GameService`` over a local HTTP server on 127.0.0.1, and clicks the row's
 own buttons. Preparation and shortcuts are the stubs of ``test_install_pipeline.Env``; the runner is

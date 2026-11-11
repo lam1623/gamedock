@@ -533,21 +533,6 @@ def test_installed_game_page_offers_jugar_and_update(harness, qtbot):
     assert h.window.views.currentWidget() is h.window.pages
 
 
-def test_legacy_catalog_service_keeps_the_page_level_panel(qtbot, tmp_path):
-    from test_catalog_ui import ENTRIES
-    from test_catalog_ui import FakeCatalog as PageCatalog  # page-level API, no search_games
-
-    service = FakeGameService(tmp_path / "lib", games=1)
-    win = MainWindow(service)
-    win.catalog_service_factory = lambda: PageCatalog([dict(e) for e in ENTRIES])
-    qtbot.addWidget(win)
-    win.show()
-    child(win, QPushButton, "catalogNavButton").click()
-    assert win.catalog_panel.objectName() == "catalogPanel"
-    win.close()
-    qtbot.waitUntil(lambda: not win.isVisible(), timeout=10000)
-
-
 # --- Descargas and the install flows ---------------------------------------------------
 
 

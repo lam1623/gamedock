@@ -36,7 +36,7 @@ from test_catalog import (  # noqa: F401  (fixtures are re-exported on purpose)
 )
 from test_downloads import part_files, prepared
 
-from gamedock import archives, catalog, catalog_http, downloads
+from gamedock import catalog, catalog_http, downloads
 from gamedock.catalog import CatalogService
 from gamedock.errors import GameDockError
 
@@ -427,16 +427,6 @@ def isolated_home(tmp_path, monkeypatch):
     return home
 
 
-def select_entry(panel, entry_id: str) -> None:
-    from gamedock.ui.catalog import ROW_ROLE
-
-    for row in range(panel.result_list.count()):
-        if panel.result_list.item(row).data(ROW_ROLE)["id"] == entry_id:
-            panel.result_list.setCurrentRow(row)
-            return
-    raise AssertionError("entry not listed")
-
-
 def test_real_main_window_close_is_prompt_over_trickled_download_and_details(
     qtbot, tmp_path, site_factory, stop, isolated_home, monkeypatch
 ):
@@ -503,101 +493,9 @@ def test_real_main_window_close_is_prompt_over_trickled_download_and_details(
         win.close()
 
 
-# --- CAT-R3: retry extraction from the retained archive (real service + Qt) ---------------------
-
-
-def many_files_zip(count: int = 6000) -> bytes:
-    entries: dict = {f"Game/data/{index:05d}.bin": b"x" for index in range(count)}
-    entries["Game/Game.exe"] = EXE
-    return make_zip(entries)
-
-
-def open_panel(qtbot, svc, library):
-    from gamedock.ui.catalog import CatalogPanel
-
-    panel = CatalogPanel(svc, library)
-    qtbot.addWidget(panel)
-    panel.show()
-    qtbot.waitUntil(lambda: not panel.is_busy() and panel.job_list.count() == 1, timeout=5000)
-    panel.job_list.setCurrentRow(0)
-    return panel
-
-
-def close_panel(qtbot, panel) -> None:
-    panel.cancel_all()
-    qtbot.waitUntil(lambda: not panel.is_busy(), timeout=10000)
-    panel.close()
-
-
-def test_ui_retries_extraction_after_a_real_cancel_and_after_reopening(qtbot, tmp_path, isolated_home):
-    from gamedock.service import GameService
-
-    svc = CatalogService(tmp_path / "data")
-    library = GameService(svc.data_dir)
-    job_id, job_dir, archive = make_job(svc, many_files_zip())
-    panel = open_panel(qtbot, svc, library)
-    try:
-        assert panel.extract_button.isEnabled()
-        panel.extract_button.click()
-        qtbot.waitUntil(lambda: any(op.kind == "extract" and op.progress for op in panel._ops.values()),
-                        timeout=5000)
-        panel.cancel_button.click()
-        qtbot.waitUntil(lambda: not panel.is_busy(), timeout=10000)
-        job = svc.get_job(job_id)
-        assert job["status"] == "cancelled" and archive.exists() and not (job_dir / "extracted").exists()
-        panel.job_list.setCurrentRow(0)
-        assert panel.extract_button.isEnabled()  # the action guard and predicate agree with the backend
-    finally:
-        close_panel(qtbot, panel)
-
-    reopened = open_panel(qtbot, CatalogService(svc.data_dir), library)
-    try:
-        assert reopened.extract_button.isEnabled()
-        reopened.extract_button.click()
-        qtbot.waitUntil(lambda: svc.get_job(job_id)["status"] == "ready" and not reopened.is_busy(), timeout=20000)
-        reopened.job_list.setCurrentRow(0)
-        assert reopened.exe_combo.count() == 1 and reopened.register_button.isEnabled()
-    finally:
-        close_panel(qtbot, reopened)
-
-
-def test_ui_retries_extraction_after_a_recoverable_failure(qtbot, tmp_path, isolated_home, monkeypatch):
-    from gamedock.service import GameService
-
-    svc = CatalogService(tmp_path / "data")
-    job_id, _, archive = make_job(svc, make_zip({"Game/Game.exe": EXE}))
-    panel = open_panel(qtbot, svc, GameService(svc.data_dir))
-    try:
-        with monkeypatch.context() as patched:  # a transient "disk full" at preflight
-            patched.setattr(archives.shutil, "disk_usage", lambda _p: SimpleNamespace(total=1, used=1, free=1))
-            panel.extract_button.click()
-            qtbot.waitUntil(lambda: svc.get_job(job_id)["status"] == "failed" and not panel.is_busy(),
-                            timeout=5000)
-        assert "espacio" in svc.get_job(job_id)["error"] and archive.exists()
-        panel.job_list.setCurrentRow(0)
-        assert panel.extract_button.isEnabled()
-        panel.extract_button.click()
-        qtbot.waitUntil(lambda: svc.get_job(job_id)["status"] == "ready" and not panel.is_busy(), timeout=5000)
-    finally:
-        close_panel(qtbot, panel)
-
-
-def test_ui_never_offers_extraction_for_a_failed_download_without_an_archive(qtbot, tmp_path, isolated_home):
-    from gamedock.service import GameService
-
-    svc = CatalogService(tmp_path / "data")
-    job_id, _, archive = make_job(svc, b"PK", status="failed")
-    archive.unlink()
-    with svc.store.write() as conn:
-        conn.execute("UPDATE jobs SET archive_path='' WHERE id=?", (job_id,))
-    panel = open_panel(qtbot, svc, GameService(svc.data_dir))
-    try:
-        assert not panel.extract_button.isEnabled()
-    finally:
-        close_panel(qtbot, panel)
-
-
 # --- CAT-R4: a crash between publication and the durable ready state ---------------------------
+# CAT-R3 (extraction retry after a cancel, after reopening and after a recoverable failure) and the
+# CAT-R4 retry through the UI are pinned on Descargas in test_workspace_install_retries.py.
 
 
 CRASH_CHILD = """
@@ -630,33 +528,6 @@ def crashed_job(svc: CatalogService):
     job = restarted.get_job(job_id)
     assert job["status"] == "failed" and job["executables"] == [] and job["extracted_dir"] == ""
     return restarted, job_id, job_dir, archive
-
-
-def test_crash_after_publication_is_recovered_by_a_ui_retry_without_redownloading(
-    qtbot, tmp_path, isolated_home
-):
-    from gamedock.service import GameService
-
-    svc, job_id, job_dir, archive = crashed_job(CatalogService(tmp_path / "data"))
-    exe = job_dir / "extracted" / "Game" / "Game.exe"
-    inode = exe.stat().st_ino
-    library = GameService(svc.data_dir)
-    panel = open_panel(qtbot, svc, library)
-    try:
-        assert panel.extract_button.isEnabled()
-        panel.extract_button.click()
-        qtbot.waitUntil(lambda: svc.get_job(job_id)["status"] == "ready" and not panel.is_busy(), timeout=5000)
-        job = svc.get_job(job_id)
-        assert job["executables"] == [str(exe)] and job["extracted_dir"] == str(job_dir / "extracted")
-        assert exe.stat().st_ino == inode  # the owned published tree was adopted, not re-extracted
-        assert archive.exists() and job["sha256"]
-        panel.job_list.setCurrentRow(0)
-        assert panel.register_button.isEnabled()
-        with qtbot.waitSignal(panel.game_added, timeout=5000) as added:
-            panel.register_button.click()
-        assert library.get_game(added.args[0])["exe"] == str(exe)
-    finally:
-        close_panel(qtbot, panel)
 
 
 def test_a_replaced_published_tree_is_never_adopted(tmp_path):

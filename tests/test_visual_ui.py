@@ -1,14 +1,13 @@
-"""Offscreen tests for the visual library, catalog artwork and the Descargas destination.
+"""Offscreen tests for the visual shell and library.
 
 Measured, not eyeballed: control bounds at the three target sizes, font floors, complete image
-fit, long titles, keyboard navigation, artwork batching/staleness and prompt shutdown. Fakes
-follow docs/visual-contract.md; nothing touches the network, real games or user data.
+fit, long titles and keyboard navigation. Fakes follow docs/visual-contract.md; nothing touches
+the network, real games or user data. The catalog workspace and Descargas are measured in
+test_redesign_ui.py and test_workspace_parity.py.
 """
 
 from __future__ import annotations
 
-import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -25,24 +24,9 @@ from PySide6.QtWidgets import (
     QPushButton,
     QWidget,
 )
-from test_catalog_ui import (
-    ENTRIES,
-    FakeCatalog,
-    FakeError,
-    FakeLibrary,
-    child,
-    click,
-    make_entry,
-    make_job,
-    own,
-    result_list,
-    select_row,
-)
 from test_ui import FakeService, make_game
 
-from gamedock.ui import catalog as catalog_module
 from gamedock.ui import create_window
-from gamedock.ui.catalog import CatalogPanel
 
 SIZES = [(1100, 740), (1440, 900), (1920, 1080)]
 
@@ -62,84 +46,20 @@ def write_image(path: Path, width: int, height: int, fill: str, *, edges: bool =
     return str(path)
 
 
-class ArtCatalog(FakeCatalog):
-    """FakeCatalog plus the frozen additive ``artwork`` API from visual-contract.md."""
-
-    def __init__(self, entries: list[dict], image_dir: Path, **kwargs) -> None:
-        super().__init__(entries, **kwargs)
-        self.image_dir = image_dir
-        self.art_calls: list[tuple[str, bool, bool]] = []
-        self.art_gates: dict[str, threading.Event] = {}
-        self.art_gate_all: threading.Event | None = None
-        self.art_fail: set[str] = set()
-        self.art_cancelled: list[str] = []
-        self._lock = threading.Lock()
-        self.in_flight = 0
-        self.max_in_flight = 0
-        self.covers: dict[str, str] = {}
-        for index, entry in enumerate(entries):
-            shade = QColor.fromHsv((index * 37) % 360, 160, 200).name()
-            self.covers[entry["id"]] = write_image(image_dir / f"cover-{index}.png", 460, 215,
-                                                   shade)
-        self.shots = [write_image(image_dir / f"shot-{n}.png", 320, 180, color)
-                      for n, color in enumerate(("#446688", "#668844", "#884466"))]
-
-    def release_all(self) -> None:
-        super().release_all()
-        for gate in (*self.art_gates.values(), self.art_gate_all):
-            if gate is not None:
-                gate.set()
-
-    def artwork(self, entry_id: str, *, screenshots: bool = False, cancel=None) -> dict:
-        with self._lock:
-            self.in_flight += 1
-            self.max_in_flight = max(self.max_in_flight, self.in_flight)
-        try:
-            self.art_calls.append((entry_id, screenshots,
-                                   threading.current_thread() is threading.main_thread()))
-            gates = [g for g in (self.art_gates.get(entry_id), self.art_gate_all) if g]
-            for gate in gates:
-                while not gate.is_set() and not (cancel and cancel.is_set()):
-                    time.sleep(0.005)
-            if cancel is not None and cancel.is_set():
-                self.art_cancelled.append(entry_id)
-                raise FakeError("cancelado")
-            if entry_id in self.art_fail:
-                raise FakeError("imagen rota")
-            entry = dict(self.entries[entry_id])
-            entry.setdefault("description", "")
-            entry["description"] = "Resumen corto de la ficha."
-            entry["cover_path"] = self.covers[entry_id]
-            entry["screenshot_paths"] = list(self.shots) if screenshots else []
-            return entry
-        finally:
-            with self._lock:
-                self.in_flight -= 1
-
-
-def many_entries(count: int) -> list[dict]:
-    return [make_entry(f"juego-{n:03d}-free-download") for n in range(count)]
-
-
-@pytest.fixture
-def library(tmp_path: Path) -> FakeLibrary:
-    lib = FakeLibrary(tmp_path)
-    lib.add_game({"name": "Satisfactory", "exe": "/games/Satisfactory/Factory.exe"})
-    return lib
-
-
-def make_window(qtbot, service, size=(1440, 900), catalog=None):
+def make_window(qtbot, service, size=(1440, 900)):
     win = create_window(service)
-    if catalog is not None:
-        win.catalog_service_factory = lambda: catalog
-        own(qtbot, win, catalog)
-    else:
-        qtbot.addWidget(win)
+    qtbot.addWidget(win)
     win.resize(*size)
     win.show()
     qtbot.waitExposed(win)
     settle_layout()
     return win
+
+
+def child(parent, cls, name):
+    widget = parent.findChild(cls, name)
+    assert widget is not None, f"missing {cls.__name__} {name}"
+    return widget
 
 
 def settle_layout() -> None:
@@ -197,27 +117,6 @@ def test_sidebar_has_three_destinations_with_vector_icons(qtbot, tmp_path):
     # the library opens on its full-bleed hero; other views carry a title bar
     assert not child(win, QWidget, "contextBar").isVisible()
     assert child(win, QWidget, "detailPanel").mapTo(win, child(win, QWidget, "detailPanel").rect().topLeft()).y() == 0
-
-
-def test_downloads_destination_shows_the_same_catalog_panel(qtbot, tmp_path, library):
-    catalog = FakeCatalog([dict(e) for e in ENTRIES])
-    win = make_window(qtbot, library, catalog=catalog)
-    click(qtbot, child(win, QPushButton, "downloadsNavButton"))
-    qtbot.waitUntil(lambda: win.findChild(QWidget, "catalogPanel") is not None, timeout=3000)
-    panel = win.findChild(QWidget, "catalogPanel")
-    jobs = child(panel, QListWidget, "downloadJobList")
-    qtbot.waitUntil(jobs.isVisible, timeout=3000)
-    assert child(win, QPushButton, "downloadsNavButton").isChecked()
-    assert child(win, QLabel, "viewTitle").text() == "Descargas"
-    assert not child(panel, QLineEdit, "catalogSearchInput").isVisible()
-    click(qtbot, child(win, QPushButton, "catalogNavButton"))
-    assert child(panel, QLineEdit, "catalogSearchInput").isVisible()
-    assert win.findChildren(QWidget, "catalogPanel") == [panel]
-    # Native accessibility toggles checked state without a click.
-    child(win, QPushButton, "downloadsNavButton").setChecked(True)
-    assert jobs.isVisible()
-    child(win, QPushButton, "libraryNavButton").setChecked(True)
-    assert child(win, QListWidget, "gameList").isVisible()
 
 
 # --- library: hero, cover grid, measured geometry --------------------------------------
@@ -401,309 +300,3 @@ def test_keyboard_moves_through_the_grid_and_updates_the_feature(qtbot, tmp_path
     assert listing.currentRow() == listing.count() - 1
     for name in ("playButton", "prepareButton", "moreButton", "downloadsNavButton"):
         assert child(win, QPushButton, name).focusPolicy() & Qt.FocusPolicy.TabFocus
-
-
-# --- catalog: cards, artwork, gallery --------------------------------------------------
-
-
-@pytest.fixture
-def art_catalog(tmp_path: Path) -> ArtCatalog:
-    folder = tmp_path / "art"
-    folder.mkdir()
-    return ArtCatalog([dict(e) for e in ENTRIES], folder, indexed=81234)
-
-
-def art_panel(qtbot, catalog, library, size=(1100, 700)) -> CatalogPanel:
-    widget = CatalogPanel(catalog, library)
-    own(qtbot, widget, catalog)
-    widget.resize(*size)
-    widget.show()
-    qtbot.waitUntil(lambda: result_list(widget).count() > 0, timeout=3000)
-    return widget
-
-
-def test_no_artwork_before_catalog_opens(qtbot, tmp_path, library, art_catalog):
-    built = []
-
-    def factory():
-        built.append(1)
-        return art_catalog
-
-    win = create_window(library)
-    win.catalog_service_factory = factory
-    own(qtbot, win, art_catalog)
-    win.show()
-    qtbot.wait(100)
-    assert built == [] and art_catalog.art_calls == []
-
-
-def visible_ids(listing: QListWidget) -> set[str]:
-    view = listing.viewport().rect()
-    return {listing.item(r).data(catalog_module.ROW_ROLE)["id"] for r in range(listing.count())
-            if listing.visualItemRect(listing.item(r)).intersects(view)}
-
-
-def settle_art(qtbot, panel: CatalogPanel, catalog: ArtCatalog) -> None:
-    """Wait until image work is idle and stays idle (batches are chosen after a short delay)."""
-    last = -1
-    while len(catalog.art_calls) != last:
-        last = len(catalog.art_calls)
-        qtbot.waitUntil(lambda: not panel.is_busy(), timeout=5000)
-        qtbot.wait(catalog_module.ART_DELAY_MS * 3)
-
-
-def test_visible_cards_get_cover_art_in_bounded_batches(qtbot, tmp_path, library):
-    folder = tmp_path / "art"
-    folder.mkdir()
-    catalog = ArtCatalog(many_entries(40), folder, indexed=40)
-    panel = art_panel(qtbot, catalog, library)
-    listing = result_list(panel)
-    assert listing.viewMode() == QListView.ViewMode.IconMode
-    qtbot.waitUntil(lambda: len(catalog.art_calls) > 0, timeout=3000)
-    settle_art(qtbot, panel, catalog)
-    on_screen = visible_ids(listing)
-    first = {call[0] for call in catalog.art_calls}
-    assert first and first <= on_screen  # only cards the reader can see
-    assert catalog_module.ART_BATCH == 8 and catalog_module.ART_PARALLEL == 2
-    assert 0 < panel.art_peak <= 8
-    assert catalog.max_in_flight <= 2
-    assert not any(call[2] for call in catalog.art_calls)  # never on the GUI thread
-    from gamedock.ui import cards
-
-    loaded = {listing.item(r).data(catalog_module.ROW_ROLE)["id"]
-              for r in range(listing.count()) if listing.item(r).data(cards.SOURCE_ROLE)}
-    assert loaded == first
-    # Scrolling schedules only the newly visible cards; it is not a crawler.
-    listing.scrollToBottom()
-    qtbot.waitUntil(lambda: len({c[0] for c in catalog.art_calls}) > len(first), timeout=3000)
-    settle_art(qtbot, panel, catalog)
-    later = {call[0] for call in catalog.art_calls} - first
-    assert later <= visible_ids(listing)
-    seen = len(catalog.art_calls)
-    qtbot.wait(400)
-    assert len(catalog.art_calls) == seen
-    assert len({c[0] for c in catalog.art_calls}) < 40
-    assert panel.art_peak <= 8 and catalog.max_in_flight <= 2
-
-
-def test_selected_entry_shows_cover_gallery_and_description(qtbot, library, art_catalog):
-    panel = art_panel(qtbot, art_catalog, library, (1440, 860))
-    select_row(result_list(panel), "Pentacore")
-    cover = child(panel, QLabel, "catalogCover")
-    entry_id = "pentacore-free-download-vi1"
-    qtbot.waitUntil(lambda: cover.property("coverSource") == art_catalog.covers[entry_id],
-                    timeout=3000)
-    shots = [child(panel, QLabel, f"catalogShot{n}") for n in range(3)]
-    qtbot.waitUntil(lambda: all(s.isVisible() and s.property("imageSource") for s in shots),
-                    timeout=3000)
-    assert (entry_id, True, False) in art_catalog.art_calls
-    assert "Resumen corto" in child(panel, QLabel, "catalogDescription").text()
-    assert cover.width() > cover.height()
-
-
-def test_selected_image_failure_keeps_mirrors_and_download(qtbot, library, art_catalog):
-    art_catalog.art_fail.add("pentacore-free-download-vi1")
-    panel = art_panel(qtbot, art_catalog, library)
-    select_row(result_list(panel), "Pentacore")
-    mirrors = child(panel, QComboBox, "catalogMirrorCombo")
-    qtbot.waitUntil(lambda: mirrors.count() == 2, timeout=3000)
-    qtbot.waitUntil(lambda: any(c[0] == "pentacore-free-download-vi1" and c[1]
-                                for c in art_catalog.art_calls), timeout=3000)
-    qtbot.waitUntil(lambda: not panel.is_busy(), timeout=3000)
-    mirrors.setCurrentIndex(0)
-    download = child(panel, QPushButton, "catalogDownloadButton")
-    cover = child(panel, QLabel, "catalogCover")
-    assert mirrors.isVisible() and download.isVisible() and download.isEnabled()
-    assert cover.isVisible() and cover.property("coverSource") == ""
-    assert not cover.pixmap().isNull()  # an intentional placeholder, not a hole
-    assert "imagen rota" not in child(panel, QLabel, "catalogMessage").text()
-
-
-def test_stale_gallery_never_replaces_the_current_selection(qtbot, library, art_catalog):
-    slow = threading.Event()
-    art_catalog.art_gates["pentacore-free-download-vi1"] = slow
-    panel = art_panel(qtbot, art_catalog, library)
-    listing = result_list(panel)
-    select_row(listing, "Pentacore")
-    qtbot.waitUntil(lambda: any(c[0] == "pentacore-free-download-vi1" and c[1]
-                                for c in art_catalog.art_calls), timeout=3000)
-    select_row(listing, "Azure")
-    cover = child(panel, QLabel, "catalogCover")
-    azure = "azure-striker-gunvolt-free-download-vi1"
-    qtbot.waitUntil(lambda: cover.property("coverSource") == art_catalog.covers[azure],
-                    timeout=3000)
-    slow.set()
-    qtbot.waitUntil(lambda: not panel.is_busy(), timeout=3000)
-    assert cover.property("coverSource") == art_catalog.covers[azure]
-    assert child(panel, QLabel, "catalogTitleLabel").text() == "Azure Striker Gunvolt"
-
-
-def test_new_search_drops_stale_card_art(qtbot, library, art_catalog):
-    gate = threading.Event()
-    art_catalog.art_gate_all = gate
-    panel = art_panel(qtbot, art_catalog, library)
-    qtbot.waitUntil(lambda: art_catalog.in_flight > 0, timeout=3000)
-    search = child(panel, QLineEdit, "catalogSearchInput")
-    search.setText("orange")
-    listing = result_list(panel)
-    qtbot.waitUntil(lambda: listing.count() == 1, timeout=3000)
-    gate.set()
-    qtbot.waitUntil(lambda: not panel.is_busy(), timeout=5000)
-    from gamedock.ui import cards
-
-    item = listing.item(0)
-    assert item.text().startswith("100 Percent Orange Juice")
-    source = item.data(cards.SOURCE_ROLE) or ""
-    assert source in ("", art_catalog.covers["100-percent-orange-juice-free-download"])
-
-
-def test_old_catalog_without_artwork_keeps_placeholders(qtbot, library):
-    catalog = FakeCatalog([dict(e) for e in ENTRIES])
-    assert not hasattr(catalog, "artwork")
-    panel = art_panel(qtbot, catalog, library)
-    from gamedock.ui import cards
-
-    listing = result_list(panel)
-    item = listing.item(0)
-    assert not item.data(cards.ART_ROLE).isNull()
-    assert item.data(cards.SOURCE_ROLE) in (None, "")
-    select_row(listing, "Pentacore")
-    assert child(panel, QLabel, "catalogCover").pixmap() is not None
-
-
-@pytest.mark.parametrize("size", SIZES)
-def test_catalog_controls_fit_at_target_sizes(qtbot, library, art_catalog, size):
-    win = make_window(qtbot, library, size, catalog=art_catalog)
-    click(qtbot, child(win, QPushButton, "catalogNavButton"))
-    qtbot.waitUntil(lambda: win.findChild(QWidget, "catalogPanel") is not None, timeout=3000)
-    panel = win.findChild(QWidget, "catalogPanel")
-    qtbot.waitUntil(lambda: result_list(panel).count() > 0, timeout=3000)
-    select_row(result_list(panel), "Pentacore")
-    mirrors = child(panel, QComboBox, "catalogMirrorCombo")
-    qtbot.waitUntil(lambda: mirrors.count() == 2, timeout=3000)
-    settle_layout()
-    assert_inside_and_apart(win, [win.findChild(QWidget, n) for n in (
-        "catalogCover", "catalogTitleLabel", "catalogMirrorCombo", "catalogDownloadButton",
-        "catalogOpenLinkButton")])
-    assert_inside_and_apart(win, [win.findChild(QWidget, n) for n in (
-        "catalogSearchInput", "catalogScanButton")])
-    assert fully_visible_cards(result_list(panel)) >= 3
-
-
-# --- downloads destination -------------------------------------------------------------
-
-
-def jobs_fixture(catalog: FakeCatalog) -> None:
-    entry = catalog.entries["pentacore-free-download-vi1"]
-    catalog.jobs = [
-        make_job(entry, "https://pixeldrain.com/u/a", status="downloaded", bytes_done=2048,
-                 bytes_total=2048, archive_path="/owned/a.zip"),
-        make_job(entry, "https://pixeldrain.com/u/b", status="cancelled", bytes_done=512,
-                 bytes_total=2048),
-        make_job(entry, "https://pixeldrain.com/u/c", status="failed", error="503 del host",
-                 bytes_done=0, bytes_total=None, archive_path="/owned/c.zip"),
-    ]
-
-
-def test_downloads_page_shows_state_bytes_and_progress(qtbot, library, art_catalog):
-    jobs_fixture(art_catalog)
-    panel = art_panel(qtbot, art_catalog, library, (1100, 700))
-    panel.show_downloads()
-    jobs = child(panel, QListWidget, "downloadJobList")
-    qtbot.waitUntil(lambda: jobs.count() == 3, timeout=3000)
-    assert jobs.isVisible()
-    texts = [jobs.item(r).text() for r in range(3)]
-    assert "Descargado" in texts[0] and "2,0 KB" in texts[0]
-    assert "Cancelado" in texts[1] and "512 B" in texts[1]
-    assert "Error" in texts[2] and "503 del host" in texts[2]
-    fractions = [jobs.item(r).data(catalog_module.JOB_FRACTION_ROLE) for r in range(3)]
-    assert fractions[0] == pytest.approx(1.0) and fractions[1] == pytest.approx(0.25)
-    assert [jobs.item(r).data(catalog_module.JOB_STATE_ROLE) for r in range(3)] == [
-        "downloaded", "cancelled", "failed"]
-    jobs.setCurrentRow(2)
-    assert child(panel, QPushButton, "downloadExtractButton").isEnabled()  # retry extraction
-    for name in ("downloadCancelButton", "downloadExtractButton", "downloadRegisterButton"):
-        assert child(panel, QPushButton, name).isVisible()
-
-
-def test_active_download_is_unmistakable_from_the_catalog(qtbot, library, art_catalog):
-    art_catalog.download_gate = threading.Event()
-    win = make_window(qtbot, library, (1100, 740), catalog=art_catalog)
-    click(qtbot, child(win, QPushButton, "catalogNavButton"))
-    qtbot.waitUntil(lambda: win.findChild(QWidget, "catalogPanel") is not None, timeout=3000)
-    panel = win.findChild(QWidget, "catalogPanel")
-    qtbot.waitUntil(lambda: result_list(panel).count() > 0, timeout=3000)
-    select_row(result_list(panel), "Pentacore")
-    mirrors = child(panel, QComboBox, "catalogMirrorCombo")
-    qtbot.waitUntil(lambda: mirrors.count() == 2, timeout=3000)
-    mirrors.setCurrentIndex(0)
-    click(qtbot, child(panel, QPushButton, "catalogDownloadButton"))
-    bar = child(panel, QWidget, "downloadsBar")
-    qtbot.waitUntil(lambda: bar.isVisible() and "512 B" in child(
-        panel, QLabel, "downloadsBarLabel").text(), timeout=3000)
-    badge = child(win, QLabel, "downloadsBadge")
-    assert badge.isVisible() and badge.text() == "1"
-    click(qtbot, child(panel, QPushButton, "catalogShowDownloadsButton"))
-    assert child(win, QPushButton, "downloadsNavButton").isChecked()
-    jobs = child(panel, QListWidget, "downloadJobList")
-    assert jobs.isVisible() and jobs.count() == 1
-    jobs.setCurrentRow(0)
-    click(qtbot, child(panel, QPushButton, "downloadCancelButton"))
-    qtbot.waitUntil(lambda: "Cancelado" in jobs.item(0).text(), timeout=3000)
-    qtbot.waitUntil(lambda: not badge.isVisible(), timeout=3000)
-
-
-@pytest.mark.parametrize("size", SIZES)
-def test_downloads_controls_fit_at_target_sizes(qtbot, library, art_catalog, size):
-    jobs_fixture(art_catalog)
-    win = make_window(qtbot, library, size, catalog=art_catalog)
-    click(qtbot, child(win, QPushButton, "downloadsNavButton"))
-    qtbot.waitUntil(lambda: win.findChild(QWidget, "catalogPanel") is not None, timeout=3000)
-    panel = win.findChild(QWidget, "catalogPanel")
-    jobs = child(panel, QListWidget, "downloadJobList")
-    qtbot.waitUntil(lambda: jobs.count() == 3, timeout=3000)
-    jobs.setCurrentRow(0)
-    settle_layout()
-    assert_inside_and_apart(win, [jobs, child(panel, QPushButton, "downloadCancelButton"),
-                                  child(panel, QPushButton, "downloadExtractButton"),
-                                  child(panel, QPushButton, "downloadRegisterButton")])
-
-
-def test_photo_work_never_blocks_cancel_or_extraction_retry(qtbot, library, art_catalog):
-    jobs_fixture(art_catalog)
-    art_catalog.art_gate_all = threading.Event()  # images never finish on their own
-    art_catalog.download_gate = threading.Event()
-    panel = art_panel(qtbot, art_catalog, library)
-    qtbot.waitUntil(lambda: art_catalog.in_flight > 0, timeout=3000)
-    select_row(result_list(panel), "Pentacore")
-    mirrors = child(panel, QComboBox, "catalogMirrorCombo")
-    qtbot.waitUntil(lambda: mirrors.count() == 2, timeout=3000)
-    mirrors.setCurrentIndex(0)
-    click(qtbot, child(panel, QPushButton, "catalogDownloadButton"))
-    panel.show_downloads()
-    jobs = child(panel, QListWidget, "downloadJobList")
-    qtbot.waitUntil(lambda: jobs.count() == 4 and "512 B" in jobs.item(0).text(), timeout=3000)
-    jobs.setCurrentRow(3)  # the failed extraction with a kept archive
-    assert child(panel, QPushButton, "downloadExtractButton").isEnabled()
-    jobs.setCurrentRow(0)
-    click(qtbot, child(panel, QPushButton, "downloadCancelButton"))
-    qtbot.waitUntil(lambda: "Cancelado" in jobs.item(0).text(), timeout=3000)
-    assert art_catalog.in_flight > 0  # photos still pending, transfer already settled
-
-
-# --- shutdown --------------------------------------------------------------------------
-
-
-def test_close_is_prompt_while_artwork_is_in_flight(qtbot, library, art_catalog):
-    art_catalog.art_gate_all = threading.Event()  # only cancellation ends image work
-    win = make_window(qtbot, library, (1100, 740), catalog=art_catalog)
-    click(qtbot, child(win, QPushButton, "catalogNavButton"))
-    qtbot.waitUntil(lambda: art_catalog.in_flight > 0, timeout=3000)
-    panel = win.findChild(QWidget, "catalogPanel")
-    select_row(result_list(panel), "Pentacore")
-    started = time.monotonic()
-    win.close()
-    qtbot.waitUntil(lambda: not win.isVisible(), timeout=3000)
-    assert time.monotonic() - started < 2.0
-    assert art_catalog.art_cancelled
-    assert not panel.is_busy()

@@ -1,7 +1,7 @@
 # ruff: noqa: F811  (the harness fixture imported from test_redesign_ui is used as an argument)
 """Workspace and Descargas tests for the invariants the old page-level catalog panel pinned (#9).
 
-Each test names the old ``CatalogPanel`` test it replaces. Built on the contract fakes of
+Each test names the removed panel's test it replaces. Built on the contract fakes of
 ``tests/fakes_redesign.py`` through the ``harness`` of ``test_redesign_ui``: offscreen Qt, no
 network, no real game, installer or user data.
 """
@@ -141,6 +141,32 @@ def test_catalog_unavailable_is_reported_in_place(qtbot, tmp_path):
     error = child(win, QLabel, "catalogUnavailableLabel")
     assert error.isVisible() and "catálogo no instalado" in error.text()
     assert win.catalog_panel is None
+    child(win, QPushButton, "libraryNavButton").click()
+    assert child(win, QListWidget, "gameList").isVisible()
+    win.close()
+    qtbot.waitUntil(lambda: not win.isVisible(), timeout=5000)
+
+
+def test_a_catalog_without_the_grouped_api_is_reported_in_place(qtbot, tmp_path):
+    # replaces test_redesign_ui::test_legacy_catalog_service_keeps_the_page_level_panel: the
+    # page-level fallback is gone, so a catalog without search_games is not supported
+    class PageCatalog:  # the pre-redesign surface only
+        def stats(self):
+            return {"indexed": 0, "last_sync": "", "complete": False}
+
+        def search(self, query="", limit=80, offset=0):
+            return {"items": [], "matched": 0, "indexed": 0, "next_offset": None}
+
+    win = MainWindow(FakeGameService(tmp_path / "lib", games=1))
+    win.catalog_service_factory = PageCatalog
+    qtbot.addWidget(win)
+    win.show()
+    child(win, QPushButton, "catalogNavButton").click()
+    error = child(win, QLabel, "catalogUnavailableLabel")
+    assert error.isVisible() and "search_games" in error.text()
+    assert win.catalog_panel is None
+    child(win, QPushButton, "downloadsNavButton").click()  # Descargas lives in the workspace
+    assert error.isVisible() and win.catalog_panel is None
     child(win, QPushButton, "libraryNavButton").click()
     assert child(win, QListWidget, "gameList").isVisible()
     win.close()
@@ -346,19 +372,22 @@ def test_pending_art_never_blocks_cancel_or_reintentar(harness, qtbot):
     gate_art(h.catalog, gate)
     panel = open_catalog(qtbot, h)
     qtbot.waitUntil(lambda: bool(panel.art_running()), timeout=3000)
+    def row():  # looked up each time: the provisional row is re-keyed by the first snapshot
+        rows = install_rows(panel)
+        return rows[0] if len(rows) == 1 else None
+
     try:
-        panel.start_install("game1", "e1-0", title="Cinder Valley")
         h.window.show_downloads()
-        qtbot.waitUntil(lambda: bool(install_rows(panel))
-                        and child(install_rows(panel)[0], QPushButton, "installCancelButton").isVisible(),
-                        timeout=3000)
-        row = install_rows(panel)[0]
-        child(row, QPushButton, "installCancelButton").click()
-        qtbot.waitUntil(lambda: row.property("stage") == "cancelled"
-                        and child(row, QPushButton, "installRetryButton").isVisible(), timeout=3000)
+        qtbot.waitUntil(lambda: not panel.downloads.is_busy(), timeout=3000)  # persisted installs read
+        panel.start_install("game1", "e1-0", title="Cinder Valley")
+        qtbot.waitUntil(lambda: row() is not None and row().property("stage") not in ("", "queued")
+                        and child(row(), QPushButton, "installCancelButton").isVisible(), timeout=3000)
+        child(row(), QPushButton, "installCancelButton").click()
+        qtbot.waitUntil(lambda: row() is not None and row().property("stage") == "cancelled"
+                        and child(row(), QPushButton, "installRetryButton").isVisible(), timeout=3000)
         assert panel.art_running()  # the photos are still pending; the transfer already settled
-        child(row, QPushButton, "installRetryButton").click()
-        qtbot.waitUntil(lambda: row.property("stage") == "ready", timeout=5000)
+        child(row(), QPushButton, "installRetryButton").click()
+        qtbot.waitUntil(lambda: row() is not None and row().property("stage") == "ready", timeout=5000)
         assert panel.art_running()
     finally:
         gate.set()

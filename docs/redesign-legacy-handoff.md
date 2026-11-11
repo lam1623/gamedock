@@ -5,13 +5,13 @@ Brief: `docs/evidence/2026-11-10-redesign/legacy-brief.md`.
 
 ## Milestone 1: inventory of what the old panel's tests pin
 
-Every test that constructs `CatalogPanel` (directly, or through `MainWindow` with a catalog fake
+Every test that constructs the old panel of `ui/catalog.py` (directly, or through `MainWindow` with a catalog fake
 that lacks `search_games`, which is the fallback in `ui/window.py`). One line each: the test, what
 it pins, and the test on the new path (catalog workspace `ui/catalog_games.py`, Descargas
 `ui/downloads_view.py`, `InstallService`) that already pins it, "none", or "dropped" with the
 reason. "none" rows are the work of milestone 2.
 
-### `tests/test_catalog_ui.py` (20 tests, every one through `CatalogPanel` or its fallback)
+### `tests/test_catalog_ui.py` (20 tests, every one through the old panel or its fallback)
 
 | # | Old test | Pins | New path |
 |---|----------|------|----------|
@@ -59,7 +59,7 @@ reason. "none" rows are the work of milestone 2.
 
 | # | Old test | Pins | New path |
 |---|----------|------|----------|
-| 35 | `select_entry` helper (`ROW_ROLE`) | nothing: unused helper | dropped (no caller) |
+| 35 | `select_entry` helper (the old row role) | nothing: unused helper | dropped (no caller) |
 | 36 | `test_ui_retries_extraction_after_a_real_cancel_and_after_reopening` | a real cancel during extraction keeps the archive, writes no tree, offers the retry; after reopening the app the retry extracts to ready | none (`test_install_pipeline::test_restart_mid_stage_...` crashes before `extract` runs, not during it, and has no Qt) |
 | 37 | `test_ui_retries_extraction_after_a_recoverable_failure` | a transient "no space" extraction failure keeps the archive and the retry extracts | none |
 | 38 | `test_ui_never_offers_extraction_for_a_failed_download_without_an_archive` | a failed download with no archive is never extracted | none |

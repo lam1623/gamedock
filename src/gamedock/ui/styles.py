@@ -1,15 +1,15 @@
 """The one Qt style sheet, built from :mod:`gamedock.ui.tokens`.
 
-The legacy constant names (``INK``, ``GOLD``, ``ON_GOLD``...) stay as aliases of the new tokens
-so the page-level catalog panel and the dialogs written before the redesign pick up the new
-identity without a second palette: ``GOLD`` is now the violet accent.
+The legacy constant names (``INK``, ``GOLD``...) stay as aliases of the new tokens so the
+dialogs written before the redesign pick up the new identity without a second palette: ``GOLD``
+is now the violet accent.
 """
 
 from __future__ import annotations
 
 from gamedock.ui import tokens as t
 
-# --- legacy aliases (read by catalog.py, dialogs.py, cards.py, art.py) --------------------
+# --- legacy aliases (read by dialogs.py, cards.py, art.py) --------------------------------
 INK = t.BG
 SURFACE = t.PANEL
 RAISED = t.SURFACE
@@ -20,7 +20,6 @@ TEXT_FAINT = t.TEXT_3
 GOLD = t.ACCENT
 GOLD_HOVER = t.ACCENT
 GOLD_MUTED = t.TEXT_2
-ON_GOLD = t.ON_ACCENT
 ERROR = t.FAIL
 
 SIDEBAR_W = t.SIDEBAR_W
@@ -215,26 +214,14 @@ QLabel#viewTitle {{ font-size: {t.TITLE_PX}px; font-weight: 600; }}
 QLabel#detailName {{ font-size: {t.HERO_TITLE_PX}px; font-weight: 700; }}
 QLabel#detailFacts {{ color: {t.TEXT_2}; font-size: {t.SECONDARY_PX}px; }}
 QLabel#detailStatus {{ font-size: {t.BODY_PX}px; font-weight: 600; }}
-QLabel#catalogTitleLabel {{ font-size: 22px; font-weight: 700; }}
-QLabel#catalogDescription {{ color: {t.TEXT_2}; font-size: {t.BODY_PX}px; }}
-QFrame#catalogDetail {{
-    background: {t.PANEL}; border: 1px solid {t.LINE_RGBA}; border-radius: {t.RADIUS_L}px;
-}}
-QWidget#heroInfo, QWidget#catalogGallery {{ background: transparent; }}
-QLabel#catalogCover, QLabel[role="shot"] {{
-    background: {t.SURFACE}; border: none; border-radius: {t.RADIUS_S}px;
-}}
+QWidget#heroInfo {{ background: transparent; }}
 QListWidget {{ background: transparent; border: none; outline: none; }}
-QListWidget#gameList, QListWidget#catalogResultList, QListWidget#catalogGrid {{
+QListWidget#gameList, QListWidget#catalogGrid {{
     background: transparent; border: none; padding: 0; outline: none;
 }}
-QListWidget#gameList:focus, QListWidget#catalogResultList:focus, QListWidget#catalogGrid:focus {{
+QListWidget#gameList:focus, QListWidget#catalogGrid:focus {{
     border: none;
 }}
-QFrame#downloadsBar {{
-    background: {t.PANEL}; border: 1px solid {t.LINE_STRONG}; border-radius: {t.RADIUS_M}px;
-}}
-QFrame#downloadActions {{ background: {t.PANEL}; border: 1px solid {t.LINE_RGBA}; border-radius: {t.RADIUS_M}px; }}
 QProgressBar {{ background: {t.SURFACE}; border: none; border-radius: 2px; max-height: 4px; }}
 QProgressBar::chunk {{ background: {t.GRADIENT_QSS}; border-radius: 2px; }}
 QProgressBar[role="thin"] {{ background: {t.SURFACE}; border: none; border-radius: 2px; }}

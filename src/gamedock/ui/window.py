@@ -702,6 +702,8 @@ class MainWindow(QMainWindow):
             return
         try:
             catalog_service = self.catalog_service()
+            if not supports(catalog_service, "search_games"):  # the workspace needs the grouped API
+                raise NotImplementedError("search_games")
         except Exception as exc:  # noqa: BLE001 - shown in place; the library stays usable
             text = self.catalog_text("catalog.unavailable", message=str(exc) or type(exc).__name__)
             self.catalog_unavailable.setText(text)
@@ -720,22 +722,15 @@ class MainWindow(QMainWindow):
         self.catalog_panel = panel
 
     def _make_catalog_panel(self, catalog_service: Any) -> QWidget:
-        if supports(catalog_service, "search_games"):
-            from gamedock.ui.catalog_games import CatalogWorkspace
+        from gamedock.ui.catalog_games import CatalogWorkspace
 
-            workspace = CatalogWorkspace(catalog_service, self.service, self.install_service,
-                                         self.images, self.tr_.language, self.catalog_page)
-            workspace.library_changed.connect(self._on_library_changed)
-            workspace.play_requested.connect(self.play_game)
-            workspace.install_started.connect(self._on_install_started)
-            workspace.set_library(list(self._games.values()))
-            return workspace
-        # The catalog service still lacks the grouped API: keep the page-level catalog.
-        from gamedock.ui.catalog import CatalogPanel
-
-        host = CatalogPanel(catalog_service, self.service, self.tr_.language, self.catalog_page)
-        host.setContentsMargins(PAD_X - 9, 0, PAD_X - 9, 12)
-        return host
+        workspace = CatalogWorkspace(catalog_service, self.service, self.install_service,
+                                     self.images, self.tr_.language, self.catalog_page)
+        workspace.library_changed.connect(self._on_library_changed)
+        workspace.play_requested.connect(self.play_game)
+        workspace.install_started.connect(self._on_install_started)
+        workspace.set_library(list(self._games.values()))
+        return workspace
 
     def _on_library_changed(self, game_id: str) -> None:
         """An install finished: refresh the library in place (the reader stays where they are)."""
