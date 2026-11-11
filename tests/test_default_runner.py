@@ -314,6 +314,7 @@ def _open_settings(qtbot, win):
     dialog = _dialog(win)
     combo = dialog.findChild(QComboBox, "setting_default_runtime_id")
     assert combo is not None
+    dialog.tabs["system"].click()  # «Proton por defecto» lives beside the runners in Sistema
     qtbot.waitUntil(lambda: combo.count() > 0 and combo.isEnabled() and dialog._default_ready(), timeout=8000)
     settle()
     return dialog, combo
@@ -462,10 +463,12 @@ def _field_width(combo: QComboBox) -> int:
 
 
 def _cut(widgets) -> list[str]:
+    from gamedock.ui.widgets import ElideLabel
+
     problems = []
     for label in widgets:
-        if not label.isVisible() or not label.text():
-            continue
+        if not label.isVisible() or not label.text() or isinstance(label, ElideLabel):
+            continue  # an ElideLabel ends long paths in an ellipsis on purpose
         if label.wordWrap():
             if label.heightForWidth(label.width()) > label.height() + 1:
                 problems.append(f"{label.objectName() or label.text()[:24]} clipped")

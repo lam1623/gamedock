@@ -288,7 +288,10 @@ class SoftwarePage(QWidget):
         lines.addWidget(name)
         where = text("where.compat") if runner.get("source") == "compatibilitytools.d" else ""
         place = text(f"where.{runner.get('backend', 'native')}")
-        lines.addWidget(_label(" · ".join(p for p in (place, where) if p), "caption"))
+        default = text("where.default") if runner.get("default") else ""  # #13: the Settings default
+        caption = _label(" · ".join(p for p in (place, where, default) if p), "caption")
+        caption.setObjectName("runnerCell:place")
+        lines.addWidget(caption)
         self.grid.addWidget(name_box, row, 0)
 
         values = {"version": runner.get("version", ""), "wine": runner.get("wine", ""),
@@ -759,8 +762,8 @@ class GameSoftwareSection(QWidget):
             combo.addItem(text("game.auto.none"), "auto")
         else:
             first = next((r for r in info.get("runners") or [] if r.get("available")), None)
-            combo.addItem(text("game.auto"), "auto")
-            auto_name = auto_name or (first or {}).get("name", "")
+            combo.addItem(text("game.auto"), "auto")  # «Por defecto»: the runner chosen in Settings
+            auto_name = auto_name or (info.get("default") or {}).get("name") or (first or {}).get("name", "")
         model = combo.model()
         for runner in info.get("runners") or []:
             label = runner.get("name", runner.get("id", ""))
@@ -778,7 +781,7 @@ class GameSoftwareSection(QWidget):
         if current:
             versions = {"wine": current.get("wine") or "?", "dxvk": short_version(current.get("dxvk", "")) or "?",
                         "vkd3d": short_version(current.get("vkd3d", "")) or "?"}
-            if info.get("auto") and auto_name:  # say which runner Automático resolves to
+            if info.get("auto") and auto_name:  # say which runner Por defecto resolves to
                 self.layers_label.setText(text("game.layers.auto", name=auto_name, **versions))
             else:
                 self.layers_label.setText(text("game.layers", **versions))

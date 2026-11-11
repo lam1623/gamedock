@@ -257,6 +257,12 @@ STRINGS: dict[str, dict[str, str]] = {
         "page.profile": "Perfil",
         "page.installed": "Versión",
         "tip.details": "Abre la página del juego.",
+        # #13 default runner
+        "settings.group.proton": "Proton",
+        "settings.default_runtime": "Proton por defecto",
+        "settings.default_runtime.note": "Lo usan los juegos sin Proton propio.",
+        "settings.default_runtime.missing": "{name} ya no está instalado; se usa {used}.",
+        "settings.default_runtime.none": "Ningún Proton disponible",
     },
     "en": {
         "app.title": "GameDock",
@@ -508,6 +514,12 @@ STRINGS: dict[str, dict[str, str]] = {
         "page.profile": "Profile",
         "page.installed": "Release",
         "tip.details": "Opens the game's page.",
+        # #13 default runner
+        "settings.group.proton": "Proton",
+        "settings.default_runtime": "Default Proton",
+        "settings.default_runtime.note": "Used by games without their own Proton.",
+        "settings.default_runtime.missing": "{name} is no longer installed; using {used}.",
+        "settings.default_runtime.none": "No Proton available",
     },
 }
 
