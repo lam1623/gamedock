@@ -11,12 +11,14 @@ test). For each kind the probe counts games and pages, gives real examples, and 
 whose first page (the card, "Recomendada", the update check) the candidate would change. The kinds (issue #18):
 
 4. day_build_steam: a "Build DDMMYYYY" read as a day (#17) whose trusted lastmod is within CLOCK_LATE of the build
-   clock's date for that number and more than a year after the day it spells. Candidate: read it as a Steam build.
+   clock's date for that number and more than a year after the day it spells. Candidate: read it as a Steam build,
+   unless the page is the 0xdeadcode group's (candidate_clock_only: whatever the group).
 3. ymd_build: a "Build YYYYMMDD" (a valid day from 2014). Candidate: read it as that day when the page was posted
    0..60 days after the day and the build clock dates the number (if at all) more than CLOCK_LATE after the post.
 1. decimal: two-part dotted versions of one major whose minors differ in length (0.956 / 0.98), where the integer
    reading (the tree's) and the decimal reading order some pair differently. Candidate: read the game's two-part
-   versions as decimals when its trusted page dates agree with the decimal order more often than the integer order.
+   versions as decimals when two or more pairs of trusted page dates (different days) agree with the decimal order
+   and none with the integer order (candidate_more_decimal_than_integer_votes: more decimal than integer votes).
 2. number_beside_dotted: a plain number (no counter of the family, no date) in a game with dotted versions. Kinds:
    the same digits as a dotted sibling (one release posted twice), the dot dropped (same digit count and first part
    as a dotted sibling), others. Candidate: read a dot-dropped number with its sibling's part widths.
@@ -69,6 +71,11 @@ def copy(source: str, scratch: Path) -> Path:
     return data
 
 
+def deadcode_page(row) -> bool:
+    """A page of the 0xdeadcode group, which names its builds by day (#17: 502 of its 507 day-shaped builds)."""
+    return "0xdeadc" in row["grp"].casefold() or "0xdeadc" in row["url"].casefold()
+
+
 def game_batch(rows, catalog) -> set:
     """Pages of one game in a per-game re-date run (as _rank_keys reads it)."""
     dated = sorted((catalog._stamp(r["lastmod"]), r["id"]) for r in rows if catalog._stamp(r["lastmod"]) is not None)
@@ -91,8 +98,8 @@ class Probe:
         return (self.catalog._stamp(row["lastmod"]) is not None and row["lastmod"][:16] not in self.batches
                 and row["id"] not in in_batch)
 
-    def first_pages(self, candidate=None) -> dict[str, str]:
-        """game -> id of its first page, under the tree's reading or with `candidate(rows, identities)` on top."""
+    def first_pages(self, candidate=None) -> dict[str, list[str]]:
+        """game -> its page ids newest first, under the tree's reading or with `candidate(rows, identities)` on top."""
         out = {}
         try:
             for key, rows in self.games.items():
@@ -101,23 +108,30 @@ class Probe:
                         return candidate(rows, self.tree_identities(releases))
                     self.titles.release_identities = patched
                 keys = self.catalog._rank_keys(rows, self.batches, self.clock)
-                out[key] = max(keys, key=keys.get)
+                out[key] = sorted(keys, key=keys.get, reverse=True)
         finally:
             self.titles.release_identities = self.tree_identities
         return out
 
     def changes(self, base, candidate, limit=60) -> dict:
         new = self.first_pages(candidate)
-        changed = []
-        for key, entry in new.items():
-            if entry != base[key]:
-                rows = {r["id"]: r for r in self.games[key]}
-                old, now = rows[base[key]], rows[entry]
+        changed, reordered = [], []
+        for key, order in new.items():
+            rows = {r["id"]: r for r in self.games[key]}
+            if order != base[key]:
+                moved = [[slug(rows[e]["url"]), base[key].index(e) + 1, place + 1]
+                         for place, e in enumerate(order) if base[key].index(e) != place]
+                reordered.append({"game": key, "pages": len(rows), "moved_old_new_place": moved[:8]})
+            if order[0] != base[key][0]:
+                old, now = rows[base[key][0]], rows[order[0]]
                 changed.append({"game": key, "pages": len(rows),
                                 "old": [slug(old["url"]), old["label"], old["lastmod"][:10]],
-                                "new": [slug(now["url"]), now["label"], now["lastmod"][:10]]})
+                                "new": [slug(now["url"]), now["label"], now["lastmod"][:10]],
+                                "old_place_now": order.index(base[key][0]) + 1})
         changed.sort(key=lambda e: e["game"])
-        return {"changed_first_page": len(changed), "changed": changed[:limit]}
+        reordered.sort(key=lambda e: e["game"])
+        return {"changed_first_page": len(changed), "games_reordered": len(reordered), "changed": changed[:limit],
+                "reordered": reordered[:limit]}
 
     # --- kind 4: day-shaped Steam builds -------------------------------------------------------------------------
     def kind4(self, base) -> dict:
@@ -131,7 +145,7 @@ class Probe:
                     continue
                 pages += 1
                 games.add(key)
-                deadcode = "0xdeadc" in row["grp"].casefold() or "0xdeadc" in row["url"].casefold()
+                deadcode = deadcode_page(row)
                 by_group["0xdeadcode" if deadcode else "other"] += 1
                 if self.fits_steam(row, in_batch):
                     fits.append({"game": key, "slug": slug(row["url"]), "lastmod": row["lastmod"][:10],
@@ -143,13 +157,15 @@ class Probe:
                 if posted is not None and spelled is not None:
                     gaps["over_a_year_after_the_day" if posted - spelled > 365 * DAY else "within_a_year"] += 1
 
-        def candidate(rows, identities):
+        def candidate(rows, identities, any_group=False):
             in_batch = game_batch(rows, self.catalog)
             return [("build", r["build"].zfill(12)) if scheme == "date" and r["build"] and self.fits_steam(r, in_batch)
+                    and (any_group or not deadcode_page(r))
                     else (scheme, value) for r, (scheme, value) in zip(rows, identities, strict=True)]
 
         return {"pages_read_as_days": pages, "games": len(games), "by_group": dict(by_group),
                 "posted_vs_spelled_day": dict(gaps), "fit_steam_build": fits,
+                "candidate_clock_only": self.changes(base, lambda rows, ids: candidate(rows, ids, any_group=True)),
                 "candidate": self.changes(base, candidate)}
 
     def fits_steam(self, row, in_batch) -> bool:
@@ -211,22 +227,27 @@ class Probe:
             if len(examples) < 40:
                 examples.append({"game": key, **vote})
 
-        def candidate(rows, identities):
+        def candidate(rows, identities, test=lambda v: v["decimal"] >= 2 and not v["integer"]):
             vote = self.decimal_votes(rows)
-            if not vote or vote["decimal"] <= vote["integer"]:
+            if not vote or not test(vote):
                 return identities
             return [("dotted", self.decimal_value(r["version"])) if scheme == "dotted" and self.two_part(r)
                     else (scheme, value) for r, (scheme, value) in zip(rows, identities, strict=True)]
 
+        loose = self.changes(base, lambda rows, ids: candidate(rows, ids, lambda v: v["decimal"] > v["integer"]))
         return {"games": len(games), "pages": sum(g["pages"] for g in games.values()), **votes_total,
-                "examples": examples, "candidate": self.changes(base, candidate)}
+                "examples": examples,
+                "candidate_more_decimal_than_integer_votes": {k: loose[k] for k in ("changed_first_page",
+                                                                                   "games_reordered", "changed")},
+                "candidate": self.changes(base, candidate)}
 
     def two_part(self, row) -> bool:
         return not row["build"] and bool(TWO_PART.fullmatch(row["version"]))
 
     def decimal_value(self, version: str) -> str:
         major, minor, suffix = TWO_PART.fullmatch(version).groups()
-        return self.titles.version_sort(f"{major}.{minor.ljust(12, '0')}{suffix}")
+        # a shorter minor sorts below its zero extension (3.2 < 3.20), as in the dotted reading
+        return self.titles.version_sort(f"{major}.{minor.ljust(12, '0')}{len(minor):02d}{suffix}")
 
     def decimal_votes(self, rows) -> dict | None:
         """Pairs of two-part versions (same major, differing minor lengths) whose two readings disagree, and how
@@ -329,7 +350,7 @@ def main(source: str, scratch: str, out: str) -> None:
     started = time.monotonic()
     base = probe.first_pages()
     stored = {key: max(rs, key=lambda r: r["rank_key"])["id"] for key, rs in games.items()}
-    result["recomputed_first_pages_equal_stored"] = sum(base[k] == stored[k] for k in games) == len(games)
+    result["recomputed_first_pages_equal_stored"] = sum(base[k][0] == stored[k] for k in games) == len(games)
     result["rank_all_games_seconds"] = round(time.monotonic() - started, 2)
     result["kind4_day_shaped_steam_builds"] = probe.kind4(base)
     result["kind3_ymd_builds"] = probe.kind3(base)
