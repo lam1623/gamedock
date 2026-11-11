@@ -82,7 +82,7 @@ def home(tmp_path: Path) -> Path:
            VDF_LIBS % (VDF_LIB % (0, native) + VDF_LIB % (1, second)))
     _runtime(native / "steamapps", "1628350", "SteamLinuxRuntime_sniper")
     _proton(second / "steamapps" / "common" / "Proton 9.0 (Beta)", version="proton-9.0-4",
-            wine="wine-9.0", dxvk="v2.4-1-gaaa", vkd3d="v2.13", require="1628350", lib="lib64")
+            wine="wine-9.0", dxvk="v2.4-1-gaaa1234", vkd3d="v2.13", require="1628350", lib="lib64")
     _write(second / "steamapps" / "libraryfolders.vdf", VDF_LIBS % "")
     return home
 
@@ -125,7 +125,7 @@ def test_compatibilitytools_and_native_libraries_are_found(home):
     assert ge["version"] == "GE-Proton10-25" and ge["wine"] == "10.0-GE"
     assert ge["runtime"] == "SteamLinuxRuntime_sniper" and ge["available"] is True
     beta = _runner(found, "Proton 9.0 (Beta)")
-    assert beta["backend"] == "native" and beta["wine"] == "9.0" and beta["dxvk"] == "v2.4-1-gaaa"
+    assert beta["backend"] == "native" and beta["wine"] == "9.0" and beta["dxvk"] == "v2.4-1-gaaa1234"
     assert beta["id"] == "native:Proton 9.0 (Beta)" and beta["available"] is True
 
 

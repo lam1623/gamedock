@@ -11,9 +11,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QFont, QStandardItemModel
 from PySide6.QtWidgets import (
+    QComboBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -26,7 +27,7 @@ from PySide6.QtWidgets import (
 
 from gamedock.ui import fonts
 from gamedock.ui import tokens as t
-from gamedock.ui.software_strings import SoftwareText, short_version
+from gamedock.ui.software_strings import STRINGS, SoftwareText, short_version
 from gamedock.ui.widgets import ElideLabel, StatusDot, icon_button
 from gamedock.ui.workers import UNSUPPORTED, TaskRunner, guarded, supports
 
@@ -62,6 +63,12 @@ def _clear(layout) -> None:
             widget.deleteLater()
         elif item.layout() is not None:
             _clear(item.layout())
+
+
+def _named_with_version(dep: dict) -> bool:
+    version = str(dep.get("version") or "")
+    base = version[:-2] if version.endswith(".0") else version
+    return not version or base in str(dep.get("name") or "")
 
 
 def runner_state(runner: dict) -> str:
@@ -347,7 +354,16 @@ class SoftwarePage(QWidget):
 
 
 class GameSoftwareSection(QWidget):
-    """One game's software on its page: runner, renderer, translation layers, prefix dependencies."""
+    """One game's software on its page: runner, renderer, translation layers, prefix dependencies.
+
+    Hidden until the first read arrives. Choosing a runner or a renderer saves it to the record with
+    ``set_game_software`` (the next Jugar and Preparar read it) and emits ``record_changed`` with the
+    saved record, so the page hosting the section can redraw its facts line.
+    """
+
+    record_changed = Signal(dict)
+
+    DEPS_SHOWN = 3
 
     def __init__(self, service, game_id: str, language: str = "es", parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -355,8 +371,282 @@ class GameSoftwareSection(QWidget):
         self.service = service
         self.game_id = game_id
         self.language = language
-        self.hide()  # nothing to show until #13
+        self.text = SoftwareText(language)
+        self.tasks = TaskRunner(self, max_threads=1)
+        self.info: dict | None = None
+        self._again = False
+        self._build()
+        self.hide()  # nothing to show until the first read arrives
+
+    # --- layout ------------------------------------------------------------------------
+
+    def _build(self) -> None:
+        text = self.text
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(8)
+        head = QHBoxLayout()
+        head.setSpacing(8)
+        self.title = _label(text("game.title"), "section", name="gameSoftwareTitle")
+        head.addWidget(self.title)
+        head.addStretch(1)
+        self.info_button = icon_button("info", "gameSoftwareInfo", text("sw.info"), size=28)
+        self.info_button.setCheckable(True)
+        head.addWidget(self.info_button)
+        outer.addLayout(head)
+
+        self.panel = QFrame()
+        self.panel.setObjectName("gameSoftwarePanel")
+        self.panel.setProperty("role", "panel")
+        self.grid = QGridLayout(self.panel)
+        self.grid.setContentsMargins(16, 12, 16, 12)
+        self.grid.setHorizontalSpacing(20)
+        self.grid.setVerticalSpacing(10)
+        self.grid.setColumnMinimumWidth(0, 150)
+        self.grid.setColumnStretch(1, 1)
+        outer.addWidget(self.panel)
+
+        self.linux_label = _label(text("game.linux"), "secondary", name="gameSoftwareLinux", wrap=True)
+        self.runner_combo = self._combo("gameRunnerCombo", text("game.runner"))
+        self.runner_combo.activated.connect(self._runner_chosen)
+        self.layers_label = _label("", "caption", name="gameSoftwareLayers")
+        self.renderer_combo = self._combo("gameRendererCombo", text("game.renderer"))
+        self.renderer_combo.activated.connect(self._renderer_chosen)
+        self.renderer_fixed = _label(text("game.renderer.fixed"), "secondary", name="gameRendererFixed")
+        self.d3d_label = _label("", "secondary", name="gameSoftwareDirect3D", wrap=True)
+        self.prefix_label = _label("", "secondary", name="gameSoftwarePrefix", wrap=True)
+        self.deps_label = _label("", "secondary", name="gameSoftwareDeps", wrap=True)
+        self.dlls_label = _label("", "caption", name="gameSoftwareDlls", wrap=True)
+        self.details = _label("", "caption", name="gameSoftwareDetails", wrap=True, selectable=True)
+        self.details.hide()
+        self.info_button.toggled.connect(self.details.setVisible)
+        self.status = _label("", "caption", name="gameSoftwareStatus", wrap=True)
+        self.status.hide()
+
+        runner_box = self._stack(self.runner_combo, self.layers_label)
+        renderer_box = self._stack(self.renderer_combo, self.renderer_fixed)
+        deps_box = self._stack(self.deps_label, self.dlls_label, self.details)
+        self.rows: dict[str, tuple[QLabel, QWidget]] = {}
+        for index, (key, widget) in enumerate((
+                ("linux", self.linux_label), ("runner", runner_box), ("renderer", renderer_box),
+                ("direct3d", self.d3d_label), ("prefix", self.prefix_label), ("deps", deps_box))):
+            name = _label("" if key == "linux" else text(f"game.{key}"), "muted")
+            name.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+            name.setContentsMargins(0, 8 if key in ("runner", "renderer") else 0, 0, 0)
+            self.grid.addWidget(name, index, 0, Qt.AlignmentFlag.AlignTop)
+            self.grid.addWidget(widget, index, 1)
+            self.rows[key] = (name, widget)
+        outer.addWidget(self.status)
+
+    def _combo(self, name: str, accessible: str) -> QComboBox:
+        combo = QComboBox()
+        combo.setObjectName(name)
+        combo.setAccessibleName(accessible)
+        combo.setMinimumHeight(t.CONTROL_H)
+        combo.setMaximumWidth(420)
+        combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        return combo
+
+    @staticmethod
+    def _stack(*widgets: QWidget) -> QWidget:
+        box = QWidget()
+        box.setProperty("role", "clear")
+        lines = QVBoxLayout(box)
+        lines.setContentsMargins(0, 0, 0, 0)
+        lines.setSpacing(4)
+        for widget in widgets:
+            lines.addWidget(widget)
+        return box
+
+    def _show_row(self, key: str, visible: bool) -> None:
+        name, widget = self.rows[key]
+        name.setVisible(visible)
+        widget.setVisible(visible)
+
+    # --- data --------------------------------------------------------------------------
 
     def refresh(self, game: dict) -> None:
         """The game page calls this with the current record whenever it changes."""
-        self.game_id = str(game.get("id") or self.game_id)
+        new_id = str(game.get("id") or self.game_id)
+        if new_id != self.game_id:
+            self.info = None
+            self.hide()
+        self.game_id = new_id
+        if not supports(self.service, "game_software"):
+            return
+        if self.tasks.is_busy("read"):
+            self._again = True
+            return
+        game_id = self.game_id
+        self.tasks.start("read", guarded(lambda: self.service.game_software(game_id)),
+                         lambda result: self._loaded(game_id, result), self._failed)
+
+    def _loaded(self, game_id: str, result: Any) -> None:
+        if self._again:
+            self._again = False
+            self.refresh({"id": self.game_id})
+            if game_id != self.game_id:
+                return
+        if result is UNSUPPORTED or not isinstance(result, dict) or game_id != self.game_id:
+            return
+        self.info = result
+        self._render(result)
+        self.show()
+
+    def _failed(self, message: str) -> None:
+        self._again = False
+        self._set_status(self.text("game.error", message=message), error=True)
+        self.show()
+
+    def _set_status(self, message: str, *, error: bool = False) -> None:
+        self.status.setText(message)
+        self.status.setProperty("role", "error" if error else "caption")
+        self.status.style().unpolish(self.status)
+        self.status.style().polish(self.status)
+        self.status.setVisible(bool(message))
+
+    # --- render ------------------------------------------------------------------------
+
+    def _render(self, info: dict) -> None:
+        windows = info.get("platform") == "windows"
+        self._show_row("linux", not windows)
+        for key in ("runner", "renderer", "prefix", "deps"):
+            self._show_row(key, windows)
+        self.info_button.setVisible(windows)
+        self._render_direct3d(info.get("direct3d") or {})
+        if not windows:
+            return
+        self._render_runner(info)
+        self._render_renderer(info)
+        self._render_prefix(info.get("prefix") or {})
+
+    def _render_runner(self, info: dict) -> None:
+        text = self.text
+        combo = self.runner_combo
+        combo.blockSignals(True)
+        combo.clear()
+        current = info.get("runner") or {}
+        auto_name = current.get("name", "") if info.get("auto") else ""
+        if info.get("auto") and not current:
+            combo.addItem(text("game.auto.none"), "auto")
+        else:
+            first = next((r for r in info.get("runners") or [] if r.get("available")), None)
+            combo.addItem(text("game.auto", name=auto_name or (first or {}).get("name", "")), "auto")
+        model = combo.model()
+        for runner in info.get("runners") or []:
+            label = runner.get("name", runner.get("id", ""))
+            if runner.get("version") and runner["version"] != label:
+                label = f"{label} · {runner['version']}"
+            if not runner.get("available"):
+                label = text("game.runner.gone", name=runner.get("name", runner.get("id", "")))
+            combo.addItem(label, runner.get("id"))
+            if not runner.get("available") and isinstance(model, QStandardItemModel):
+                model.item(combo.count() - 1).setEnabled(False)
+        index = combo.findData("auto" if info.get("auto") else info.get("runtime_id"))
+        combo.setCurrentIndex(max(0, index))
+        combo.blockSignals(False)
+        if current:
+            self.layers_label.setText(text(
+                "game.layers", wine=current.get("wine") or "?", dxvk=short_version(current.get("dxvk", "")) or "?",
+                vkd3d=short_version(current.get("vkd3d", "")) or "?"))
+        self.layers_label.setVisible(bool(current))
+
+    def _render_renderer(self, info: dict) -> None:
+        text = self.text
+        choices = list(info.get("renderers") or ["auto"])
+        combo = self.renderer_combo
+        combo.blockSignals(True)
+        combo.clear()
+        for value in choices:
+            combo.addItem(text(f"renderer.{value}"), value)
+        current = info.get("renderer", "auto")
+        if combo.findData(current) < 0 and len(choices) > 1:
+            combo.addItem(text(f"renderer.{current}") if current in ("dx11", "dx12", "vulkan") else current,
+                          current)
+        combo.setCurrentIndex(max(0, combo.findData(current)))
+        combo.blockSignals(False)
+        selectable = len(choices) > 1
+        combo.setVisible(selectable)
+        self.renderer_fixed.setVisible(not selectable)
+
+    def _render_direct3d(self, d3d: dict) -> None:
+        text = self.text
+        apis = text.join([text(f"api.{api}") for api in d3d.get("apis") or [] if f"api.{api}" in STRINGS["es"]])
+        how = d3d.get("how", "")
+        if how == "unreal-rhi":
+            line = text("game.d3d.unreal", apis=apis)
+        elif how == "imports":
+            line = text("game.d3d.imports", apis=apis)
+        elif how == "runtime":
+            line = text("game.d3d.runtime")
+        elif d3d.get("error"):
+            line = text("game.d3d.error")
+        else:
+            line = text("game.d3d.none")
+        self.d3d_label.setText(line)
+
+    def _render_prefix(self, prefix: dict) -> None:
+        text = self.text
+        kind = prefix.get("kind", "missing")
+        if kind == "missing":
+            self.prefix_label.setText(text("game.prefix.missing"))
+        elif kind == "wine":
+            self.prefix_label.setText(text("game.prefix.wine"))
+        elif prefix.get("built_by"):
+            self.prefix_label.setText(text("game.prefix.built", built=prefix["built_by"],
+                                           version=prefix.get("proton_version", "")))
+        else:
+            self.prefix_label.setText(text("game.prefix.version", version=prefix.get("proton_version", "")))
+        deps = prefix.get("dependencies") or []
+        main = [d for d in deps if not d.get("component") and not d.get("from_wine")]
+        names = [d["name"] for d in main[:self.DEPS_SHOWN]]
+        if len(main) > self.DEPS_SHOWN:
+            names.append(text("game.deps.more", count=len(main) - self.DEPS_SHOWN))
+        self.deps_label.setText("\n".join(names) if names else text("game.deps.none"))
+        native = [text(f"family.{d['family']}") for d in prefix.get("dlls") or []
+                  if d.get("origin") in ("native", "mixed") and f"family.{d.get('family')}" in STRINGS["es"]]
+        self.dlls_label.setText(text("game.dlls", families=text.join(native)) if native
+                                else text("game.dlls.none"))
+        self.dlls_label.setVisible(kind != "missing")
+        lines = [d["name"] if _named_with_version(d) else f"{d['name']} {d.get('version', '')}".rstrip()
+                 for d in deps]
+        lines.append(text("game.deps.info"))
+        self.details.setText("\n".join(lines))
+
+    # --- choices -----------------------------------------------------------------------
+
+    def _runner_chosen(self, _index: int) -> None:
+        value = self.runner_combo.currentData()
+        if self.info is not None and value != ("auto" if self.info.get("auto") else self.info.get("runtime_id")):
+            self._save(runtime_id=value)
+
+    def _renderer_chosen(self, _index: int) -> None:
+        value = self.renderer_combo.currentData()
+        if self.info is not None and value != self.info.get("renderer"):
+            self._save(renderer=value)
+
+    def _save(self, **values: str) -> None:
+        if not supports(self.service, "set_game_software") or self.tasks.is_busy("save"):
+            return
+        game_id = self.game_id
+        self.runner_combo.setEnabled(False)
+        self.renderer_combo.setEnabled(False)
+        self.tasks.start("save", lambda: self.service.set_game_software(game_id, **values),
+                         lambda record: self._saved(game_id, record), self._save_failed)
+
+    def _saved(self, game_id: str, record: Any) -> None:
+        self.runner_combo.setEnabled(True)
+        self.renderer_combo.setEnabled(True)
+        if game_id != self.game_id:
+            return
+        self._set_status(self.text("game.saved"))
+        if isinstance(record, dict):
+            self.record_changed.emit(record)
+        self.refresh({"id": game_id})
+
+    def _save_failed(self, message: str) -> None:
+        self.runner_combo.setEnabled(True)
+        self.renderer_combo.setEnabled(True)
+        self._set_status(self.text("game.save.error", message=message), error=True)
+        if self.info is not None:
+            self._render(self.info)  # back to what the record holds

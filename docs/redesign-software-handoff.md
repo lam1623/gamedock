@@ -52,3 +52,23 @@ entry shows, and still checks it hides when READY is False.
 
 Verified: `tests/test_software_ui.py` (13), `tests/test_software_slot.py` (5); full gate on milestone 1
 (`gdgate-software-212813`): 889 passed, 0 failed.
+
+## Milestone 3: a game's software section (`GameSoftwareSection`)
+
+Hidden until its first read (`game_software(game_id)` in its own worker; a refresh during a read re-reads once
+after it). Shows, in one panel with a label column: Runner (a combo with "Automático (<runner it resolves
+to>)" and every available runner with its version; a configured runner that is gone stays listed, disabled)
+with the Wine, DXVK and VKD3D-Proton versions of the runner in use below it; Modo gráfico (a combo limited to
+what the game supports: for Unreal, the RHIs it ships; "Lo elige el juego" otherwise); Direct3D (from the
+imports, or "Unreal los carga al iniciar (módulos RHI incluidos)"); Prefix (which Proton built it, or "Aún no
+existe; Preparar lo crea."); Instalado en el prefix (the installed redistributables, native DLL families; the
+full list with components, Wine's own entries and how it was read behind the (i)). A Linux game shows one line.
+Choosing saves through `set_game_software` in a worker, says "Se usará en el próximo Jugar y Preparar.", emits
+`record_changed(record)` and re-reads; a refused save shows why and restores the choice.
+
+Verified: `tests/test_game_software_ui.py` (8), including one on the real `GameService` over a fixture Steam tree
+where choices made in the section reach `_command` (the launch command builder: the chosen Proton path and
+`-vulkan`). Preparar with a chosen runner is covered in `tests/test_software_service.py`.
+
+Request for #12 (game page): connect `GameSoftwareSection.record_changed` to the page's record update so the
+hero facts line ("Windows · Proton - Experimental · DirectX 12") follows a choice made in the section.
