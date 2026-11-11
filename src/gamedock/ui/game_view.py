@@ -125,13 +125,11 @@ class GameView(QScrollArea):
         self.columns.setContentsMargins(PAD_X, 20, PAD_X, 0)
         self.columns.setSpacing(40)
         self.columns.addWidget(self._build_about(), 3)
-        self.columns.addWidget(self._build_setup(), 2)
+        self.columns.addWidget(self._build_setup(service), 2)
         column.addLayout(self.columns)
         lower = QVBoxLayout()
         lower.setContentsMargins(PAD_X, 24, PAD_X, 0)
         lower.setSpacing(16)
-        self.software = components_view.GameSoftwareSection(service, "", tr.language)
-        lower.addWidget(self.software)
         lower.addWidget(self._build_files())
         lower.addWidget(self._build_error())
         column.addLayout(lower)
@@ -283,7 +281,7 @@ class GameView(QScrollArea):
         left.addStretch(1)
         return box
 
-    def _build_setup(self) -> QWidget:
+    def _build_setup(self, service) -> QWidget:
         tr = self.tr_
         box = QWidget()
         box.setObjectName("libraryGameSide")
@@ -315,6 +313,10 @@ class GameView(QScrollArea):
         grid.setColumnStretch(1, 1)
         inner.addLayout(grid)
         right.addWidget(card)
+        # #13 fills this with the game's runner, translation layers and prefix dependencies
+        self.software = components_view.GameSoftwareSection(service, "", tr.language)
+        right.addSpacing(6)
+        right.addWidget(self.software)
         right.addStretch(1)
         return box
 

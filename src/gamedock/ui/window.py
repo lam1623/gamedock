@@ -458,7 +458,10 @@ class MainWindow(QMainWindow):
         self.facts.setFont(fonts.numeric_font(t.SECONDARY_PX))
         self.details_toggle = push(tr("action.details"), "detailsToggle", role="link", height=22,
                                    tip=tr("tip.details"))
-        self.details_toggle.clicked.connect(lambda _checked=False: self.open_game_page())
+        self.details_toggle.clicked.connect(
+            lambda _checked=False: self.open_game_page(keyboard=not self._details_by_mouse))
+        self._details_by_mouse = False
+        self.details_toggle.installEventFilter(self)  # a mouse click opens without a focus ring
         facts_row.addWidget(self.facts, 0)
         facts_row.addWidget(self.details_toggle, 0)
         facts_row.addStretch(1)
@@ -549,6 +552,9 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, self, self._fit_library)
         elif event.type() == QEvent.Type.Resize and watched is self.library_toolbar:
             self._fit_toolbar()
+        elif watched is self.details_toggle and event.type() in (
+                QEvent.Type.MouseButtonPress, QEvent.Type.KeyPress):
+            self._details_by_mouse = event.type() == QEvent.Type.MouseButtonPress
         elif (event.type() == QEvent.Type.KeyPress and watched is self.game_list
               and event.key() == Qt.Key.Key_Space and not event.isAutoRepeat()):
             item = self.game_list.currentItem()
@@ -632,8 +638,12 @@ class MainWindow(QMainWindow):
     def game_page_shown(self) -> bool:
         return self.views.currentWidget() is self.game_page
 
-    def open_game_page(self, game_id: str | None = None) -> None:
-        """Detalles: the selected game (or ``game_id``) on a page of its own (#12)."""
+    def open_game_page(self, game_id: str | None = None, *, keyboard: bool = True) -> None:
+        """Detalles: the selected game (or ``game_id``) on a page of its own (#12).
+
+        From the keyboard the focus lands on Jugar (or Volver); after a mouse click it rests on the
+        page itself, so no white ring appears on a button nobody pressed. Escape works either way.
+        """
         if game_id is not None and game_id != self.selected_id():
             self._select(game_id)
         game = self.selected_game()
@@ -650,7 +660,11 @@ class MainWindow(QMainWindow):
                                         error=self.message.property("tone") == "error")
         self._fetch_runtimes(self._store_runtimes, lambda _message: None)  # fresh, in a worker
         self._load_page_info(game)
-        (self.game_page.play if self.game_page.play.isEnabled() else self.game_page.back).setFocus()
+        if keyboard:
+            target = self.game_page.play if self.game_page.play.isEnabled() else self.game_page.back
+            target.setFocus(Qt.FocusReason.OtherFocusReason)
+        else:
+            self.game_page.setFocus(Qt.FocusReason.MouseFocusReason)
 
     def _page_select(self) -> None:
         """Page actions act on the page's game: make sure it is the selected one."""

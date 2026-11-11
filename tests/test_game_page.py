@@ -10,7 +10,14 @@ import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFrame, QLabel, QListWidget, QPushButton, QWidget
-from test_redesign_ui import child, game_rows, harness, settle  # noqa: F401
+from test_redesign_ui import (  # noqa: F401
+    SIZES,
+    assert_inside_and_apart,
+    child,
+    game_rows,
+    harness,
+    settle,
+)
 
 from gamedock.ui import covers
 from gamedock.ui.dialogs import GameDialog
@@ -297,3 +304,93 @@ def test_english_parity_on_the_page(harness, qtbot):
     assert child(page, QPushButton, "libraryPlayButton").text() == "Play"
     assert child(page, QPushButton, "libraryOpenFolderButton").text() == "Open folder"
     assert page.accessibleName().endswith("page")
+
+
+# --- geometry and keyboard ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_the_page_fits_each_size_without_sideways_scrolling_or_clipping(harness, qtbot, size):
+    h = harness(games=3, catalog_count=3, size=size)
+    win = h.window
+    grid = child(win, QListWidget, "gameList")
+    game_id = select_named(win, grid, "Orbital Freight Co.")  # failed: error card, Preparar
+    long_path = "/home/lino/AI/personal/games/" + "very-long-folder-name-without-spaces/" * 4 + "Game.exe"
+    win._update_game(dict(win._games[game_id], exe=long_path, last_action="repair_sandbox",
+                          last_error="Preparación fallida: " + "el portal de documentos no responde. " * 6))
+    page = open_page(qtbot, h)
+    qtbot.waitUntil(lambda: child(page, QLabel, "libraryGameDescription").text() != "", timeout=3000)
+    settle()
+    assert page.horizontalScrollBar().maximum() == 0
+    assert page.widget().width() <= page.viewport().width()
+    hero = [child(page, QPushButton, n) for n in (
+        "libraryBackButton", "libraryPlayButton", "libraryPrepareButton", "libraryRepairButton",
+        "libraryMoreButton")]
+    assert_inside_and_apart(win, hero)
+    assert_inside_and_apart(win, [child(page, QLabel, "libraryGameStatus"), hero[1]])
+    for name in ("librarySetupCard", "libraryFilesCard", "libraryErrorCard"):
+        card = child(page, QFrame, name)
+        page.ensureWidgetVisible(card)
+        settle()
+        right = card.mapTo(page.viewport(), card.rect().topRight()).x()
+        assert card.isVisible() and right <= page.viewport().width(), (name, right)
+    for label in page.findChildren(QLabel):
+        if label.isVisible() and label.objectName().startswith("detail_"):
+            assert label.mapTo(page.widget(), label.rect().topRight()).x() <= page.widget().width()
+            if label.wordWrap() and label.text():
+                assert label.height() >= label.heightForWidth(label.width()) - 1, label.objectName()
+    for button in page.findChildren(QPushButton):
+        if button.isVisible() and button.text():
+            assert button.width() >= button.sizeHint().width() - 2, button.objectName()
+
+
+def test_keyboard_detalles_tab_through_the_page_and_escape_back(harness, qtbot):
+    h = harness(games=3, catalog_count=3)
+    win = h.window
+    grid = child(win, QListWidget, "gameList")
+    select_named(win, grid, "Orbital Freight Co.")
+    toggle = child(win, QPushButton, "detailsToggle")
+    toggle.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(toggle, Qt.Key.Key_Space)
+    settle()
+    page = win.game_page
+    assert win.game_page_shown()
+    assert child(page, QPushButton, "libraryPlayButton").hasFocus()
+    order = []
+    for _ in range(30):
+        QTest.keyClick(QApplication.focusWidget(), Qt.Key.Key_Tab)
+        widget = QApplication.focusWidget()
+        if not page.isAncestorOf(widget) or widget.objectName() in order:
+            break
+        order.append(widget.objectName())
+    for first, second in (("libraryPrepareButton", "libraryMoreButton"),
+                          ("libraryMoreButton", "libraryShot0"),
+                          ("libraryShot2", "libraryOpenFolderButton")):
+        assert order.index(first) < order.index(second), order
+    last = child(page, QPushButton, order[-1])
+    last.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(last, Qt.Key.Key_Escape)
+    assert win.views.currentWidget() is win.pages and grid.hasFocus()
+
+
+def test_a_mouse_click_on_detalles_leaves_no_ring_on_a_button(harness, qtbot):
+    h = harness(games=1)
+    page = open_page(qtbot, h)
+    focused = QApplication.focusWidget()
+    assert focused is page or not isinstance(focused, QPushButton), focused
+    QTest.keyClick(page, Qt.Key.Key_Escape)
+    assert h.window.views.currentWidget() is h.window.pages
+
+
+def test_a_screenshot_opens_the_larger_view(harness, qtbot):
+    from gamedock.ui.catalog_games import ShotDialog
+
+    h = harness(games=1, catalog_count=3)
+    page = open_page(qtbot, h)
+    shot = child(page, QPushButton, "libraryShot1")
+    qtbot.waitUntil(shot.isVisible, timeout=3000)
+    page.ensureWidgetVisible(shot)
+    qtbot.mouseClick(shot, Qt.MouseButton.LeftButton)
+    dialogs = [d for d in page.findChildren(ShotDialog) if d.isVisible()]
+    assert len(dialogs) == 1 and dialogs[0].caption.text() == "2 / 3"
+    dialogs[0].reject()
