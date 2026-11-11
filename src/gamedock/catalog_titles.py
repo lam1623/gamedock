@@ -16,8 +16,8 @@ import unicodedata
 from datetime import date
 from urllib.parse import unquote, urlsplit
 
-__all__ = ["PARSER_VERSION", "game_key", "label_of", "parse_entry", "parse_title", "release_identities",
-           "release_identity", "slug_text", "version_sort"]
+__all__ = ["PARSER_VERSION", "decimal_identities", "game_key", "label_of", "parse_entry", "parse_title",
+           "release_identities", "release_identity", "slug_text", "version_sort"]
 
 # Bump when the parsing rules change: stored pages are re-parsed lazily on the next grouped query.
 # 2: letters sort below numbers in version_sort (steer 1 measurement: 1.0.hf4 ranked over 1.0.2.0).
@@ -187,6 +187,51 @@ def release_identities(releases: list[tuple[str, str, str]]) -> list[tuple[str, 
         prefix = below[-1] if below else family[0][1]
         identities[index] = ("dotted", version_sort(f"{prefix}{counter}{suffix}"))
     return identities
+
+
+def decimal_identities(identities: list[tuple[str, str]], releases: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """identities of ONE game, its two-part versions read as decimals (0.956 < 0.98) when its dated pages say so.
+
+    `releases` holds each page's (version, trusted date): its lastmod, or "" when a re-date batch holds it. Only
+    majors whose dotted versions all have two numeric parts qualify (Hellish Quart's 0.x beside its 2026.01.09.0).
+    Each pair of them that the two readings order differently (0.956 and 0.98; 1.01 and 1.1, one release to the
+    dotted reading), dated on two days, votes for the reading its dates follow. The decimals win with 2+ votes and 5
+    times as many as the integers:
+    Liar's Bar posted 0.956, 0.97, 0.98 (27 votes), its one page re-dated alone (v0.86 of 2026-04) votes against;
+    Hades II's 0.102084 ... 0.125588 are counters (72 integer votes, none decimal) and keep the dotted reading.
+    """
+    pattern = re.compile(r"(\d+)\.(\d+)([a-z]*)")
+    majors: dict[str, bool] = {}
+    two: list[tuple[int, str, str, str]] = []  # (index, major, decimal value, trusted day)
+    for index, ((version, dated), (scheme, _value)) in enumerate(zip(releases, identities, strict=True)):
+        if scheme == "dotted" and "." in version:
+            major, match = version.split(".")[0], pattern.fullmatch(version.casefold())
+            majors[major] = majors.get(major, True) and match is not None
+            if match:
+                minor, suffix = match.group(2), match.group(3)
+                # a shorter minor sorts below its zero extension (3.2 < 3.20), as in the dotted reading
+                two.append((index, major,
+                            version_sort(f"{major}.{minor.ljust(12, '0')}{len(minor):02d}{suffix}"), dated[:10]))
+    two = [item for item in two if majors[item[1]]]
+
+    def sign(a, b) -> int:
+        return (a > b) - (a < b)
+
+    votes = {True: 0, False: 0}  # does the decimal reading follow the dates?
+    for position, (i, major_a, decimal_a, day_a) in enumerate(two):
+        for j, major_b, decimal_b, day_b in two[position + 1:]:
+            decimal = sign(decimal_a, decimal_b)
+            # 1.01 and 1.1 are one release to the dotted reading (its values are equal), two to the decimal one
+            if major_a != major_b or decimal == sign(identities[i][1], identities[j][1]) or not day_a or not day_b \
+                    or day_a == day_b:
+                continue
+            votes[decimal == sign(day_a, day_b)] += 1
+    if votes[True] < 2 or votes[True] < 5 * votes[False]:
+        return identities
+    out = list(identities)
+    for index, _major, value, _day in two:
+        out[index] = ("dotted", value)
+    return out
 
 
 def label_of(parsed: dict) -> str:

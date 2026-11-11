@@ -1,11 +1,12 @@
 {
- "tree": "/home/lino/AI/personal/games/apps/worktrees/gamedock/fix-18-release-names-left/src/gamedock/catalog.py",
+ "tree": "/home/lino/AI/personal/games/.tmp/gamedock-names2/basetree/src/gamedock/catalog.py",
+ "stamp_before": "2:2",
  "grouping_stamp": "2:4",
  "games": 27618,
  "first_search_games_seconds": 1.64,
  "pages": 96171,
  "recomputed_first_pages_equal_stored": true,
- "rank_all_games_seconds": 0.61,
+ "rank_all_games_seconds": 0.6,
  "kind4_day_shaped_steam_builds": {
   "pages_read_as_days": 507,
   "games": 259,
@@ -526,11 +527,11 @@
   }
  },
  "kind1_decimal_versions": {
-  "games": 89,
-  "pages": 768,
+  "games": 88,
+  "pages": 766,
   "decimal_games": 57,
   "tied_games": 21,
-  "integer_games": 11,
+  "integer_games": 10,
   "votes": {
    "liarsbar": [
     27,
@@ -549,8 +550,8 @@
     0
    ],
    "ageofreforgingthefreelands": [
-    10,
-    2
+    9,
+    0
    ],
    "illwill": [
     9,
@@ -570,7 +571,7 @@
    ],
    "thepoliticalprocess": [
     7,
-    1
+    0
    ],
    "chainedechoes": [
     6,
@@ -652,11 +653,11 @@
     3,
     0
    ],
-   "headingout": [
-    3,
-    1
-   ],
    "webfishing": [
+    3,
+    0
+   ],
+   "headingout": [
     3,
     1
    ],
@@ -684,11 +685,11 @@
     2,
     0
    ],
-   "headswillrollreforged": [
+   "galacticcivilizationsiv": [
     2,
     0
    ],
-   "instrumentsofdestruction": [
+   "headswillrollreforged": [
     2,
     0
    ],
@@ -712,10 +713,6 @@
     2,
     0
    ],
-   "galacticcivilizationsiv": [
-    2,
-    1
-   ],
    "backroomsrec": [
     1,
     0
@@ -725,6 +722,10 @@
     0
    ],
    "houseflipper": [
+    1,
+    0
+   ],
+   "instrumentsofdestruction": [
     1,
     0
    ],
@@ -852,10 +853,6 @@
     0,
     1
    ],
-   "theawakenerforgottenoath": [
-    0,
-    1
-   ],
    "hades2": [
     0,
     2
@@ -893,9 +890,9 @@
    {
     "game": "thepoliticalprocess",
     "pages": 24,
-    "disagreeing_pairs": 36,
+    "disagreeing_pairs": 35,
     "decimal": 7,
-    "integer": 1,
+    "integer": 0,
     "versions": [
      "0.263",
      "0.264",
@@ -1125,7 +1122,7 @@
    {
     "game": "zompiercer",
     "pages": 17,
-    "disagreeing_pairs": 24,
+    "disagreeing_pairs": 22,
     "decimal": 4,
     "integer": 4,
     "versions": [
@@ -1167,17 +1164,6 @@
      "0.1",
      "0.11",
      "0.5"
-    ]
-   },
-   {
-    "game": "theawakenerforgottenoath",
-    "pages": 2,
-    "disagreeing_pairs": 1,
-    "decimal": 0,
-    "integer": 1,
-    "versions": [
-     "2.1",
-     "2.10"
     ]
    },
    {
@@ -1367,7 +1353,7 @@
    {
     "game": "stronghold",
     "pages": 6,
-    "disagreeing_pairs": 2,
+    "disagreeing_pairs": 1,
     "decimal": 0,
     "integer": 0,
     "versions": [
@@ -1410,8 +1396,8 @@
    {
     "game": "instrumentsofdestruction",
     "pages": 15,
-    "disagreeing_pairs": 6,
-    "decimal": 2,
+    "disagreeing_pairs": 5,
+    "decimal": 1,
     "integer": 0,
     "versions": [
      "1.01",
@@ -1501,6 +1487,27 @@
      "1.0783",
      "1.2",
      "1.21"
+    ]
+   },
+   {
+    "game": "taintedgrailthefallofavalon",
+    "pages": 13,
+    "disagreeing_pairs": 30,
+    "decimal": 9,
+    "integer": 3,
+    "versions": [
+     "0.41a",
+     "0.42",
+     "0.55cba",
+     "0.57cba",
+     "0.58cba",
+     "0.59cba",
+     "0.60",
+     "0.61",
+     "0.62",
+     "0.84",
+     "0.9b",
+     "0.9c"
     ]
    }
   ],
@@ -1872,7 +1879,7 @@
   },
   "candidate_no_contrary_vote": {
    "changed_first_page": 19,
-   "games_reordered": 36,
+   "games_reordered": 39,
    "changed": [
     {
      "game": "1000xresist",
@@ -2163,7 +2170,7 @@
   },
   "candidate": {
    "changed_first_page": 19,
-   "games_reordered": 39,
+   "games_reordered": 40,
    "changed": [
     {
      "game": "1000xresist",
@@ -3003,6 +3010,47 @@
      ]
     },
     {
+     "game": "galacticcivilizationsiv",
+     "pages": 19,
+     "moved_old_new_place": [
+      [
+       "galactic-civilizations-iv-v3-2-p2p-free-download",
+       5,
+       2
+      ],
+      [
+       "galactic-civilizations-iv-v20260113-p2p-free-download",
+       2,
+       3
+      ],
+      [
+       "galactic-civilizations-iv-v3-10-p2p-free-download",
+       3,
+       4
+      ],
+      [
+       "galactic-civilizations-iv-supernova-edition-v3-10-repack-free-download",
+       4,
+       5
+      ],
+      [
+       "galactic-civilizations-iv-v2-9-free-download",
+       16,
+       15
+      ],
+      [
+       "galactic-civilizations-iv-v2-7-p2p-free-download",
+       17,
+       16
+      ],
+      [
+       "galactic-civilizations-iv-v2-31-p2p-free-download",
+       15,
+       17
+      ]
+     ]
+    },
+    {
      "game": "headswillrollreforged",
      "pages": 14,
      "moved_old_new_place": [
@@ -3123,42 +3171,6 @@
        "illwill-v1-081-p2p-free-download",
        3,
        6
-      ]
-     ]
-    },
-    {
-     "game": "instrumentsofdestruction",
-     "pages": 21,
-     "moved_old_new_place": [
-      [
-       "instruments-of-destruction-v1-1a-p2p-free-download",
-       16,
-       11
-      ],
-      [
-       "instruments-of-destruction-v1-05g-free-download",
-       11,
-       12
-      ],
-      [
-       "instruments-of-destruction-v1-05-p2p-free-download",
-       12,
-       13
-      ],
-      [
-       "instruments-of-destruction-v1-05-free-download",
-       13,
-       14
-      ],
-      [
-       "instruments-of-destruction-v1-04a-free-download",
-       14,
-       15
-      ],
-      [
-       "instruments-of-destruction-v1-03b-p2p-free-download",
-       15,
-       16
       ]
      ]
     },
@@ -3928,6 +3940,37 @@
        "trail-out-v5-03-p2p-free-download",
        6,
        7
+      ]
+     ]
+    },
+    {
+     "game": "webfishing",
+     "pages": 9,
+     "moved_old_new_place": [
+      [
+       "webfishing-v1-1-0xdeadcode-free-download",
+       8,
+       4
+      ],
+      [
+       "webfishing-build-16320757-free-download",
+       4,
+       5
+      ],
+      [
+       "webfishing-v1-08-0xdeadcode-free-download",
+       5,
+       6
+      ],
+      [
+       "webfishing-v1-08-free-download",
+       6,
+       7
+      ],
+      [
+       "webfishing-v1-07-free-download",
+       7,
+       8
       ]
      ]
     }

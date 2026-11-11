@@ -2,7 +2,8 @@
 
 Nothing is fetched; his catalog is only read, through the sqlite backup API, into a copy in the scratch dir.
 
-    PYTHONPATH=<tree>/src python measure_names2.py <catalog.sqlite3> <scratch dir> <out.json>
+    PYTHONPATH=<tree>/src python measure_names2.py <catalog.sqlite3> <scratch dir> <out.json> [<orders.json>]
+    python measure_names2.py compare <base-orders.json> <branch-orders.json> <base out.json> <change.json>
 
 The copy is opened with CatalogService and grouped by the tree on PYTHONPATH (its first catalog call). Every page is
 then classified by its stored version/build text with the regular expressions below (independent of the code under
@@ -17,7 +18,7 @@ whose first page (the card, "Recomendada", the update check) the candidate would
    0..60 days after the day and the build clock dates the number (if at all) more than CLOCK_LATE after the post.
 1. decimal: two-part dotted versions of one major whose minors differ in length (0.956 / 0.98), where the integer
    reading (the tree's) and the decimal reading order some pair differently; only majors whose dotted versions all
-   have two parts. Candidate: read those versions as decimals when two or more pairs of trusted page dates
+   have two parts; "1.01" against "1.1" counts too (one release to the dotted reading). Candidate: read those versions as decimals when two or more pairs of trusted page dates
    (different days) agree with the decimal order and at least five times as many as with the integer order
    (variants: any decimal majority; no contrary vote at all).
 2. number_beside_dotted: a plain number (no counter of the family, no date) in a game with dotted versions. Kinds:
@@ -267,22 +268,24 @@ class Probe:
         return {major for major, ok in majors.items() if ok}
 
     def decimal_votes(self, rows) -> dict | None:
-        """Pairs of two-part versions (same major, all its versions two-part, differing minor lengths) whose two
-        readings disagree, and how many of those pairs the trusted page dates (different days) order like each
-        reading. None when the game has no such pair."""
+        """Pairs of two-part versions (same major, all its versions two-part) whose two readings order them
+        differently (the tree's dotted values against the decimal values: 0.956/0.98, and 1.01/1.1, which the dotted
+        reading takes for one release), and how many of those pairs the trusted page dates (different days) order
+        like each reading. None when the game has no such pair."""
         majors = self.decimal_majors(rows)
-        two = [r for r in rows if self.two_part(r) and r["version"].split(".")[0] in majors]
+        identities = self.tree_identities([(r["version"], r["build"], r["lastmod"]) for r in rows])
+        two = [(r, value) for r, (scheme, value) in zip(rows, identities, strict=True)
+               if scheme == "dotted" and self.two_part(r) and r["version"].split(".")[0] in majors]
         in_batch = game_batch(rows, self.catalog)
         disagree, votes = 0, {"decimal": 0, "integer": 0}
-        for i, a in enumerate(two):
-            for b in two[i + 1:]:
-                ma, mb = TWO_PART.fullmatch(a["version"]), TWO_PART.fullmatch(b["version"])
-                if ma.group(1) != mb.group(1) or len(ma.group(2)) == len(mb.group(2)):
+        for i, (a, value_a) in enumerate(two):
+            for b, value_b in two[i + 1:]:
+                if a["version"].split(".")[0] != b["version"].split(".")[0]:
                     continue
-                integer = (int(ma.group(2)) > int(mb.group(2))) - (int(ma.group(2)) < int(mb.group(2)))
-                da, db = float("0." + ma.group(2)), float("0." + mb.group(2))
+                dotted = (value_a > value_b) - (value_a < value_b)
+                da, db = self.decimal_value(a["version"]), self.decimal_value(b["version"])
                 decimal = (da > db) - (da < db)
-                if integer == decimal:
+                if dotted == decimal:
                     continue
                 disagree += 1
                 if self.trusted(a, in_batch) and self.trusted(b, in_batch) and a["lastmod"][:10] != b["lastmod"][:10]:
@@ -291,7 +294,7 @@ class Probe:
         if not disagree:
             return None
         return {"pages": len(two), "disagreeing_pairs": disagree, **votes,
-                "versions": sorted({r["version"] for r in two})[:12]}
+                "versions": sorted({r["version"] for r, _v in two})[:12]}
 
     # --- kind 2: plain numbers beside dotted versions ------------------------------------------------------------
     def kind2(self, base) -> dict:
@@ -343,15 +346,18 @@ class Probe:
         return "other", ""
 
 
-def main(source: str, scratch: str, out: str) -> None:
+def main(source: str, scratch: str, out: str, orders: str = "") -> None:
     from gamedock import catalog, catalog_titles
     from gamedock.catalog import CatalogService
 
     data = copy(source, Path(scratch))
+    with sqlite3.connect(data / "catalog" / "catalog.sqlite3") as conn:
+        stamp_before = conn.execute("SELECT value FROM meta WHERE key='games_parser'").fetchone()
     svc = CatalogService(data)
     started = time.monotonic()
     first = svc.search_games("", limit=60)
-    result: dict = {"tree": catalog.__file__, "grouping_stamp": catalog._grouping_stamp(), "games": first["total"],
+    result: dict = {"tree": catalog.__file__, "stamp_before": stamp_before[0] if stamp_before else "",
+                    "grouping_stamp": catalog._grouping_stamp(), "games": first["total"],
                     "first_search_games_seconds": round(time.monotonic() - started, 2)}
     with svc.store.connect() as conn:
         rows = conn.execute("SELECT id, url, game_key, lastmod, version, build, label, grp, title_verified, rank_key "
@@ -367,6 +373,9 @@ def main(source: str, scratch: str, out: str) -> None:
     stored = {key: max(rs, key=lambda r: r["rank_key"])["id"] for key, rs in games.items()}
     result["recomputed_first_pages_equal_stored"] = sum(base[k][0] == stored[k] for k in games) == len(games)
     result["rank_all_games_seconds"] = round(time.monotonic() - started, 2)
+    if orders:  # every game's pages newest first, by slug (scratch only: about 5 MB)
+        ids = {r["id"]: slug(r["url"]) for r in rows}
+        Path(orders).write_text(json.dumps({k: [ids[e] for e in v] for k, v in base.items()}))
     result["kind4_day_shaped_steam_builds"] = probe.kind4(base)
     result["kind3_ymd_builds"] = probe.kind3(base)
     result["kind1_decimal_versions"] = probe.kind1(base)
@@ -378,5 +387,30 @@ def main(source: str, scratch: str, out: str) -> None:
     print(json.dumps(summary, indent=1))
 
 
+def compare(base_orders: str, branch_orders: str, base_out: str, out: str) -> None:
+    """Every game whose order the branch changes, and whether a kind's candidate in the base run predicted it."""
+    old, new = json.loads(Path(base_orders).read_text()), json.loads(Path(branch_orders).read_text())
+    probe = json.loads(Path(base_out).read_text())
+    predicted = {kind: {e["game"] for e in probe[kind]["candidate"]["reordered"]}
+                 for kind in ("kind4_day_shaped_steam_builds", "kind3_ymd_builds", "kind1_decimal_versions")}
+    changed, reordered = [], 0
+    for key, pages in old.items():
+        if new[key] == pages:
+            continue
+        reordered += 1
+        if new[key][0] != pages[0]:
+            changed.append({"game": key, "old": pages[0], "new": new[key][0],
+                            "old_place_now": new[key].index(pages[0]) + 1,
+                            "kinds": [k for k, games in predicted.items() if key in games]})
+    result = {"games_reordered": reordered, "changed_first_page": len(changed),
+              "reordered_predicted_by_a_candidate": sum(len(g) for g in predicted.values()),
+              "changed": changed}
+    Path(out).write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")
+    print(json.dumps({k: v for k, v in result.items() if k != "changed"}))
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    if sys.argv[1] == "compare":
+        compare(*sys.argv[2:6])
+    else:
+        main(*sys.argv[1:5])
