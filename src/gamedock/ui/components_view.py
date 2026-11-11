@@ -23,6 +23,9 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QScrollArea,
     QSizePolicy,
+    QStyle,
+    QStyleOptionComboBox,
+    QStylePainter,
     QVBoxLayout,
     QWidget,
 )
@@ -48,6 +51,29 @@ def _label(text: str, role: str = "", *, name: str = "", wrap: bool = False,
     if selectable:
         widget.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     return widget
+
+
+def _fit_value(widget: QLabel) -> QLabel:
+    """A wrapped value that takes the column it is given: it never asks the page for more width."""
+    widget.setWordWrap(True)
+    widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+    widget.setMinimumWidth(40)
+    return widget
+
+
+class _ElideCombo(QComboBox):
+    """A combo whose closed text ends in an ellipsis when its field is narrower than the text."""
+
+    def paintEvent(self, _event) -> None:  # noqa: N802 - Qt override
+        painter = QStylePainter(self)
+        option = QStyleOptionComboBox()
+        self.initStyleOption(option)
+        painter.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, option)
+        field = self.style().subControlRect(QStyle.ComplexControl.CC_ComboBox, option,
+                                            QStyle.SubControl.SC_ComboBoxEditField, self)
+        option.currentText = self.fontMetrics().elidedText(option.currentText, Qt.TextElideMode.ElideRight,
+                                                           max(0, field.width()))
+        painter.drawControl(QStyle.ControlElement.CE_ComboBoxLabel, option)
 
 
 def _hairline() -> QFrame:
@@ -405,7 +431,7 @@ class MoreVersions(QFrame):
         self.list_box = QVBoxLayout()
         self.list_box.setSpacing(0)
         box.addLayout(self.list_box)
-        self.status = _label("", "caption", name="moreVersionsStatus", wrap=True, selectable=True)
+        self.status = _fit_value(_label("", "caption", name="moreVersionsStatus", wrap=True, selectable=True))
         self.status.hide()
         box.addWidget(self.status)
 
@@ -599,24 +625,23 @@ class GameSoftwareSection(QWidget):
         self.panel.setProperty("role", "panel")
         self.grid = QGridLayout(self.panel)
         self.grid.setContentsMargins(16, 12, 16, 12)
-        self.grid.setHorizontalSpacing(20)
+        self.grid.setHorizontalSpacing(16)
         self.grid.setVerticalSpacing(10)
-        self.grid.setColumnMinimumWidth(0, 150)
-        self.grid.setColumnStretch(1, 1)
+        self.grid.setColumnStretch(1, 1)  # the labels column is as wide as its longest label
         outer.addWidget(self.panel)
 
-        self.linux_label = _label(text("game.linux"), "secondary", name="gameSoftwareLinux", wrap=True)
+        self.linux_label = _fit_value(_label(text("game.linux"), "secondary", name="gameSoftwareLinux", wrap=True))
         self.runner_combo = self._combo("gameRunnerCombo", text("game.runner"))
         self.runner_combo.activated.connect(self._runner_chosen)
-        self.layers_label = _label("", "caption", name="gameSoftwareLayers")
+        self.layers_label = _fit_value(_label("", "caption", name="gameSoftwareLayers"))
         self.renderer_combo = self._combo("gameRendererCombo", text("game.renderer"))
         self.renderer_combo.activated.connect(self._renderer_chosen)
         self.renderer_fixed = _label(text("game.renderer.fixed"), "secondary", name="gameRendererFixed")
-        self.d3d_label = _label("", "secondary", name="gameSoftwareDirect3D", wrap=True)
-        self.prefix_label = _label("", "secondary", name="gameSoftwarePrefix", wrap=True)
-        self.deps_label = _label("", "secondary", name="gameSoftwareDeps", wrap=True)
-        self.dlls_label = _label("", "caption", name="gameSoftwareDlls", wrap=True)
-        self.details = _label("", "caption", name="gameSoftwareDetails", wrap=True, selectable=True)
+        self.d3d_label = _fit_value(_label("", "secondary", name="gameSoftwareDirect3D", wrap=True))
+        self.prefix_label = _fit_value(_label("", "secondary", name="gameSoftwarePrefix", wrap=True))
+        self.deps_label = _fit_value(_label("", "secondary", name="gameSoftwareDeps", wrap=True))
+        self.dlls_label = _fit_value(_label("", "caption", name="gameSoftwareDlls", wrap=True))
+        self.details = _fit_value(_label("", "caption", name="gameSoftwareDetails", wrap=True, selectable=True))
         self.details.hide()
         self.info_button.toggled.connect(self.details.setVisible)
         self.status = _label("", "caption", name="gameSoftwareStatus", wrap=True)
@@ -638,11 +663,15 @@ class GameSoftwareSection(QWidget):
         outer.addWidget(self.status)
 
     def _combo(self, name: str, accessible: str) -> QComboBox:
-        combo = QComboBox()
+        combo = _ElideCombo()
         combo.setObjectName(name)
         combo.setAccessibleName(accessible)
         combo.setMinimumHeight(t.CONTROL_H)
         combo.setMaximumWidth(420)
+        # the column decides the width, not the longest choice; a long one ends in an ellipsis
+        combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        combo.setMinimumContentsLength(8)
+        combo.currentIndexChanged.connect(lambda _i, c=combo: c.setToolTip(c.currentText()))
         combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         return combo
 
@@ -730,24 +759,29 @@ class GameSoftwareSection(QWidget):
             combo.addItem(text("game.auto.none"), "auto")
         else:
             first = next((r for r in info.get("runners") or [] if r.get("available")), None)
-            combo.addItem(text("game.auto", name=auto_name or (first or {}).get("name", "")), "auto")
+            combo.addItem(text("game.auto"), "auto")
+            auto_name = auto_name or (first or {}).get("name", "")
         model = combo.model()
         for runner in info.get("runners") or []:
             label = runner.get("name", runner.get("id", ""))
-            if runner.get("version") and runner["version"] != label:
-                label = f"{label} · {runner['version']}"
             if not runner.get("available"):
-                label = text("game.runner.gone", name=runner.get("name", runner.get("id", "")))
+                label = text("game.runner.gone", name=label)
             combo.addItem(label, runner.get("id"))
+            version = runner.get("version") or ""
+            if version and version != runner.get("name"):  # the version on hover, not in the closed field
+                combo.setItemData(combo.count() - 1, version, Qt.ItemDataRole.ToolTipRole)
             if not runner.get("available") and isinstance(model, QStandardItemModel):
                 model.item(combo.count() - 1).setEnabled(False)
         index = combo.findData("auto" if info.get("auto") else info.get("runtime_id"))
         combo.setCurrentIndex(max(0, index))
         combo.blockSignals(False)
         if current:
-            self.layers_label.setText(text(
-                "game.layers", wine=current.get("wine") or "?", dxvk=short_version(current.get("dxvk", "")) or "?",
-                vkd3d=short_version(current.get("vkd3d", "")) or "?"))
+            versions = {"wine": current.get("wine") or "?", "dxvk": short_version(current.get("dxvk", "")) or "?",
+                        "vkd3d": short_version(current.get("vkd3d", "")) or "?"}
+            if info.get("auto") and auto_name:  # say which runner Automático resolves to
+                self.layers_label.setText(text("game.layers.auto", name=auto_name, **versions))
+            else:
+                self.layers_label.setText(text("game.layers", **versions))
         self.layers_label.setVisible(bool(current))
 
     def _render_renderer(self, info: dict) -> None:
