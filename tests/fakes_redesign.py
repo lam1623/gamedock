@@ -151,6 +151,92 @@ class FakeGameService:
     def list_runtimes(self) -> list[dict]:
         return [{"id": "flatpak:Proton - Experimental", "name": "Proton - Experimental", "backend": "flatpak"}]
 
+    # software (#13): real signatures and shapes (docs/redesign-contract.md, "Software")
+    def _fake_runners(self) -> list[dict]:
+        base = {"backend": "flatpak", "source": "steam", "steam_root": "/steam", "runtime_path": "",
+                "nvapi": "", "detected": {"version": "version file"}, "folder": ""}
+        return [
+            {**base, "id": "flatpak:Proton - Experimental", "name": "Proton - Experimental", "kind": "proton",
+             "path": "/steam/steamapps/common/Proton - Experimental",
+             "proton_path": "/steam/steamapps/common/Proton - Experimental/proton",
+             "version": "experimental-11.0-20261014", "wine": "11.0", "dxvk": "v3.1.1-97-ga78a467ca",
+             "vkd3d": "vkd3d-1.1-5656-g0bb64c56c", "runtime": "SteamLinuxRuntime_4", "available": True,
+             "reason": ""},
+            {**base, "id": "flatpak:Proton Hotfix", "name": "Proton Hotfix", "kind": "proton",
+             "path": "/steam/steamapps/common/Proton Hotfix", "proton_path": "", "version": "", "wine": "",
+             "dxvk": "", "vkd3d": "", "runtime": "", "available": False, "reason": "incomplete"},
+        ] + [
+            {**base, "id": f"flatpak:{folder}", "name": folder.removesuffix("-x86_64"), "kind": "ge-proton",
+             "source": "compatibilitytools.d", "folder": folder, "path": f"/steam/compatibilitytools.d/{folder}",
+             "proton_path": f"/steam/compatibilitytools.d/{folder}/proton", "version": folder.removesuffix("-x86_64"),
+             "wine": "11.0-GE", "dxvk": "v2.7.1", "vkd3d": "v2.14.1", "runtime": "SteamLinuxRuntime_sniper",
+             "available": True, "reason": ""}
+            for folder in getattr(self, "installed_runners", [])
+        ]
+
+    def software_inventory(self, *, cancel=None) -> dict:
+        runners = self._fake_runners()
+        windows = [g for g in self._games.values() if g["platform"] == "windows"]
+        runners[0]["games"] = [{"id": g["id"], "name": g["name"], "auto": g["runtime_id"] == "auto"}
+                               for g in windows]
+        runners[1]["games"] = []
+        return {"runners": runners, "unmatched": [], "scanned_at": time.time(), "layers": [
+            {"id": "dxvk", "name": "DXVK", "apis": ["dx9", "dx10", "dx11"], "target": "vulkan",
+             "versions": {runners[0]["id"]: runners[0]["dxvk"]}},
+            {"id": "vkd3d", "name": "VKD3D-Proton", "apis": ["dx12"], "target": "vulkan",
+             "versions": {runners[0]["id"]: runners[0]["vkd3d"]}}]}
+
+    def game_software(self, game_id: str) -> dict:
+        game = self.get_game(game_id)
+        runner = self._fake_runners()[0]
+        unreal = game["engine"] == "unreal"
+        return {
+            "game_id": game_id, "platform": game["platform"], "engine": game["engine"],
+            "runtime_id": game["runtime_id"], "auto": game["runtime_id"] == "auto", "runner": runner,
+            "runners": [{"id": runner["id"], "name": runner["name"], "version": runner["version"],
+                         "backend": "flatpak", "available": True}],
+            "renderer": game["renderer"], "renderers": ["auto", "dx11", "dx12", "vulkan"] if unreal else ["auto"],
+            "direct3d": {"exe": game["exe"], "imports": [], "apis": ["dx11", "dx12", "vulkan"] if unreal else ["dx11"],
+                         "renderers": ["dx11", "dx12", "vulkan"] if unreal else [], "runtime_loaded": unreal,
+                         "how": "unreal-rhi" if unreal else "imports", "error": ""},
+            "prefix": {"path": game["prefix_path"], "exists": True, "kind": "proton", "proton_version": "11.0-100",
+                       "built_by": "Proton - Experimental", "truncated": False, "detected": {},
+                       "dependencies": [{"name": "Microsoft Visual C++ 2015-2022 Redistributable (x64) - 14.42.34438",
+                                         "version": "14.42.34438.0", "publisher": "Microsoft Corporation",
+                                         "view": "32", "component": False, "from_wine": False, "how": "registry"}],
+                       "dlls": [{"family": "d3dx9", "files": 40, "native": [], "origin": "wine", "how": "PE header"}]},
+        }
+
+    def set_game_software(self, game_id: str, *, runtime_id=None, renderer=None) -> dict:
+        self.calls.append(("set_game_software", game_id, runtime_id, renderer))
+        values = {k: v for k, v in (("runtime_id", runtime_id), ("renderer", renderer)) if v is not None}
+        return self.update_game(game_id, values)
+
+    def runner_releases(self, *, cancel=None) -> list[dict]:
+        self.calls.append(("runner_releases",))
+        installed = set(getattr(self, "installed_runners", []))
+        return [{"tag": tag, "name": tag, "date": date, "prerelease": False, "tarball_name": f"{tag}-x86_64.tar.gz",
+                 "tarball_url": "", "size": 566859228, "checksum_url": "", "sha256": "",
+                 "folder": f"{tag}-x86_64", "installed": f"{tag}-x86_64" in installed,
+                 "target": "/steam/compatibilitytools.d"}
+                for tag, date in (("GE-Proton11-12", "2026-11-03"), ("GE-Proton11-11", "2026-10-19"))]
+
+    def install_runner(self, tag: str, *, progress=None, cancel=None) -> dict:
+        self.calls.append(("install_runner", tag))
+        gate = getattr(self, "install_gate", None)
+        for phase, done in (("verify", 0), ("download", 283429614), ("download", 566859228), ("extract", 1)):
+            if progress:
+                progress({"phase": phase, "done": done, "total": 566859228 if phase == "download" else 1})
+            if gate is not None:
+                gate.wait(5)
+            if cancel is not None and cancel.is_set():
+                raise GameDockError("Cancelado")
+        if getattr(self, "install_error", ""):
+            raise GameDockError(self.install_error)
+        self.installed_runners = [*getattr(self, "installed_runners", []), f"{tag}-x86_64"]
+        return {**self._fake_runners()[0], "id": f"flatpak:{tag}-x86_64", "name": tag, "kind": "ge-proton",
+                "source": "compatibilitytools.d", "folder": f"{tag}-x86_64", "version": tag}
+
     def prepare_game(self, game_id: str) -> dict:
         self.calls.append(("prepare", game_id))
         self._games[game_id]["status"] = "prepared"

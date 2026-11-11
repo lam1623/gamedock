@@ -230,3 +230,61 @@ These supersede the sections above where they differ. Each comes from a measurem
   `installers.ProtonRunner()`, settings are read from `settings.json` on every call, so the UI passes neither.
 - "Solo descargar" is UI-side: `start(..., mode="steps")`, then `resume` until `next_stage == "extracting"`.
 - #8: `CatalogService.recommend_version(key, *, cancel=None) -> {"key", "entry_id", "link", "checked", "loaded", "page"}`: the newest version with an `"auto"` link ("Recomendada"), reading unread pages newest first (the newest plus at most `catalog.RECOMMEND_PAGES` = 5 older per call, cached pages free, nothing downloaded); `entry_id`/`link` `""` when no checked version installs by itself; `page` is the `get_game` page.
+
+## Software (#13, second wave)
+
+Read-only inventory in NEW `gamedock.components` (no Qt, nothing executed, bounded reads). `GameService` adds:
+
+```python
+software_inventory(*, cancel=None) -> {"runners": [Runner], "layers": [Layer], "unmatched": [GameRef],
+                                       "scanned_at": float}
+game_software(game_id) -> GameSoftware
+set_game_software(game_id, *, runtime_id=None, renderer=None) -> record   # validated, saved with update_game
+runner_releases(*, cancel=None) -> [Release]                               # milestone 4 (GE-Proton)
+install_runner(tag, *, progress=None, cancel=None) -> Runner               # milestone 4
+```
+
+```python
+Runner = {"id": "<backend>:<folder>",     # the runtime_id records store (same as runtimes.discover)
+          "name": str, "folder": str, "kind": "proton" | "ge-proton" | "custom",
+          "backend": "flatpak" | "native", "source": "steam" | "compatibilitytools.d", "path": str,
+          "proton_path": str, "runtime_path": str, "steam_root": str,
+          "version": str, "wine": str, "dxvk": str, "vkd3d": str, "nvapi": str,   # "" when unreadable
+          "runtime": str,                 # Steam Linux Runtime folder the tool requires
+          "available": bool, "reason": "" | "incomplete" | "runtime_missing",
+          "detected": {field: "how it was read"},
+          "games": [{"id", "name", "auto": bool}]}          # software_inventory only
+Layer = {"id": "dxvk" | "vkd3d", "name": str, "apis": ["dx9", "dx10", "dx11"] | ["dx12"], "target": "vulkan",
+         "versions": {runner_id: str}}
+GameRef = {"id", "name", "auto", "runtime_id"}          # a game whose configured runner is not found
+GameSoftware = {"game_id", "platform", "engine", "runtime_id", "auto": bool,
+                "runner": Runner | None,                # what the next Jugar/Preparar uses
+                "runners": [{"id", "name", "version", "backend", "available"}],   # the choices
+                "renderer": str, "renderers": ["auto", "dx11", "dx12", "vulkan"],  # choices for this game
+                "direct3d": {"exe", "imports": [dll], "apis": [api], "renderers": [str],
+                             "runtime_loaded": bool, "how": "imports" | "unreal-rhi" | "runtime" | "none",
+                             "error": str},
+                "prefix": None | {"path", "exists", "kind": "proton" | "wine" | "missing",
+                                  "proton_version", "built_by", "truncated": bool, "detected": {},
+                                  "dependencies": [{"name", "version", "publisher", "view": "64" | "32",
+                                                    "component": bool, "from_wine": bool, "how": "registry"}],
+                                  "dlls": [{"family", "files", "native": [str],
+                                            "origin": "wine" | "native" | "mixed", "how"}]}}
+Release = {"tag": "GE-Proton11-12", "name", "date": "2026-11-03", "prerelease": bool, "folder": str,
+           "tarball_name", "tarball_url", "size": int, "checksum_url", "sha256": str,   # "" when GitHub gives none
+           "installed": bool, "target": str}       # target: the compatibilitytools.d it would go to
+# install_runner progress: {"phase": "verify" | "download" | "extract" | "done", "done": int, "total": int};
+# cancel raises GameDockError("Cancelado"); failures leave nothing behind (no .part, no staging folder).
+```
+
+`runner_releases` reads only GitHub's release list (`api.github.com`); `install_runner` downloads from the
+allow-listed hosts (`api.github.com`, `github.com`, `objects.githubusercontent.com`,
+`release-assets.githubusercontent.com`) through `catalog_http`, checks free space (4x the tarball), verifies the
+release's `.sha512sum` (and GitHub's sha256 digest), extracts member by member (one top folder, no `..`, no
+absolute or escaping links, no devices) into a staging folder and moves it into the `compatibilitytools.d` of
+the Steam whose runner "auto" resolves to. One install at a time per process.
+
+`list_runtimes()` also returns available runners from the Flatpak's `data/Steam/compatibilitytools.d`. Measured
+2026-11-10: "Proton Hotfix" on the owner's machine is a 40 KB leftover (no `proton` script, no `version`, no
+`appmanifest_2180100.acf`): Steam removed it, so it is listed as not installed (`reason: "incomplete"`) and is
+not a choice until it is installed again from Steam.
