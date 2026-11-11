@@ -339,3 +339,8 @@ enrich_recommendations(*, progress=None, cancel=None) -> {"requests": int, "item
   unknown) and multiplies its score by `1 + recommend.POPULARITY_WEIGHT * popularity` (0.1): a best seller leads
   games that are nearly as alike, a clearly less alike game is never lifted above. Measured: Satisfactory's first
   15 look-alikes scored within 13 %; Factorio, fifth in the store's best sellers for its tags, ranked fourth.
+- Every mark shows near the top (parent, #14 review): after scoring, `recommend.share` interleaves the games of each
+  reason in proportion to its mark's weight (two games like a "Me encanta", one like a "Me gusta", and so on); inside
+  a reason the score order stays, and with one marked game nothing changes. Measured: with Satisfactory "Me encanta"
+  and Stardew Valley "Me gusta" on a copy of his catalog, the first game like Stardew Valley was 28th by score.
+

@@ -123,7 +123,7 @@ def test_a_loved_factory_game_recommends_factory_games_with_their_reason(tmp_pat
 
 def test_me_encanta_weighs_more_than_me_gusta(tmp_path):
     svc = catalog(tmp_path)
-    # Factorio and Stardew Valley are equally close to the game each one is closest to; the loved one wins
+    # Factorio and Stardew Valley are equally close to the game each one is closest to; the loved one weighs twice
     svc.set_mark("shapez2", "love")
     svc.set_mark("farmingsimulator25", "like")
     items = svc.recommend_games()["items"]
@@ -131,13 +131,17 @@ def test_me_encanta_weighs_more_than_me_gusta(tmp_path):
     assert by_key["factorio"]["reason_key"] == "shapez2" and by_key["factorio"]["reason_mark"] == "love"
     assert by_key["stardewvalley"]["reason_key"] == "farmingsimulator25"
     assert by_key["stardewvalley"]["reason_mark"] == "like"
-    order = [item["key"] for item in items]
-    assert order.index("factorio") < order.index("stardewvalley")
+    assert by_key["factorio"]["score"] > by_key["stardewvalley"]["score"]
+    # the list leads with the loved side and gives it two places of every three (recommend.share, parent's
+    # review: by score alone the liked side came after every loved look-alike)
+    assert [item["reason_mark"] for item in items[:3]] == ["love", "love", "like"]
     # the same pair with the marks swapped puts the loved side first
     svc.set_mark("shapez2", "like")
     svc.set_mark("farmingsimulator25", "love")
-    order = [item["key"] for item in svc.recommend_games()["items"]]
-    assert order.index("stardewvalley") < order.index("factorio")
+    items = svc.recommend_games()["items"]
+    by_key = {item["key"]: item for item in items}
+    assert items[0]["key"] == "stardewvalley" and items[0]["reason_mark"] == "love"
+    assert by_key["stardewvalley"]["score"] > by_key["factorio"]["score"]
 
 
 def test_installed_games_are_left_out(tmp_path):
@@ -215,4 +219,26 @@ def test_popularity_never_lifts_a_clearly_less_alike_game_nor_makes_a_candidate(
 @pytest.mark.parametrize(("given", "kept"), [(5, 1.0), (-1, 0.0), ("x", 0.0), (float("nan"), 0.0), (0.4, 0.4)])
 def test_popularity_is_kept_between_zero_and_one(given, kept):
     assert recommend.features(tags={"1": 1}, popularity=given)["popularity"] == kept
+
+
+def _shared_case(second_mark: str) -> list[str]:
+    """Six games like "a" (loved) all score above three games like "b"; the order a1..a6, b1..b3 by score."""
+    marked = {"a": ("love", recommend.features(tags={"1": 100})),
+              "b": (second_mark, recommend.features(tags={"2": 100}))}
+    candidates = {f"a{i}": recommend.features(tags={"1": 100, f"9{i}": 10 * i}) for i in range(1, 7)}
+    candidates |= {f"b{i}": recommend.features(tags={"2": 100, f"8{i}": 10 * i}) for i in range(1, 4)}
+    return [r["key"] for r in recommend.rank(candidates, marked)]
+
+
+def test_each_marked_game_gets_a_share_of_the_list_by_its_mark():
+    """Parent's review of #14: a loved game's look-alikes filled the visible rows, the first game like the
+    liked one was 28th on the owner's catalog. Me encanta keeps twice the share of Me gusta."""
+    assert _shared_case("like") == ["a1", "a2", "b1", "a3", "a4", "b2", "a5", "a6", "b3"]
+    assert _shared_case("love") == ["a1", "b1", "a2", "b2", "a3", "b3", "a4", "a5", "a6"]
+
+
+def test_sharing_keeps_the_order_inside_each_reason_and_alone():
+    rows = [{"key": k, "score": s, "reason_key": "a", "reason_mark": "love"} for k, s in (("x", 3.0), ("y", 2.0))]
+    assert recommend.share(rows, {"a": 2.0}) == rows  # one reason: unchanged
+    assert recommend.share([], {"a": 2.0}) == []
 

@@ -11,7 +11,8 @@ developer or publisher adds a little. When either game has no tags, their genres
 games it resembles enough, of the similarity times the mark's weight ("Me encanta" counts twice what
 "Me gusta" does); its reason is the marked game that contributed most. A look-alike's place in the store's
 best sellers then orders games that are nearly as alike (at most POPULARITY_WEIGHT): the well-known one
-goes first, a clearly less alike one is never lifted above.
+goes first, a clearly less alike one is never lifted above. Finally the list is shared between the marked
+games in proportion to their marks, so every mark shows near the top (see :func:`share`).
 """
 
 from __future__ import annotations
@@ -136,4 +137,35 @@ def rank(candidates: dict[str, dict], marked: dict[str, tuple[str, dict]], limit
             score *= 1.0 + POPULARITY_WEIGHT * item.get("popularity", 0.0)
             out.append({"key": key, "score": round(score, 6), "reason_key": best[1], "reason_mark": best[2]})
     out.sort(key=lambda r: (-r["score"], r["key"]))
+    out = share(out, {key: WEIGHTS[mark] for key, (mark, _item) in marked.items() if mark in WEIGHTS})
     return out if limit is None else out[:limit]
+
+
+def share(ranked: list[dict], weights: dict[str, float]) -> list[dict]:
+    """Interleave the games of each reason so every marked game gets a share of the list in proportion to
+    its mark's weight: with Satisfactory "Me encanta" and Stardew Valley "Me gusta", two games like
+    Satisfactory, then one like Stardew Valley, and so on. Inside a reason the order stays (best first).
+
+    Parent decision in the #14 review (2026-11-10), not the owner's: with the plain score order, a loved
+    factory game filled the visible rows and the first game like the liked Stardew Valley was 28th on his
+    catalog, so the "Me gusta" mark looked like it did nothing. One marked game: the order is unchanged.
+    """
+    queues: dict[str, list[dict]] = {}
+    for row in ranked:
+        queues.setdefault(row["reason_key"], []).append(row)
+    if len(queues) < 2:
+        return ranked
+    taken = dict.fromkeys(queues, 0)
+    out: list[dict] = []
+    while len(out) < len(ranked):
+        live = [reason for reason in queues if taken[reason] < len(queues[reason])]
+
+        def turn(reason: str) -> tuple:
+            head = queues[reason][taken[reason]]
+            # the reason furthest below its share goes next; a tie goes to the better game, then the key
+            return (taken[reason] + 1) / weights.get(reason, 1.0), -head["score"], head["key"]
+
+        reason = min(live, key=turn)
+        out.append(queues[reason][taken[reason]])
+        taken[reason] += 1
+    return out
