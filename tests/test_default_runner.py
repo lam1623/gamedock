@@ -502,3 +502,19 @@ def test_everything_fits(real, tmp_path, window, qtbot, size, language):
         problems.append(f"fallback line wraps into {lines:.1f} lines")
     assert not problems, problems
 
+
+def test_the_edit_dialog_and_the_help_say_por_defecto(qtbot):
+    """Parent's review of #13: the rename reached the game section, not the edit dialog or the help text."""
+    from gamedock.ui.dialogs import GameDialog
+    from gamedock.ui.strings import Translator
+
+    runners = [{"id": EXPERIMENTAL, "name": "Proton - Experimental", "backend": "flatpak", "available": True}]
+    for language, label, settings_word in (("es", "Por defecto", "Ajustes"), ("en", "Default", "Settings")):
+        tr = Translator(language)
+        dialog = GameDialog(tr, runners, lambda _values: None)
+        qtbot.addWidget(dialog)
+        assert dialog.runtime_input.itemText(0) == label
+        assert dialog.runtime_input.itemData(0) == "auto"
+        body = tr("help.proton.body")
+        assert settings_word in body and "Autom" not in body
+
