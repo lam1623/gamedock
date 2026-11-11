@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -22,14 +23,33 @@ DEFAULTS: dict[str, Any] = {
     "check_game_updates": True,
     "auto_refresh_catalog": True,
     "catalog_max_age_hours": 12,
+    # #13: the runner every game on "auto" runs with ("<backend>:<folder>", as records store it);
+    # "" keeps the first usable runner discovery finds
+    "default_runtime_id": "",
 }
 _LANGUAGES = ("es", "en")
 _MAX_AGE_HOURS = (1, 24 * 30)
+_RUNTIME_ID = re.compile(r"^(flatpak|native):(?!\.\.?$)[^/\x00-\x1f]+$")
+
+
+def default_data_dir(home: Path | str | None = None) -> Path:
+    """The data directory GameService uses: XDG_DATA_HOME (else ~/.local/share) / gamedock.
+
+    With an explicit ``home`` (a seam for tests and probes) it is ``home/.local/share/gamedock``.
+    """
+    if home is not None:
+        return Path(home) / ".local/share" / "gamedock"
+    base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")
+    return Path(base).expanduser().absolute() / "gamedock"
 
 
 def _check(key: str, value: Any) -> Any:
     if key not in DEFAULTS:
         raise GameDockError(f"Ajuste desconocido: {key}")
+    if key == "default_runtime_id":
+        if not isinstance(value, str) or (value and not _RUNTIME_ID.match(value)):
+            raise GameDockError(f"Runner por defecto no válido: {value!r}")
+        return value
     if key == "language":
         if value not in _LANGUAGES:
             raise GameDockError(f"Idioma no válido: {value}")
