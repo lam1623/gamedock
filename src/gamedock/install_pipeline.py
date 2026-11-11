@@ -183,12 +183,19 @@ class _Store:
             conn.execute("DELETE FROM installs WHERE id=?", (str(install_id),))
 
 
+def _default_runtime(game_service) -> str:
+    """The Settings default runner (#13) of the app's own data dir, read at each install; "" = first usable."""
+    settings = getattr(game_service, "settings", None)
+    return str(settings().get("default_runtime_id") or "") if callable(settings) else ""
+
+
 class InstallService:
     def __init__(self, data_dir, game_service, catalog_service, *, runner=None, settings=None) -> None:
         self.data_dir = Path(data_dir).expanduser().absolute()
         self.games = game_service
         self.catalog = catalog_service
-        self.runner = runner if runner is not None else installers.ProtonRunner()
+        self.runner = runner if runner is not None else installers.ProtonRunner(
+            default_runtime=lambda: _default_runtime(game_service))
         self.settings = settings
         self.store = _Store(self.data_dir / "catalog" / "installs.sqlite3")
         self._reconcile()

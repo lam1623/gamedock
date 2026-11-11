@@ -22,7 +22,6 @@ from . import exe_detect, runner, runtimes
 from .archives import is_installer
 from .downloads import Cancelled
 from .errors import GameDockError
-from .settings import Settings, default_data_dir
 
 CHUNK = 1024 * 1024
 SCAN_LIMIT = 16 * 1024 * 1024  # bytes of an installer read while looking for its signature
@@ -301,9 +300,9 @@ class ProtonRunner:
                  execute: Callable[..., int] = run_setup, flatpak_bin=_UNSET,
                  base_env: Mapping[str, str] | None = None,
                  default_runtime: Callable[[], str] | None = None) -> None:
-        # #13: the Settings default runner ("Proton por defecto") of the data dir GameService uses
-        self._default_runtime = default_runtime or (lambda: str(Settings(default_data_dir(home)).get().get(
-            "default_runtime_id") or ""))
+        # #13: the Settings default runner ("Proton por defecto"), passed by InstallService from the app's own
+        # GameService (its data dir); "" = the first usable runner
+        self._default_runtime = default_runtime or (lambda: "")
         self.home = Path(home) if home else Path.home()
         self.flatpak_bin: str | None = shutil.which("flatpak") if flatpak_bin is _UNSET else flatpak_bin  # type: ignore[assignment]
         self._discover = discover or (lambda: runtimes.discover(

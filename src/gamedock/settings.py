@@ -32,17 +32,6 @@ _MAX_AGE_HOURS = (1, 24 * 30)
 _RUNTIME_ID = re.compile(r"^(flatpak|native):(?!\.\.?$)[^/\x00-\x1f]+$")
 
 
-def default_data_dir(home: Path | str | None = None) -> Path:
-    """The data directory GameService uses: XDG_DATA_HOME (else ~/.local/share) / gamedock.
-
-    With an explicit ``home`` (a seam for tests and probes) it is ``home/.local/share/gamedock``.
-    """
-    if home is not None:
-        return Path(home) / ".local/share" / "gamedock"
-    base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")
-    return Path(base).expanduser().absolute() / "gamedock"
-
-
 def _check(key: str, value: Any) -> Any:
     if key not in DEFAULTS:
         raise GameDockError(f"Ajuste desconocido: {key}")

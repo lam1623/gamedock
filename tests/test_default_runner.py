@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 from test_components import _write, build_pe
 from test_components import home as steam_home  # noqa: F401  (fixture re-exported on purpose)
 
-from gamedock import installers, runner, runtimes, settings
+from gamedock import installers, runner, runtimes
 from gamedock.errors import GameDockError
 from gamedock.service import GameService
 from gamedock.settings import DEFAULTS, Settings
@@ -259,25 +259,23 @@ def test_installers_follow_an_injected_default(tmp_path):
     assert str(home / "B/proton") in argv
 
 
-def test_installers_read_the_saved_default_of_the_data_dir_by_default(tmp_path, monkeypatch):
-    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+def test_a_runner_built_without_a_default_runs_auto_with_the_first_usable(tmp_path):
     home = tmp_path / "h"
     proton = installers.ProtonRunner(home=home, discover=lambda: _two(home), flatpak_bin=None, base_env={})
-    assert proton.runtime_for(_installer_game(tmp_path))["id"] == EXPERIMENTAL  # nothing saved yet
-    Settings(home / ".local/share/gamedock").update({"default_runtime_id": BETA})
-    assert proton.runtime_for(_installer_game(tmp_path))["id"] == BETA
-    Settings(home / ".local/share/gamedock").update({"default_runtime_id": GONE})
-    assert proton.runtime_for(_installer_game(tmp_path))["id"] == EXPERIMENTAL  # gone: first usable
+    assert proton.runtime_for(_installer_game(tmp_path))["id"] == EXPERIMENTAL
 
 
-def test_the_data_dir_the_installers_read_is_the_services(tmp_path, monkeypatch):
-    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
-    monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    assert settings.default_data_dir() == tmp_path / "xdg" / "gamedock"
-    assert settings.default_data_dir(tmp_path / "other") == tmp_path / "other" / ".local/share/gamedock"
-    monkeypatch.delenv("XDG_DATA_HOME")
-    assert settings.default_data_dir() == tmp_path / "home" / ".local/share/gamedock"
-    assert GameService().data_dir == settings.default_data_dir()
+def test_installs_follow_the_default_saved_in_the_apps_data_dir(real, tmp_path):
+    """Parent's review of #13: the installers read Settings from the data dir of the app's GameService (a
+    --data-dir run, a probe over a copy), never from the default data dir's settings.json."""
+    from gamedock.install_pipeline import InstallService
+
+    real.update_settings({"default_runtime_id": BETA})
+    Settings(Path.home() / ".local/share/gamedock").update({"default_runtime_id": GE})  # the default data dir
+    installs = InstallService(real.data_dir, real, None)
+    assert installs.runner.runtime_for(_installer_game(tmp_path))["id"] == BETA
+    real.update_settings({"default_runtime_id": EXPERIMENTAL})
+    assert installs.runner.runtime_for(_installer_game(tmp_path))["id"] == EXPERIMENTAL  # read at each install
 
 
 # --- the UI on the real service ------------------------------------------------------------------------------
@@ -503,3 +501,4 @@ def test_everything_fits(real, tmp_path, window, qtbot, size, language):
     if lines > 1.5:  # «Settings says so in one line»: no wrapped runner name
         problems.append(f"fallback line wraps into {lines:.1f} lines")
     assert not problems, problems
+
