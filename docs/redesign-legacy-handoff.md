@@ -71,3 +71,52 @@ reason. "none" rows are the work of milestone 2.
 The CAT-R4 service-level tests (`test_a_replaced_published_tree_is_never_adopted` and the next two)
 and CAT-R2 (`test_real_main_window_close_is_prompt_over_trickled_download_and_details`, already on
 the workspace) do not use the panel and stay as they are.
+
+## Milestone 2: the "none" rows, now pinned on the new path
+
+Real services and real Qt (`tests/test_workspace_install_retries.py`, the real `MainWindow`, Descargas
+rows and their buttons, the real `InstallService`, `CatalogService` and `GameService` over a
+127.0.0.1 server; preparation and shortcuts are the `test_install_pipeline.Env` stubs):
+
+| Row | New test | What it pins |
+|-----|----------|--------------|
+| 36 | `test_extraction_retry_after_a_real_cancel_and_after_reopening_the_app` | Cancelar during the real extraction leaves the install `cancelled` at `extracting`, the job `cancelled` with its archive and no tree, Reintentar shown; after closing the window and building new services and a new window over the same data, Reintentar extracts to Listo; one download in total |
+| 37 | `test_extraction_retry_after_a_recoverable_failure` | a transient "no space" at the extraction preflight fails the install at `extracting` and keeps the archive; Reintentar extracts to Listo; one download |
+| 38 | `test_a_failed_download_without_an_archive_is_never_extracted` | a download that fails (HTML instead of the file) leaves no archive and resumes at `downloading`; Reintentar downloads again and the extractor only ever sees a job whose archive exists |
+| 38 | `test_a_failed_extraction_whose_archive_is_gone_downloads_again` | a failed extraction whose archive was deleted is never handed to the extractor again: Reintentar downloads a new archive |
+| 39 | `test_a_crash_after_publication_is_recovered_by_reintentar_without_downloading` | a child process runs the real pipeline and dies right after the tree is published (before the ready row); the reopened app shows the install failed as interrupted at `extracting`; Reintentar adopts the same tree (same inode), keeps archive and checksum, registers the game, no second download |
+
+All five pass on the base commit: the new path already had the behaviour (#5), so there was no RED
+and no fix. To show they are not vacuous I ran them over a mutated copy of `src/` (outside the
+tree): `_archive_ok` always False fails all five; Reintentar hidden for `cancelled` fails the first;
+the extracting rewind removed fails the archive-gone test; adoption removed from
+`CatalogService.extract` fails the crash test.
+
+Fakes (`tests/test_workspace_parity.py`, the `harness` of `test_redesign_ui`):
+
+| Row | New test |
+|-----|----------|
+| 1 | `test_catalog_text_speaks_english_and_falls_back_to_spanish` |
+| 2, 22 | `test_library_opens_first_and_the_catalog_is_built_only_when_opened` |
+| 3 | `test_catalog_hides_library_controls_and_the_workspace_is_built_once` |
+| 4 | `test_library_reload_and_polling_keep_the_reader_in_the_catalog` (also on an open game page) |
+| 5 | `test_catalog_unavailable_is_reported_in_place` (moved; window-level) |
+| 6 | `test_workspace_backend_calls_run_off_the_gui_thread` |
+| 10, 26 | `test_a_late_game_page_never_replaces_the_one_the_reader_opened` (details and hero art; fails when the key guards are removed) |
+| 11 | `test_a_game_page_error_is_shown_on_the_page` |
+| 12 | `test_refresh_shows_progress_then_searches_again` |
+| 13 | `test_refresh_source_errors_stay_visible_after_the_new_search` (strict xfail, see Findings) |
+| 21 | `test_accessible_navigation_reaches_descargas_and_back_without_a_click` |
+| 25 | `test_a_page_art_failure_keeps_the_source_and_instalar` |
+| 27 | `test_a_new_search_drops_late_card_art` |
+| 32 | `test_descargas_controls_fit_at_target_sizes[3]` |
+| 33 | `test_pending_art_never_blocks_cancel_or_reintentar` |
+| 34 | `test_close_is_prompt_while_art_is_in_flight` |
+
+### Findings
+
+- Row 13: when a catalog refresh ends with source errors, the workspace shows
+  "N sitemaps fallaron: ..." and then starts a search whose result calls `self.message.hide()`
+  (`ui/catalog_games.py`, `CatalogWorkspace._on_results`), so the message disappears within
+  milliseconds. The old panel kept it. The test is a strict xfail because the fix is in
+  `ui/catalog_games.py`, which this child does not own (request below).
