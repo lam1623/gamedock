@@ -1,0 +1,26 @@
+# #18 regroup timings, 2026-11-11T04:26:03-06:00, niced (nice -n 10), offscreen; the owner's app may be open (copies only).
+# command: PYTHONPATH=<tree>/src python docs/evidence/2026-11-11-names2/regroup_timing.py <his catalog> <scratch> [stamp]
+# base = main 3f7a5c0 (git archive into the scratch dir), branch = this worktree
+{"tree": "base 3f7a5c0", "stamp_before": "2:2", "stamp_after": "2:4", "first_call_s": 1.61, "second_call_s": 0.003}
+{"tree": "base 3f7a5c0", "stamp_before": "2:2", "stamp_after": "2:4", "first_call_s": 1.65, "second_call_s": 0.001}
+{"tree": "base 3f7a5c0", "stamp_before": "2:2", "stamp_after": "2:4", "first_call_s": 1.62, "second_call_s": 0.003}
+{"tree": "branch", "stamp_before": "2:2", "stamp_after": "2:5", "first_call_s": 1.94, "second_call_s": 0.003}
+{"tree": "branch", "stamp_before": "2:2", "stamp_after": "2:5", "first_call_s": 1.86, "second_call_s": 0.004}
+{"tree": "branch", "stamp_before": "2:2", "stamp_after": "2:5", "first_call_s": 1.91, "second_call_s": 0.003}
+{"tree": "base 3f7a5c0", "stamp_before": "2:4", "stamp_after": "2:4", "first_call_s": 0.02, "second_call_s": 0.001}
+{"tree": "base 3f7a5c0", "stamp_before": "2:4", "stamp_after": "2:4", "first_call_s": 0.02, "second_call_s": 0.002}
+{"tree": "base 3f7a5c0", "stamp_before": "2:4", "stamp_after": "2:4", "first_call_s": 0.03, "second_call_s": 0.001}
+{"tree": "branch", "stamp_before": "2:4", "stamp_after": "2:5", "first_call_s": 3.39, "second_call_s": 0.006}
+{"tree": "branch", "stamp_before": "2:4", "stamp_after": "2:5", "first_call_s": 3.41, "second_call_s": 0.001}
+{"tree": "branch", "stamp_before": "2:4", "stamp_after": "2:5", "first_call_s": 3.3, "second_call_s": 0.001}
+# second pass 2026-11-11T04:27:53-06:00: stamps alternated (load from the owner's session varies between runs)
+{"tree": "base 3f7a5c0", "stamp_before": "2:2", "stamp_after": "2:4", "first_call_s": 1.65, "second_call_s": 0.002}
+{"tree": "branch", "stamp_before": "2:2", "stamp_after": "2:5", "first_call_s": 1.86, "second_call_s": 0.002}
+{"tree": "branch", "stamp_before": "2:4", "stamp_after": "2:5", "first_call_s": 1.89, "second_call_s": 0.003}
+{"tree": "base 3f7a5c0", "stamp_before": "2:2", "stamp_after": "2:4", "first_call_s": 1.63, "second_call_s": 0.003}
+{"tree": "branch", "stamp_before": "2:2", "stamp_after": "2:5", "first_call_s": 1.88, "second_call_s": 0.003}
+{"tree": "branch", "stamp_before": "2:4", "stamp_after": "2:5", "first_call_s": 1.88, "second_call_s": 0.001}
+{"tree": "base 3f7a5c0", "stamp_before": "2:2", "stamp_after": "2:4", "first_call_s": 1.66, "second_call_s": 0.003}
+{"tree": "branch", "stamp_before": "2:2", "stamp_after": "2:5", "first_call_s": 1.87, "second_call_s": 0.003}
+{"tree": "branch", "stamp_before": "2:4", "stamp_after": "2:5", "first_call_s": 1.89, "second_call_s": 0.002}
+# load average at the end: 1.32 1.24 1.30
