@@ -16,7 +16,7 @@ from gamedock.settings import DEFAULTS, Settings
 CONTRACT_SERVICE = ("settings", "update_settings", "check_updates", "apply_app_update", "restart_argv",
                     "sandbox_health", "repair_sandbox", "game_art")
 CONTRACT_CATALOG = ("search_games", "get_game", "game_details", "game_art", "set_library",
-                    "check_game_updates", "index_age", "recommend_version")
+                    "check_game_updates", "index_age", "recommend_version", "game_screenshot")
 CONTRACT_INSTALLS = ("start", "start_local", "resume", "list", "get", "dismiss")
 
 

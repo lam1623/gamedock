@@ -288,3 +288,18 @@ the Steam whose runner "auto" resolves to. One install at a time per process.
 2026-11-10: "Proton Hotfix" on the owner's machine is a 40 KB leftover (no `proton` script, no `version`, no
 `appmanifest_2180100.acf`): Steam removed it, so it is listed as not installed (`reason: "incomplete"`) and is
 not a choice until it is installed again from Steam.
+
+## Artwork after #15 (second wave, parent)
+
+- `CatalogService.game_screenshot(key, index, *, cancel=None) -> str`: the full-size (1920x1080) file of the page's
+  screenshot `index`, cached under the game's art folder; `""` when there is none. The strip keeps the thumbnails; the
+  larger view (`catalog_games.ShotDialog(..., full=)`) shows the thumbnail, then this file. The library game page passes
+  the same loader (`GameView.full_loader`, set by the window).
+- Cover chain: `library_600x900.jpg` on the CDN, then the item API's portrait (`IStoreBrowseService/GetItems` on
+  `api.steampowered.com`, keyless, up to 50 apps per request, URLs refused unless they stay on Steam), then the header
+  (landscape, stored as `header.jpg`, never as the cover).
+- Pace: the store and the item API keep 1 request per second, burst 4; CDN images have their own bucket (8 per second,
+  burst 8) and stop for 2 minutes after a 429 or 5xx.
+- Library page details: an answer with Steam's data (a description or a screenshot) is kept for the session; an empty
+  answer is asked again the next time the reader opens the page.
+
