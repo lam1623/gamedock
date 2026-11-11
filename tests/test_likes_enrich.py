@@ -51,6 +51,7 @@ class Steam:
         self.items: list[dict] = []
         self.queries: list[dict] = []
         self.query_status = 200
+        self.orders: list[list[dict]] = []  # answers of the next queries, in order (default: LOOKALIKES)
         site.routes["/IStoreBrowseService/GetItems/v1/"] = self.get_items
         site.routes["/IStoreQueryService/Query/v1/"] = self.query
         site.routes["/api/storesearch/"] = search_json(("526870", "Satisfactory"))
@@ -66,8 +67,9 @@ class Steam:
         self.queries.append(request_of(handler))
         if self.query_status != 200:
             return (self.query_status, {}, b"slow down")
-        body = {"response": {"metadata": {"total_matching_records": len(LOOKALIKES)},
-                             "store_items": [entry(i) for i in LOOKALIKES]}}
+        items = self.orders.pop(0) if self.orders else LOOKALIKES
+        body = {"response": {"metadata": {"total_matching_records": len(items)},
+                             "store_items": [entry(i) for i in items]}}
         return (200, {}, json.dumps(body))
 
 
@@ -192,3 +194,41 @@ def test_store_requests_keep_the_shared_pace(tmp_path, steam):
     svc.enrich_recommendations()
     # every request waits for a store token, leaving the reserve for the page the reader opened
     assert taken == [steam_store.BACKGROUND_RESERVE] * 3
+
+
+
+def places(svc: CatalogService) -> dict[str, int]:
+    with svc.store.connect() as conn:
+        return {r["appid"]: r["position"] for r in conn.execute("SELECT appid, position FROM steam_rank")}
+
+
+def test_look_alikes_keep_their_best_place_in_the_store_answers(tmp_path, steam):
+    svc = service(tmp_path, steam)
+    factorio, dyson = LOOKALIKES[0], LOOKALIKES[1]
+    steam.orders = [LOOKALIKES, [dyson, factorio, *LOOKALIKES[2:]]]  # the second query lists Dyson first
+    svc.set_mark("satisfactory", "love")
+    svc.enrich_recommendations()
+    assert places(svc) == {"427520": 0, "1366540": 0}  # catalog look-alikes only, each at its best place
+    with svc.store.write() as conn:
+        conn.execute("UPDATE steam_similar SET tried = 0")  # ask the store again, the same week
+    steam.orders = [[dyson, factorio], [dyson, factorio]]
+    svc.enrich_recommendations()
+    assert places(svc)["427520"] == 0  # this week's best place is kept
+    with svc.store.write() as conn:
+        conn.execute("UPDATE steam_similar SET tried = 0")
+        conn.execute("UPDATE steam_rank SET tried = 0")  # last week's places
+    steam.orders = [[dyson, factorio], [dyson, factorio]]
+    svc.enrich_recommendations()
+    assert places(svc)["427520"] == 1  # replaced, not kept
+
+
+def test_a_best_place_raises_the_score_by_at_most_a_tenth(tmp_path, steam):
+    svc = service(tmp_path, steam)
+    svc.set_mark("satisfactory", "love")
+    svc.enrich_recommendations()  # Factorio first in the answers (place 0), Dyson Sphere Program second (1)
+    ranked = {i["key"]: i["score"] for i in svc.recommend_games()["items"]}
+    with svc.store.write() as conn:
+        conn.execute("DELETE FROM steam_rank")
+    plain = {i["key"]: i["score"] for i in svc.recommend_games()["items"]}
+    assert ranked["factorio"] == pytest.approx(plain["factorio"] * 1.1, rel=1e-5)
+    assert ranked["dysonsphereprogram"] == pytest.approx(plain["dysonsphereprogram"] * (1 + 0.1 * 0.99), rel=1e-5)

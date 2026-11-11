@@ -334,3 +334,8 @@ enrich_recommendations(*, progress=None, cancel=None) -> {"requests": int, "item
   "items" | "similar" | "done", "done": int, "total": int}`.
 - Measured on a copy of the owner's catalog (`docs/evidence/2026-11-10-wave2/likes-coverage.json`): 21 of 27,618
   games comparable before; Satisfactory marked "Me encanta" and one enrichment (4 requests, 3.9 s): 146.
+- Best sellers among near-equals (parent, #14 review): each look-alike keeps its best place in this week's Query
+  answers (`steam_rank`, 0 = first; an older place is replaced). Its popularity is `1 - place / 100` (0 when
+  unknown) and multiplies its score by `1 + recommend.POPULARITY_WEIGHT * popularity` (0.1): a best seller leads
+  games that are nearly as alike, a clearly less alike game is never lifted above. Measured: Satisfactory's first
+  15 look-alikes scored within 13 %; Factorio, fifth in the store's best sellers for its tags, ranked fourth.

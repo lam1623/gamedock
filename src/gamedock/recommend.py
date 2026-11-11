@@ -9,7 +9,9 @@ signal, from ``IStoreBrowseService/GetItems``), its developers and publishers, a
 developer or publisher adds a little. When either game has no tags, their genres are compared instead
 (overlap of the two sets, scaled down: genres are coarse). A candidate's score is the sum, over the marked
 games it resembles enough, of the similarity times the mark's weight ("Me encanta" counts twice what
-"Me gusta" does); its reason is the marked game that contributed most.
+"Me gusta" does); its reason is the marked game that contributed most. A look-alike's place in the store's
+best sellers then orders games that are nearly as alike (at most POPULARITY_WEIGHT): the well-known one
+goes first, a clearly less alike one is never lifted above.
 """
 
 from __future__ import annotations
@@ -22,6 +24,10 @@ MIN_SIMILARITY = 0.25  # below this a marked game is not a reason for the candid
 GENRE_SCALE = 0.6  # genres alone say less than store tags
 DEVELOPER_BONUS = 0.15
 PUBLISHER_BONUS = 0.05
+# Parent decision in the #14 review (2026-11-10), not the owner's: on his catalog Satisfactory's first 15
+# look-alikes scored within 13 % of each other, so an obscure game came first and Factorio fourth. A best
+# seller (popularity 1: first in the store's best sellers for the marked game's tags) gains at most 10 %.
+POPULARITY_WEIGHT = 0.1
 # tags about how a game is sold or played, not what it is: they would make every game look alike. Names from
 # IStoreService/GetTagList (measured 2026-11-10, likes-measurements.json)
 GENERIC_TAGS = frozenset({
@@ -38,8 +44,10 @@ GENERIC_GENRES = frozenset({"indie", "acceso anticipado", "early access", "free 
                             "multijugador masivo", "massively multiplayer"})
 
 
-def features(*, tags: dict | None = None, genres=(), developers=(), publishers=()) -> dict:
-    """The comparable data of one game (all parts optional)."""
+def features(*, tags: dict | None = None, genres=(), developers=(), publishers=(),
+             popularity: float = 0.0) -> dict:
+    """The comparable data of one game (all parts optional). ``popularity`` is 0..1: 1 for the store's
+    best seller among a marked game's look-alikes, 0 when unknown."""
     clean_tags = {}
     for tag, weight in (tags or {}).items():
         try:
@@ -54,7 +62,16 @@ def features(*, tags: dict | None = None, genres=(), developers=(), publishers=(
                             and g.casefold().strip() not in GENERIC_GENRES),
         "developers": frozenset(d.casefold().strip() for d in developers if isinstance(d, str) and d.strip()),
         "publishers": frozenset(p.casefold().strip() for p in publishers if isinstance(p, str) and p.strip()),
+        "popularity": _unit(popularity),
     }
+
+
+def _unit(value) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return min(1.0, max(0.0, number)) if math.isfinite(number) else 0.0
 
 
 def comparable(item: dict) -> bool:
@@ -116,6 +133,7 @@ def rank(candidates: dict[str, dict], marked: dict[str, tuple[str, dict]], limit
             if best is None or part > best[0]:
                 best = (part, source, mark)
         if best is not None:
+            score *= 1.0 + POPULARITY_WEIGHT * item.get("popularity", 0.0)
             out.append({"key": key, "score": round(score, 6), "reason_key": best[1], "reason_mark": best[2]})
     out.sort(key=lambda r: (-r["score"], r["key"]))
     return out if limit is None else out[:limit]

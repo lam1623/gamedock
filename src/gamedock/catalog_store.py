@@ -121,6 +121,12 @@ CREATE TABLE IF NOT EXISTS steam_similar (
     found INTEGER NOT NULL DEFAULT 0,
     tried REAL NOT NULL DEFAULT 0
 );
+-- #14: a look-alike's best place (0 = first) in the store's best sellers for a marked game's tags
+CREATE TABLE IF NOT EXISTS steam_rank (
+    appid TEXT PRIMARY KEY,
+    position INTEGER NOT NULL,
+    tried REAL NOT NULL DEFAULT 0
+);
 """
 
 # Columns added after the first release. A database created by an older build lacks them; they are

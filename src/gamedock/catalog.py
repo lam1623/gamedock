@@ -1609,9 +1609,10 @@ class CatalogService:
 
     _FEATURE_SELECT = (
         "SELECT g.key, g.title, g.genres, COALESCE(NULLIF(g.art_appid, ''), sm.appid, '') AS appid,"
-        " si.tags, si.developers, si.publishers FROM games g"
+        " si.tags, si.developers, si.publishers, sr.position FROM games g"
         " LEFT JOIN steam_matches sm ON sm.key = g.key AND sm.appid != ''"
         " LEFT JOIN steam_items si ON si.appid = COALESCE(NULLIF(g.art_appid, ''), sm.appid)"
+        " LEFT JOIN steam_rank sr ON sr.appid = COALESCE(NULLIF(g.art_appid, ''), sm.appid)"
     )
 
     @staticmethod
@@ -1620,9 +1621,13 @@ class CatalogService:
             tags = json.loads(row["tags"]) if row["tags"] else {}
         except ValueError:
             tags = {}
+        position = row["position"]
+        # first in the store's best sellers for a marked game's tags = 1, the last of a page near 0
+        popularity = 1.0 - position / steam_store.QUERY_COUNT if isinstance(position, int) else 0.0
         return recommend.features(
             tags=tags if isinstance(tags, dict) else {}, genres=_json_strings(row["genres"]),
-            developers=_json_strings(row["developers"] or "[]"), publishers=_json_strings(row["publishers"] or "[]"))
+            developers=_json_strings(row["developers"] or "[]"), publishers=_json_strings(row["publishers"] or "[]"),
+            popularity=popularity)
 
     def _installed_keys(self) -> set[str]:
         """Catalog keys of the library records given to set_library: their source key, else the key of
@@ -1643,6 +1648,7 @@ class CatalogService:
     def recommend_games(self, *, limit: int = 30) -> dict:
         """"Para ti": catalog games like the marked ones, best first. Local only (no network).
 
+        A look-alike's place in the store's best sellers orders near-equals (recommend.POPULARITY_WEIGHT).
         Returns {"items": [GameCard | {"reason_key", "reason_title", "reason_mark", "score"}],
         "marked": int, "pending": int, "scored": int}: ``pending`` counts marked games with nothing to
         compare yet (enrich_recommendations fetches it), ``scored`` the catalog games that have data to
@@ -1796,14 +1802,16 @@ class CatalogService:
                     groups = [g for g in (strongest[:2], strongest[:3]) if g][:ENRICH_QUERIES]
                     groups = [g for i, g in enumerate(groups) if g not in groups[:i]]
                     found: dict[str, dict] = {}
+                    places: dict[str, int] = {}  # best place in the answers: they list best sellers first
                     failed = False
                     for group in groups:
                         answer = steam_call(lambda g=group: self.steam.similar(g, cancel))
                         if answer is None:
                             failed = True
                             break
-                        for item in answer:
+                        for place, item in enumerate(answer):
                             found.setdefault(item["id"], item)
+                            places[item["id"]] = min(places.get(item["id"], place), place)
                     names = self._catalog_keys_for([item["name"] for item in found.values()])
                     hits = {item["id"]: (names[item["name"]], item) for item in found.values()
                             if item["name"] in names and item["id"] != appid}
@@ -1815,6 +1823,13 @@ class CatalogService:
                                 " ON CONFLICT(key) DO UPDATE SET appid=excluded.appid, name=excluded.name,"
                                 " tried=excluded.tried WHERE steam_matches.appid = ''",
                                 [(key, a, item["name"], now) for a, (key, item) in hits.items()])
+                            # this week's best place over every marked game's queries; an older one is replaced
+                            conn.executemany(
+                                "INSERT INTO steam_rank (appid, position, tried) VALUES (?, ?, ?) ON CONFLICT(appid)"
+                                " DO UPDATE SET position = CASE WHEN steam_rank.tried > ?"
+                                " THEN MIN(steam_rank.position, excluded.position) ELSE excluded.position END,"
+                                " tried = excluded.tried",
+                                [(a, places[a], now, now - NEGATIVE_SECONDS) for a in hits])
                     result["similar"] += len(hits)
                     if not failed:
                         with self.store.write() as conn:

@@ -193,3 +193,26 @@ def test_score_function_is_pure_and_explains_itself():
 @pytest.mark.parametrize("name", ["set_mark", "marks", "recommend_games", "enrich_recommendations"])
 def test_the_fake_keeps_the_real_signature(name):
     assert inspect.signature(getattr(FakeCatalog, name)) == inspect.signature(getattr(CatalogService, name))
+
+
+def test_a_best_seller_goes_first_among_nearly_as_alike_games():
+    """Parent's review of #14: Satisfactory's first 15 look-alikes scored within 13 %; Factorio was fourth."""
+    marked = {"m": ("love", recommend.features(tags={"1": 100, "2": 80}))}
+    candidates = {"obscure": recommend.features(tags={"1": 100, "2": 75}, popularity=0.2),  # a hair more alike
+                  "known": recommend.features(tags={"1": 100, "2": 60}, popularity=1.0)}  # the store's best seller
+    assert [r["key"] for r in recommend.rank(candidates, marked)] == ["known", "obscure"]
+
+
+def test_popularity_never_lifts_a_clearly_less_alike_game_nor_makes_a_candidate():
+    marked = {"m": ("love", recommend.features(tags={"1": 100, "2": 80}))}
+    candidates = {"alike": recommend.features(tags={"1": 100, "2": 80}),
+                  "popular": recommend.features(tags={"1": 100, "3": 100}, popularity=1.0),
+                  "stranger": recommend.features(tags={"9": 100}, popularity=1.0)}
+    assert [r["key"] for r in recommend.rank(candidates, marked)] == ["alike", "popular"]
+    assert recommend.rank({"alike": candidates["alike"]}, marked)[0]["score"] == 2.0  # unknown popularity: no change
+
+
+@pytest.mark.parametrize(("given", "kept"), [(5, 1.0), (-1, 0.0), ("x", 0.0), (float("nan"), 0.0), (0.4, 0.4)])
+def test_popularity_is_kept_between_zero_and_one(given, kept):
+    assert recommend.features(tags={"1": 1}, popularity=given)["popularity"] == kept
+
