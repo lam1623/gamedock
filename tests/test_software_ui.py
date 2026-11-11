@@ -10,7 +10,7 @@ import threading
 
 import pytest
 from fakes_redesign import FakeGameService
-from PySide6.QtWidgets import QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
 from gamedock.ui import software_strings
 from gamedock.ui.components_view import SoftwarePage
@@ -31,6 +31,10 @@ def _page(qtbot, service, language="es") -> SoftwarePage:
 def _loaded(qtbot, page: SoftwarePage) -> SoftwarePage:
     page.refresh()
     qtbot.waitUntil(lambda: not page.tasks.is_busy("inventory"), timeout=5000)
+    # rows added to a shown page become visible through Qt's queued show (QLayout::addChildWidget):
+    # let it run, or a loaded machine checks visibility before it (seen once in a full suite)
+    for _ in range(3):
+        QApplication.processEvents()
     return page
 
 
