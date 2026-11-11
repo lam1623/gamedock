@@ -1,0 +1,1877 @@
+{
+ "before-first": {
+  "art_running": null,
+  "art_queue": null,
+  "requests": 89,
+  "by_kind": {
+   "store_search": {
+    "count": 16,
+    "mean_limiter_wait_s": 1.751,
+    "mean_transfer_s": 0.515,
+    "bytes": 16890,
+    "statuses": {
+     "200": 16
+    }
+   },
+   "cdn_image": {
+    "count": 60,
+    "mean_limiter_wait_s": 1.672,
+    "mean_transfer_s": 0.596,
+    "bytes": 1943049,
+    "statuses": {
+     "404": 36,
+     "200": 23,
+     "None": 1
+    }
+   },
+   "app_details": {
+    "count": 9,
+    "mean_limiter_wait_s": 0.991,
+    "mean_transfer_s": 0.659,
+    "bytes": 210055,
+    "statuses": {
+     "200": 9
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.644,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "source_page": {
+    "count": 3,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.733,
+    "bytes": 770888,
+    "statuses": {
+     "200": 3
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 0,
+   "art_before_open": 0,
+   "first_image_s": null,
+   "last_image_s": null,
+   "with_art_at_5s": 0,
+   "with_art_at_15s": 0,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": null,
+    "takeover2": null,
+    "wilderdark": null,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": null,
+    "isekaiadventurerguild": null,
+    "itsaboutpirates": null,
+    "warroomfootball": null,
+    "happypropaganda": null,
+    "shippingstoresimulator2037": null,
+    "horsesofhoofprintbay": null,
+    "mycardisbetterthanyourcard": null,
+    "battlestargalacticascatteredhopes": null,
+    "somesomeconveniencestore": null,
+    "sigilfareradicerollingroguelite": null,
+    "raptorcalloftheshadows": null,
+    "projectzomboid": null
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 0,
+   "art_before_open": 0,
+   "first_image_s": null,
+   "last_image_s": null,
+   "with_art_at_5s": 0,
+   "with_art_at_15s": 0,
+   "per_card": {
+    "avatarlegendsthefightinggame": null,
+    "throughthenightmares": null,
+    "battleplan": null,
+    "sulfur": null,
+    "birb": null,
+    "onceuponakatamari": null,
+    "moldrise": null,
+    "eslabong": null,
+    "femboyfutahouse": null,
+    "voxeltycoon": null,
+    "backyardbaseball": null,
+    "heartabyss": null
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {},
+    "shots": 0,
+    "hero": false
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.02
+    },
+    "shots": 0,
+    "hero": false
+   }
+  }
+ },
+ "before-second": {
+  "art_running": null,
+  "art_queue": null,
+  "requests": 88,
+  "by_kind": {
+   "store_search": {
+    "count": 12,
+    "mean_limiter_wait_s": 0.993,
+    "mean_transfer_s": 0.399,
+    "bytes": 16056,
+    "statuses": {
+     "200": 12
+    }
+   },
+   "cdn_image": {
+    "count": 61,
+    "mean_limiter_wait_s": 1.43,
+    "mean_transfer_s": 0.491,
+    "bytes": 895011,
+    "statuses": {
+     "404": 44,
+     "200": 16,
+     "None": 1
+    }
+   },
+   "app_details": {
+    "count": 12,
+    "mean_limiter_wait_s": 1.711,
+    "mean_transfer_s": 1.226,
+    "bytes": 295779,
+    "statuses": {
+     "200": 12
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.554,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "source_page": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.619,
+    "bytes": 507160,
+    "statuses": {
+     "200": 2
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 3,
+   "art_before_open": 0,
+   "first_image_s": 0.43,
+   "last_image_s": 0.43,
+   "with_art_at_5s": 3,
+   "with_art_at_15s": 3,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": null,
+    "takeover2": null,
+    "wilderdark": null,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": null,
+    "isekaiadventurerguild": null,
+    "itsaboutpirates": null,
+    "warroomfootball": null,
+    "happypropaganda": null,
+    "shippingstoresimulator2037": null,
+    "horsesofhoofprintbay": null,
+    "mycardisbetterthanyourcard": null,
+    "battlestargalacticascatteredhopes": null,
+    "somesomeconveniencestore": 0.43,
+    "sigilfareradicerollingroguelite": 0.43,
+    "raptorcalloftheshadows": 0.43,
+    "avatarlegendsthefightinggame": null
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 1,
+   "art_before_open": 0,
+   "first_image_s": 15.79,
+   "last_image_s": 15.79,
+   "with_art_at_5s": 0,
+   "with_art_at_15s": 0,
+   "per_card": {
+    "throughthenightmares": null,
+    "battleplan": null,
+    "sulfur": 15.79,
+    "birb": null,
+    "onceuponakatamari": null,
+    "moldrise": null,
+    "eslabong": null,
+    "femboyfutahouse": null,
+    "voxeltycoon": null,
+    "backyardbaseball": null,
+    "heartabyss": null,
+    "memeticbox": null
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "cover_path": 0.08,
+     "screenshot_paths": 0.08,
+     "hero_painted": 0.12,
+     "first_shot_painted": 0.12,
+     "all_shots_painted": 0.12
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.07
+    },
+    "shots": 0,
+    "hero": false
+   }
+  }
+ },
+ "fixA-first": {
+  "art_running": 2,
+  "art_queue": 8,
+  "requests": 139,
+  "by_kind": {
+   "store_search": {
+    "count": 35,
+    "mean_limiter_wait_s": 0.369,
+    "mean_transfer_s": 0.504,
+    "bytes": 43184,
+    "statuses": {
+     "200": 35
+    }
+   },
+   "cdn_image": {
+    "count": 75,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.718,
+    "bytes": 6525870,
+    "statuses": {
+     "404": 23,
+     "200": 50,
+     "None": 2
+    }
+   },
+   "source_page": {
+    "count": 26,
+    "mean_limiter_wait_s": 0.16,
+    "mean_transfer_s": 1.247,
+    "bytes": 854123,
+    "statuses": {
+     "200": 26
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.56,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "app_details": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.318,
+    "mean_transfer_s": 0.493,
+    "bytes": 41953,
+    "statuses": {
+     "200": 2
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 3.29,
+   "last_image_s": 29.82,
+   "with_art_at_5s": 3,
+   "with_art_at_15s": 5,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 3.29,
+    "takeover2": 3.75,
+    "wilderdark": 4.94,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 10.37,
+    "isekaiadventurerguild": 11.47,
+    "itsaboutpirates": 16.86,
+    "warroomfootball": 17.03,
+    "happypropaganda": 19.39,
+    "shippingstoresimulator2037": 19.76,
+    "horsesofhoofprintbay": 25.48,
+    "mycardisbetterthanyourcard": 25.68,
+    "battlestargalacticascatteredhopes": 28.27,
+    "somesomeconveniencestore": 26.32,
+    "sigilfareradicerollingroguelite": 28.58,
+    "raptorcalloftheshadows": 29.82,
+    "projectzomboid": 29.54
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 11,
+   "art_before_open": 0,
+   "first_image_s": 2.14,
+   "last_image_s": 17.82,
+   "with_art_at_5s": 4,
+   "with_art_at_15s": 9,
+   "per_card": {
+    "avatarlegendsthefightinggame": 2.32,
+    "throughthenightmares": 2.14,
+    "battleplan": 3.89,
+    "sulfur": 3.99,
+    "birb": 9.18,
+    "onceuponakatamari": 8.83,
+    "moldrise": 11.33,
+    "eslabong": 12.25,
+    "femboyfutahouse": 14.39,
+    "voxeltycoon": 15.12,
+    "backyardbaseball": 17.82,
+    "heartabyss": null
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "cover_path": 2.54,
+     "screenshot_paths": 2.54,
+     "hero_painted": 2.57,
+     "first_shot_painted": 2.57,
+     "all_shots_painted": 2.57
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.03,
+     "screenshot_paths": 1.81,
+     "first_shot_painted": 1.81,
+     "all_shots_painted": 1.81,
+     "hero_painted": 1.84
+    },
+    "shots": 6,
+    "hero": true
+   }
+  }
+ },
+ "fixA-second": {
+  "art_running": 2,
+  "art_queue": 8,
+  "requests": 51,
+  "by_kind": {
+   "cdn_image": {
+    "count": 25,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.011,
+    "bytes": 1955579,
+    "statuses": {
+     "404": 9,
+     "200": 16
+    }
+   },
+   "source_page": {
+    "count": 11,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.696,
+    "bytes": 528067,
+    "statuses": {
+     "200": 11
+    }
+   },
+   "store_search": {
+    "count": 14,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.495,
+    "bytes": 12763,
+    "statuses": {
+     "200": 14
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.495,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 0.23,
+   "last_image_s": 0.25,
+   "with_art_at_5s": 16,
+   "with_art_at_15s": 16,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 0.23,
+    "takeover2": 0.23,
+    "wilderdark": 0.23,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 0.23,
+    "isekaiadventurerguild": 0.23,
+    "itsaboutpirates": 0.25,
+    "warroomfootball": 0.25,
+    "happypropaganda": 0.25,
+    "shippingstoresimulator2037": 0.25,
+    "horsesofhoofprintbay": 0.25,
+    "mycardisbetterthanyourcard": 0.25,
+    "battlestargalacticascatteredhopes": 0.25,
+    "somesomeconveniencestore": 0.25,
+    "sigilfareradicerollingroguelite": 0.25,
+    "raptorcalloftheshadows": 0.25,
+    "avatarlegendsthefightinggame": 0.25
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 0,
+   "art_before_open": 0,
+   "first_image_s": null,
+   "last_image_s": null,
+   "with_art_at_5s": 0,
+   "with_art_at_15s": 0,
+   "per_card": {
+    "throughthenightmares": null,
+    "battleplan": null,
+    "sulfur": null,
+    "birb": null,
+    "onceuponakatamari": null,
+    "moldrise": null,
+    "eslabong": null,
+    "femboyfutahouse": null,
+    "voxeltycoon": null,
+    "backyardbaseball": null,
+    "heartabyss": null,
+    "memeticbox": null
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "cover_path": 0.07,
+     "screenshot_paths": 0.07,
+     "hero_painted": 0.11,
+     "first_shot_painted": 0.11,
+     "all_shots_painted": 0.11
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.08,
+     "screenshot_paths": 0.08,
+     "first_shot_painted": 0.08,
+     "all_shots_painted": 0.08,
+     "hero_painted": 0.11
+    },
+    "shots": 6,
+    "hero": true
+   }
+  }
+ },
+ "fixB-first": {
+  "art_running": 4,
+  "art_queue": 48,
+  "requests": 168,
+  "by_kind": {
+   "store_search": {
+    "count": 47,
+    "mean_limiter_wait_s": 1.985,
+    "mean_transfer_s": 0.435,
+    "bytes": 51170,
+    "statuses": {
+     "200": 43,
+     "capped": 4
+    }
+   },
+   "cdn_image": {
+    "count": 89,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.512,
+    "bytes": 7165721,
+    "statuses": {
+     "404": 28,
+     "200": 54,
+     "capped": 7
+    }
+   },
+   "source_page": {
+    "count": 28,
+    "mean_limiter_wait_s": 0.828,
+    "mean_transfer_s": 0.909,
+    "bytes": 363210,
+    "statuses": {
+     "200": 21,
+     "GameDockError": 1,
+     "capped": 6
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.366,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "app_details": {
+    "count": 3,
+    "mean_limiter_wait_s": 0.554,
+    "mean_transfer_s": 0.285,
+    "bytes": 41953,
+    "statuses": {
+     "200": 2,
+     "capped": 1
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 4.99,
+   "last_image_s": 27.94,
+   "with_art_at_5s": 1,
+   "with_art_at_15s": 7,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 4.99,
+    "takeover2": 5.41,
+    "wilderdark": 5.01,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 7.06,
+    "isekaiadventurerguild": 15.39,
+    "itsaboutpirates": 8.86,
+    "warroomfootball": 15.36,
+    "happypropaganda": 15.32,
+    "shippingstoresimulator2037": 9.13,
+    "horsesofhoofprintbay": 13.98,
+    "mycardisbetterthanyourcard": 17.27,
+    "battlestargalacticascatteredhopes": 27.94,
+    "somesomeconveniencestore": 17.88,
+    "sigilfareradicerollingroguelite": 21.7,
+    "raptorcalloftheshadows": 19.91,
+    "projectzomboid": 18.95
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 8,
+   "art_before_open": 0,
+   "first_image_s": 0.75,
+   "last_image_s": 12.39,
+   "with_art_at_5s": 4,
+   "with_art_at_15s": 8,
+   "per_card": {
+    "avatarlegendsthefightinggame": null,
+    "throughthenightmares": null,
+    "battleplan": null,
+    "sulfur": null,
+    "birb": 0.75,
+    "onceuponakatamari": 0.81,
+    "moldrise": 2.65,
+    "eslabong": 10.48,
+    "femboyfutahouse": 9.64,
+    "voxeltycoon": 3.82,
+    "backyardbaseball": 7.59,
+    "heartabyss": 12.39
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "cover_path": 7.5,
+     "screenshot_paths": 7.5,
+     "hero_painted": 7.53,
+     "first_shot_painted": 7.53,
+     "all_shots_painted": 7.53
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.02,
+     "screenshot_paths": 2.31,
+     "first_shot_painted": 2.31,
+     "all_shots_painted": 2.31,
+     "hero_painted": 2.36
+    },
+    "shots": 1,
+    "hero": true
+   }
+  }
+ },
+ "fixB-second": {
+  "art_running": 4,
+  "art_queue": 48,
+  "requests": 22,
+  "by_kind": {
+   "app_details": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.407,
+    "bytes": 24768,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "robots": {
+    "count": 3,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.375,
+    "bytes": 1515,
+    "statuses": {
+     "200": 3
+    }
+   },
+   "source_page": {
+    "count": 8,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.7,
+    "bytes": 1785885,
+    "statuses": {
+     "200": 8
+    }
+   },
+   "cdn_image": {
+    "count": 4,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.781,
+    "bytes": 263731,
+    "statuses": {
+     "200": 3,
+     "404": 1
+    }
+   },
+   "source_image": {
+    "count": 4,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 2.198,
+    "bytes": 1072529,
+    "statuses": {
+     "200": 4
+    }
+   },
+   "store_search": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.454,
+    "bytes": 2549,
+    "statuses": {
+     "200": 2
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 0.21,
+   "last_image_s": 0.23,
+   "with_art_at_5s": 16,
+   "with_art_at_15s": 16,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 0.21,
+    "takeover2": 0.21,
+    "wilderdark": 0.21,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 0.21,
+    "isekaiadventurerguild": 0.21,
+    "itsaboutpirates": 0.21,
+    "warroomfootball": 0.21,
+    "happypropaganda": 0.21,
+    "shippingstoresimulator2037": 0.21,
+    "horsesofhoofprintbay": 0.23,
+    "mycardisbetterthanyourcard": 0.23,
+    "battlestargalacticascatteredhopes": 0.23,
+    "somesomeconveniencestore": 0.23,
+    "sigilfareradicerollingroguelite": 0.23,
+    "raptorcalloftheshadows": 0.23,
+    "avatarlegendsthefightinggame": 0.23
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 0,
+   "art_before_open": 0,
+   "first_image_s": null,
+   "last_image_s": null,
+   "with_art_at_5s": 0,
+   "with_art_at_15s": 0,
+   "per_card": {
+    "throughthenightmares": null,
+    "battleplan": null,
+    "sulfur": null,
+    "birb": null,
+    "onceuponakatamari": null,
+    "moldrise": null,
+    "eslabong": null,
+    "femboyfutahouse": null,
+    "voxeltycoon": null,
+    "backyardbaseball": null,
+    "heartabyss": null,
+    "memeticbox": null
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "cover_path": 0.08,
+     "screenshot_paths": 0.08,
+     "hero_painted": 0.12,
+     "first_shot_painted": 0.12,
+     "all_shots_painted": 0.12
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.1,
+     "screenshot_paths": 0.1,
+     "first_shot_painted": 0.1,
+     "all_shots_painted": 0.1,
+     "hero_painted": 0.16
+    },
+    "shots": 1,
+    "hero": true
+   }
+  }
+ },
+ "fixC-first": {
+  "art_running": 4,
+  "art_queue": 48,
+  "requests": 148,
+  "by_kind": {
+   "store_search": {
+    "count": 43,
+    "mean_limiter_wait_s": 1.331,
+    "mean_transfer_s": 0.426,
+    "bytes": 46613,
+    "statuses": {
+     "200": 38,
+     "Cancelled": 1,
+     "None": 4
+    }
+   },
+   "cdn_image": {
+    "count": 82,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.759,
+    "bytes": 7091390,
+    "statuses": {
+     "404": 26,
+     "200": 55,
+     "Cancelled": 1
+    }
+   },
+   "store_items": {
+    "count": 18,
+    "mean_limiter_wait_s": 1.006,
+    "mean_transfer_s": 0.703,
+    "bytes": 88353,
+    "statuses": {
+     "200": 18
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.506,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "source_page": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.704,
+    "bytes": 0,
+    "statuses": {
+     "503": 2
+    }
+   },
+   "app_details": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.287,
+    "mean_transfer_s": 0.443,
+    "bytes": 41953,
+    "statuses": {
+     "200": 2
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 5.24,
+   "last_image_s": 24.59,
+   "with_art_at_5s": 0,
+   "with_art_at_15s": 8,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 5.24,
+    "takeover2": 7.71,
+    "wilderdark": 7.62,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 12.23,
+    "isekaiadventurerguild": 12.63,
+    "itsaboutpirates": 13.94,
+    "warroomfootball": 13.45,
+    "happypropaganda": 17.73,
+    "shippingstoresimulator2037": 13.22,
+    "horsesofhoofprintbay": 19.55,
+    "mycardisbetterthanyourcard": 19.75,
+    "battlestargalacticascatteredhopes": 21.53,
+    "somesomeconveniencestore": 21.42,
+    "sigilfareradicerollingroguelite": 22.63,
+    "raptorcalloftheshadows": 22.26,
+    "projectzomboid": 24.59
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 12,
+   "art_before_open": 0,
+   "first_image_s": 0.07,
+   "last_image_s": 14.5,
+   "with_art_at_5s": 6,
+   "with_art_at_15s": 12,
+   "per_card": {
+    "avatarlegendsthefightinggame": 0.07,
+    "throughthenightmares": 0.07,
+    "battleplan": 9.74,
+    "sulfur": 0.07,
+    "birb": 0.07,
+    "onceuponakatamari": 0.79,
+    "moldrise": 9.7,
+    "eslabong": 9.52,
+    "femboyfutahouse": 3.69,
+    "voxeltycoon": 6.31,
+    "backyardbaseball": 9.72,
+    "heartabyss": 14.5
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {},
+    "shots": 0,
+    "hero": false
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.03,
+     "screenshot_paths": 0.92,
+     "hero_painted": 0.95,
+     "first_shot_painted": 0.95,
+     "all_shots_painted": 0.95
+    },
+    "shots": 6,
+    "hero": true
+   }
+  }
+ },
+ "fixC-second": {
+  "art_running": 4,
+  "art_queue": 48,
+  "requests": 33,
+  "by_kind": {
+   "store_search": {
+    "count": 9,
+    "mean_limiter_wait_s": 1.201,
+    "mean_transfer_s": 0.494,
+    "bytes": 7547,
+    "statuses": {
+     "200": 9
+    }
+   },
+   "cdn_image": {
+    "count": 16,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.455,
+    "bytes": 1318564,
+    "statuses": {
+     "200": 10,
+     "404": 6
+    }
+   },
+   "store_items": {
+    "count": 5,
+    "mean_limiter_wait_s": 1.352,
+    "mean_transfer_s": 0.77,
+    "bytes": 12742,
+    "statuses": {
+     "200": 5
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 3.368,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "source_page": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.773,
+    "bytes": 0,
+    "statuses": {
+     "503": 2
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 0.23,
+   "last_image_s": 0.25,
+   "with_art_at_5s": 16,
+   "with_art_at_15s": 16,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 0.23,
+    "takeover2": 0.23,
+    "wilderdark": 0.25,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 0.25,
+    "isekaiadventurerguild": 0.25,
+    "itsaboutpirates": 0.25,
+    "warroomfootball": 0.25,
+    "happypropaganda": 0.25,
+    "shippingstoresimulator2037": 0.25,
+    "horsesofhoofprintbay": 0.25,
+    "mycardisbetterthanyourcard": 0.25,
+    "battlestargalacticascatteredhopes": 0.25,
+    "somesomeconveniencestore": 0.25,
+    "sigilfareradicerollingroguelite": 0.25,
+    "raptorcalloftheshadows": 0.25,
+    "projectzomboid": 0.25
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 12,
+   "art_before_open": 0,
+   "first_image_s": 0.07,
+   "last_image_s": 0.07,
+   "with_art_at_5s": 12,
+   "with_art_at_15s": 12,
+   "per_card": {
+    "avatarlegendsthefightinggame": 0.07,
+    "throughthenightmares": 0.07,
+    "battleplan": 0.07,
+    "sulfur": 0.07,
+    "birb": 0.07,
+    "onceuponakatamari": 0.07,
+    "moldrise": 0.07,
+    "eslabong": 0.07,
+    "femboyfutahouse": 0.07,
+    "voxeltycoon": 0.07,
+    "backyardbaseball": 0.07,
+    "heartabyss": 0.07
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "cover_path": 0.13,
+     "screenshot_paths": 0.13,
+     "hero_painted": 0.17,
+     "first_shot_painted": 0.17,
+     "all_shots_painted": 0.17
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.02,
+     "screenshot_paths": 0.09,
+     "first_shot_painted": 0.09,
+     "all_shots_painted": 0.09,
+     "hero_painted": 0.12
+    },
+    "shots": 6,
+    "hero": true
+   }
+  }
+ },
+ "fixD-first": {
+  "art_running": 4,
+  "art_queue": 48,
+  "requests": 161,
+  "by_kind": {
+   "store_search": {
+    "count": 42,
+    "mean_limiter_wait_s": 1.712,
+    "mean_transfer_s": 0.38,
+    "bytes": 48422,
+    "statuses": {
+     "200": 40,
+     "capped": 2
+    }
+   },
+   "cdn_image": {
+    "count": 89,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.463,
+    "bytes": 7067447,
+    "statuses": {
+     "404": 27,
+     "200": 55,
+     "Cancelled": 3,
+     "capped": 4
+    }
+   },
+   "store_items": {
+    "count": 20,
+    "mean_limiter_wait_s": 1.47,
+    "mean_transfer_s": 0.472,
+    "bytes": 88353,
+    "statuses": {
+     "200": 18,
+     "Cancelled": 1,
+     "capped": 1
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.456,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "source_page": {
+    "count": 6,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.282,
+    "bytes": 770878,
+    "statuses": {
+     "200": 3,
+     "capped": 3
+    }
+   },
+   "app_details": {
+    "count": 3,
+    "mean_limiter_wait_s": 0.33,
+    "mean_transfer_s": 0.585,
+    "bytes": 41953,
+    "statuses": {
+     "200": 2,
+     "capped": 1
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 3.01,
+   "last_image_s": 23.98,
+   "with_art_at_5s": 3,
+   "with_art_at_15s": 8,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 3.2,
+    "takeover2": 3.12,
+    "wilderdark": 3.01,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 9.0,
+    "isekaiadventurerguild": 8.3,
+    "itsaboutpirates": 8.97,
+    "warroomfootball": 14.05,
+    "happypropaganda": 15.88,
+    "shippingstoresimulator2037": 9.33,
+    "horsesofhoofprintbay": 15.99,
+    "mycardisbetterthanyourcard": 15.92,
+    "battlestargalacticascatteredhopes": 23.98,
+    "somesomeconveniencestore": 17.96,
+    "sigilfareradicerollingroguelite": 17.56,
+    "raptorcalloftheshadows": 18.76,
+    "projectzomboid": 19.78
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 12,
+   "art_before_open": 0,
+   "first_image_s": 0.08,
+   "last_image_s": 9.68,
+   "with_art_at_5s": 7,
+   "with_art_at_15s": 12,
+   "per_card": {
+    "avatarlegendsthefightinggame": 0.08,
+    "throughthenightmares": 0.08,
+    "battleplan": 0.08,
+    "sulfur": 0.08,
+    "birb": 0.08,
+    "onceuponakatamari": 0.08,
+    "moldrise": 7.79,
+    "eslabong": 3.46,
+    "femboyfutahouse": 9.66,
+    "voxeltycoon": 5.57,
+    "backyardbaseball": 9.68,
+    "heartabyss": 6.46
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "cover_path": 1.61,
+     "hero_painted": 1.63,
+     "screenshot_paths": 3.61,
+     "first_shot_painted": 3.64,
+     "all_shots_painted": 3.64
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.02,
+     "hero_painted": 0.84,
+     "screenshot_paths": 1.19,
+     "first_shot_painted": 1.19,
+     "all_shots_painted": 1.19
+    },
+    "shots": 6,
+    "hero": true
+   }
+  }
+ },
+ "fixD-second": {
+  "art_running": 4,
+  "art_queue": 48,
+  "requests": 36,
+  "by_kind": {
+   "app_details": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.417,
+    "bytes": 40996,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "cdn_image": {
+    "count": 14,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.365,
+    "bytes": 1291798,
+    "statuses": {
+     "200": 9,
+     "404": 5
+    }
+   },
+   "store_search": {
+    "count": 7,
+    "mean_limiter_wait_s": 0.249,
+    "mean_transfer_s": 0.36,
+    "bytes": 5516,
+    "statuses": {
+     "200": 7
+    }
+   },
+   "store_items": {
+    "count": 6,
+    "mean_limiter_wait_s": 0.416,
+    "mean_transfer_s": 0.418,
+    "bytes": 12772,
+    "statuses": {
+     "200": 6
+    }
+   },
+   "robots": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.475,
+    "bytes": 1010,
+    "statuses": {
+     "200": 2
+    }
+   },
+   "source_page": {
+    "count": 4,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 2.272,
+    "bytes": 1023894,
+    "statuses": {
+     "200": 4
+    }
+   },
+   "source_image": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.868,
+    "bytes": 531496,
+    "statuses": {
+     "200": 2
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 0.25,
+   "last_image_s": 0.25,
+   "with_art_at_5s": 16,
+   "with_art_at_15s": 16,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 0.25,
+    "takeover2": 0.25,
+    "wilderdark": 0.25,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 0.25,
+    "isekaiadventurerguild": 0.25,
+    "itsaboutpirates": 0.25,
+    "warroomfootball": 0.25,
+    "happypropaganda": 0.25,
+    "shippingstoresimulator2037": 0.25,
+    "horsesofhoofprintbay": 0.25,
+    "mycardisbetterthanyourcard": 0.25,
+    "battlestargalacticascatteredhopes": 0.25,
+    "somesomeconveniencestore": 0.25,
+    "sigilfareradicerollingroguelite": 0.25,
+    "raptorcalloftheshadows": 0.25,
+    "avatarlegendsthefightinggame": 0.25
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 12,
+   "art_before_open": 0,
+   "first_image_s": 0.07,
+   "last_image_s": 0.07,
+   "with_art_at_5s": 12,
+   "with_art_at_15s": 12,
+   "per_card": {
+    "throughthenightmares": 0.07,
+    "battleplan": 0.07,
+    "sulfur": 0.07,
+    "birb": 0.07,
+    "onceuponakatamari": 0.07,
+    "moldrise": 0.07,
+    "eslabong": 0.07,
+    "femboyfutahouse": 0.07,
+    "voxeltycoon": 0.07,
+    "backyardbaseball": 0.07,
+    "heartabyss": 0.07,
+    "memeticbox": 0.07
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "cover_path": 0.08,
+     "screenshot_paths": 0.08,
+     "hero_painted": 0.12,
+     "first_shot_painted": 0.12,
+     "all_shots_painted": 0.12
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.08,
+     "screenshot_paths": 0.08,
+     "first_shot_painted": 0.08,
+     "all_shots_painted": 0.08,
+     "hero_painted": 0.12
+    },
+    "shots": 6,
+    "hero": true
+   }
+  }
+ },
+ "fixE-first": {
+  "art_running": 4,
+  "art_queue": 48,
+  "requests": 133,
+  "by_kind": {
+   "store_search": {
+    "count": 34,
+    "mean_limiter_wait_s": 1.801,
+    "mean_transfer_s": 0.409,
+    "bytes": 42768,
+    "statuses": {
+     "200": 34
+    }
+   },
+   "cdn_image": {
+    "count": 75,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.879,
+    "bytes": 6158201,
+    "statuses": {
+     "404": 23,
+     "200": 47,
+     "Cancelled": 3,
+     "None": 2
+    }
+   },
+   "store_items": {
+    "count": 18,
+    "mean_limiter_wait_s": 1.409,
+    "mean_transfer_s": 0.806,
+    "bytes": 78140,
+    "statuses": {
+     "200": 16,
+     "Cancelled": 1,
+     "None": 1
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.417,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "app_details": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.969,
+    "bytes": 41953,
+    "statuses": {
+     "200": 2
+    }
+   },
+   "source_page": {
+    "count": 3,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 3.378,
+    "bytes": 771809,
+    "statuses": {
+     "200": 3
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 2.59,
+   "last_image_s": 27.9,
+   "with_art_at_5s": 1,
+   "with_art_at_15s": 5,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 8.01,
+    "takeover2": 7.0,
+    "wilderdark": 2.59,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 11.98,
+    "isekaiadventurerguild": 18.95,
+    "itsaboutpirates": 18.97,
+    "warroomfootball": 14.86,
+    "happypropaganda": 16.81,
+    "shippingstoresimulator2037": 15.25,
+    "horsesofhoofprintbay": 20.24,
+    "mycardisbetterthanyourcard": 20.22,
+    "battlestargalacticascatteredhopes": 26.76,
+    "somesomeconveniencestore": 23.66,
+    "sigilfareradicerollingroguelite": 20.98,
+    "raptorcalloftheshadows": 23.87,
+    "projectzomboid": 27.9
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 12,
+   "art_before_open": 0,
+   "first_image_s": 0.06,
+   "last_image_s": 18.09,
+   "with_art_at_5s": 4,
+   "with_art_at_15s": 9,
+   "per_card": {
+    "avatarlegendsthefightinggame": 7.25,
+    "throughthenightmares": 0.06,
+    "battleplan": 0.06,
+    "sulfur": 4.54,
+    "birb": 2.66,
+    "onceuponakatamari": 14.39,
+    "moldrise": 14.7,
+    "eslabong": 14.78,
+    "femboyfutahouse": 14.41,
+    "voxeltycoon": 16.06,
+    "backyardbaseball": 18.09,
+    "heartabyss": 18.01
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "screenshot_paths": 2.44,
+     "first_shot_painted": 2.46,
+     "all_shots_painted": 2.46,
+     "cover_path": 4.75,
+     "hero_painted": 5.2
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.02,
+     "screenshot_paths": 2.0,
+     "first_shot_painted": 2.0,
+     "all_shots_painted": 2.0,
+     "hero_painted": 4.02
+    },
+    "shots": 6,
+    "hero": true
+   }
+  }
+ },
+ "fixE-second": {
+  "art_running": 4,
+  "art_queue": 48,
+  "requests": 55,
+  "by_kind": {
+   "cdn_image": {
+    "count": 28,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.634,
+    "bytes": 2323248,
+    "statuses": {
+     "200": 19,
+     "404": 9
+    }
+   },
+   "store_items": {
+    "count": 9,
+    "mean_limiter_wait_s": 0.566,
+    "mean_transfer_s": 0.548,
+    "bytes": 23015,
+    "statuses": {
+     "200": 9
+    }
+   },
+   "store_search": {
+    "count": 15,
+    "mean_limiter_wait_s": 1.49,
+    "mean_transfer_s": 0.36,
+    "bytes": 13179,
+    "statuses": {
+     "200": 15
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.376,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "source_page": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.946,
+    "bytes": 507812,
+    "statuses": {
+     "200": 2
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 0.22,
+   "last_image_s": 0.25,
+   "with_art_at_5s": 16,
+   "with_art_at_15s": 16,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 0.22,
+    "takeover2": 0.22,
+    "wilderdark": 0.22,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 0.22,
+    "isekaiadventurerguild": 0.22,
+    "itsaboutpirates": 0.25,
+    "warroomfootball": 0.25,
+    "happypropaganda": 0.25,
+    "shippingstoresimulator2037": 0.25,
+    "horsesofhoofprintbay": 0.25,
+    "mycardisbetterthanyourcard": 0.25,
+    "battlestargalacticascatteredhopes": 0.25,
+    "somesomeconveniencestore": 0.25,
+    "sigilfareradicerollingroguelite": 0.25,
+    "raptorcalloftheshadows": 0.25,
+    "avatarlegendsthefightinggame": 0.25
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 12,
+   "art_before_open": 0,
+   "first_image_s": 0.08,
+   "last_image_s": 0.08,
+   "with_art_at_5s": 12,
+   "with_art_at_15s": 12,
+   "per_card": {
+    "throughthenightmares": 0.08,
+    "battleplan": 0.08,
+    "sulfur": 0.08,
+    "birb": 0.08,
+    "onceuponakatamari": 0.08,
+    "moldrise": 0.08,
+    "eslabong": 0.08,
+    "femboyfutahouse": 0.08,
+    "voxeltycoon": 0.08,
+    "backyardbaseball": 0.08,
+    "heartabyss": 0.08,
+    "memeticbox": 0.08
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "cover_path": 0.08,
+     "screenshot_paths": 0.08,
+     "hero_painted": 0.11,
+     "first_shot_painted": 0.11,
+     "all_shots_painted": 0.11
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.07,
+     "screenshot_paths": 0.07,
+     "first_shot_painted": 0.07,
+     "all_shots_painted": 0.07,
+     "hero_painted": 0.11
+    },
+    "shots": 6,
+    "hero": true
+   }
+  }
+ },
+ "fixF-first": {
+  "art_running": 4,
+  "art_queue": 48,
+  "requests": 147,
+  "by_kind": {
+   "store_search": {
+    "count": 39,
+    "mean_limiter_wait_s": 1.565,
+    "mean_transfer_s": 0.78,
+    "bytes": 44439,
+    "statuses": {
+     "200": 37,
+     "Cancelled": 1,
+     "None": 1
+    }
+   },
+   "cdn_image": {
+    "count": 84,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.569,
+    "bytes": 8332448,
+    "statuses": {
+     "404": 26,
+     "200": 55,
+     "Cancelled": 3
+    }
+   },
+   "store_items": {
+    "count": 18,
+    "mean_limiter_wait_s": 1.238,
+    "mean_transfer_s": 0.772,
+    "bytes": 86261,
+    "statuses": {
+     "200": 16,
+     "Cancelled": 1,
+     "None": 1
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 1.437,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "app_details": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.663,
+    "bytes": 41953,
+    "statuses": {
+     "200": 2
+    }
+   },
+   "source_page": {
+    "count": 3,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 2.576,
+    "bytes": 770665,
+    "statuses": {
+     "200": 3
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 3.28,
+   "last_image_s": 25.41,
+   "with_art_at_5s": 1,
+   "with_art_at_15s": 4,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 3.28,
+    "takeover2": 7.21,
+    "wilderdark": 7.17,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 15.02,
+    "isekaiadventurerguild": 15.94,
+    "itsaboutpirates": 15.85,
+    "warroomfootball": 9.45,
+    "happypropaganda": 15.91,
+    "shippingstoresimulator2037": 15.44,
+    "horsesofhoofprintbay": 20.76,
+    "mycardisbetterthanyourcard": 25.41,
+    "battlestargalacticascatteredhopes": 25.24,
+    "somesomeconveniencestore": 19.87,
+    "sigilfareradicerollingroguelite": 21.03,
+    "raptorcalloftheshadows": 23.68,
+    "projectzomboid": 25.26
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 12,
+   "art_before_open": 0,
+   "first_image_s": 0.08,
+   "last_image_s": 13.54,
+   "with_art_at_5s": 6,
+   "with_art_at_15s": 12,
+   "per_card": {
+    "avatarlegendsthefightinggame": 0.08,
+    "throughthenightmares": 0.08,
+    "battleplan": 2.88,
+    "sulfur": 4.56,
+    "birb": 0.95,
+    "onceuponakatamari": 1.87,
+    "moldrise": 8.78,
+    "eslabong": 8.45,
+    "femboyfutahouse": 8.83,
+    "voxeltycoon": 11.6,
+    "backyardbaseball": 13.54,
+    "heartabyss": 11.74
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "cover_path": 0.84,
+     "hero_painted": 1.67,
+     "screenshot_paths": 2.06,
+     "first_shot_painted": 2.08,
+     "all_shots_painted": 2.08,
+     "shot_view_painted": 0.03,
+     "full_shot_painted": 0.6
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.02,
+     "screenshot_paths": 1.63,
+     "first_shot_painted": 1.63,
+     "all_shots_painted": 1.63,
+     "hero_painted": 1.66,
+     "shot_view_painted": 0.03,
+     "full_shot_painted": 0.45
+    },
+    "shots": 6,
+    "hero": true
+   }
+  }
+ },
+ "fixF-second": {
+  "art_running": 4,
+  "art_queue": 48,
+  "requests": 40,
+  "by_kind": {
+   "store_items": {
+    "count": 6,
+    "mean_limiter_wait_s": 1.351,
+    "mean_transfer_s": 0.608,
+    "bytes": 14804,
+    "statuses": {
+     "200": 6
+    }
+   },
+   "cdn_image": {
+    "count": 19,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.415,
+    "bytes": 1553650,
+    "statuses": {
+     "200": 13,
+     "404": 6
+    }
+   },
+   "store_search": {
+    "count": 12,
+    "mean_limiter_wait_s": 1.465,
+    "mean_transfer_s": 0.583,
+    "bytes": 11508,
+    "statuses": {
+     "200": 12
+    }
+   },
+   "robots": {
+    "count": 1,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 0.367,
+    "bytes": 505,
+    "statuses": {
+     "200": 1
+    }
+   },
+   "source_page": {
+    "count": 2,
+    "mean_limiter_wait_s": 0.0,
+    "mean_transfer_s": 2.292,
+    "bytes": 508844,
+    "statuses": {
+     "200": 2
+    }
+   }
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 16,
+   "art_before_open": 0,
+   "first_image_s": 0.55,
+   "last_image_s": 0.57,
+   "with_art_at_5s": 16,
+   "with_art_at_15s": 16,
+   "per_card": {
+    "eurotrucksimulator2iceland": null,
+    "dreamworksshrek2remastered": 0.55,
+    "takeover2": 0.55,
+    "wilderdark": 0.55,
+    "projectmotorracingworldendurancepack": null,
+    "ashesofthesingularityii": 0.55,
+    "isekaiadventurerguild": 0.55,
+    "itsaboutpirates": 0.55,
+    "warroomfootball": 0.57,
+    "happypropaganda": 0.57,
+    "shippingstoresimulator2037": 0.57,
+    "horsesofhoofprintbay": 0.57,
+    "mycardisbetterthanyourcard": 0.57,
+    "battlestargalacticascatteredhopes": 0.57,
+    "somesomeconveniencestore": 0.57,
+    "sigilfareradicerollingroguelite": 0.57,
+    "raptorcalloftheshadows": 0.57,
+    "avatarlegendsthefightinggame": 0.57
+   }
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 12,
+   "art_before_open": 0,
+   "first_image_s": 0.07,
+   "last_image_s": 0.07,
+   "with_art_at_5s": 12,
+   "with_art_at_15s": 12,
+   "per_card": {
+    "throughthenightmares": 0.07,
+    "battleplan": 0.07,
+    "sulfur": 0.07,
+    "birb": 0.07,
+    "onceuponakatamari": 0.07,
+    "moldrise": 0.07,
+    "eslabong": 0.07,
+    "femboyfutahouse": 0.07,
+    "voxeltycoon": 0.07,
+    "backyardbaseball": 0.07,
+    "heartabyss": 0.07,
+    "memeticbox": 0.07
+   }
+  },
+  "pages": {
+   "satisfactory": {
+    "times_s": {
+     "cover_path": 0.12,
+     "screenshot_paths": 0.12,
+     "hero_painted": 0.16,
+     "first_shot_painted": 0.16,
+     "all_shots_painted": 0.16,
+     "shot_view_painted": 0.05,
+     "full_shot_painted": 0.05
+    },
+    "shots": 6,
+    "hero": true
+   },
+   "projectzomboid": {
+    "times_s": {
+     "cover_path": 0.08,
+     "screenshot_paths": 0.08,
+     "first_shot_painted": 0.08,
+     "all_shots_painted": 0.08,
+     "hero_painted": 0.11,
+     "shot_view_painted": 0.04,
+     "full_shot_painted": 0.04
+    },
+    "shots": 6,
+    "hero": true
+   }
+  }
+ }
+}

@@ -55,21 +55,30 @@ PAGE = 60
 SHOT_GAP = 10
 VERSIONS_SHOWN = 5
 RIGHT_MIN = 300
-ART_QUEUE = 8
-ART_RUNNING = 2
+ART_QUEUE = 48  # the visible cards, then one more screen (prefetched)
+ART_RUNNING = 4  # cards asked at once; Steam's store pace still bounds the searches
 PAD_X = 40
 SEARCH_DELAY_MS = 250
+PAGE_POLL_MS = 400  # while a page's Steam art loads, cached pieces are shown at this pace
 # mirror labels that say nothing about the mirror (every link on the source's pages is "Download Here")
 _GENERIC_LINK_TEXT = frozenset({"", "download", "download here", "descargar", "descarga", "click here", "here",
                                 "link", "mirror"})
 
 
 class ShotDialog(QDialog):
-    """A larger view of one screenshot with previous / next."""
+    """A larger view of one screenshot with previous / next.
+
+    The strip's thumbnail shows at once; with ``full`` (``full(index, done)``, ``done(path)`` called
+    later with the full-size file or "") the full-size picture replaces it as soon as it is cached.
+    """
 
     def __init__(self, text: CatalogText, cache: images.ImageCache, paths: list[str], index: int,
-                 title: str, parent: QWidget | None) -> None:
+                 title: str, parent: QWidget | None,
+                 full: Callable[[int, Callable[[str], None]], Any] | None = None) -> None:
         super().__init__(parent)
+        self._full_fetch = full
+        self._full: dict[int, str] = {}
+        self._full_asked: set[int] = set()
         self.setObjectName("shotDialog")
         self.setWindowTitle(title)
         self.setWindowModality(Qt.WindowModality.WindowModal)
@@ -112,8 +121,18 @@ class ShotDialog(QDialog):
             self._index = (self._index + delta) % len(self._paths)
             self._show()
 
+    def _current(self) -> str:
+        return self._full.get(self._index) or self._paths[self._index]
+
     def _on_loaded(self, key: str) -> None:
-        if self._paths and key.endswith(f"|{self._paths[self._index]}"):
+        if self._paths and key.endswith(f"|{self._current()}"):
+            self._show()
+
+    def _got_full(self, index: int, path: str) -> None:
+        if not shiboken6.isValid(self) or not path:
+            return
+        self._full[index] = path
+        if index == self._index:
             self._show()
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
@@ -123,10 +142,18 @@ class ShotDialog(QDialog):
     def _show(self) -> None:
         if not self._paths:
             return
-        path = self._paths[self._index]
+        index = self._index
+        if self._full_fetch is not None and index not in self._full_asked:
+            self._full_asked.add(index)
+            self._full_fetch(index, lambda found, i=index: self._got_full(i, found))
+        path = self._current()
         size = self.view.size()
         pixmap = self._cache.request(path, max(1, size.width()), max(1, size.height()),
                                      images.CONTAIN, self.devicePixelRatioF())
+        if pixmap is None and path != self._paths[index]:  # the full file is decoding: thumbnail meanwhile
+            pixmap = self._cache.request(self._paths[index], max(1, size.width()), max(1, size.height()),
+                                         images.CONTAIN, self.devicePixelRatioF())
+            path = self._paths[index] if pixmap is not None else path
         if pixmap is not None:
             self.view.setPixmap(pixmap)
             self.view.setProperty("shotSource", path)
@@ -785,8 +812,11 @@ class GamePageView(QScrollArea):
 
     def _open_shot(self, index: int) -> None:
         if index < len(self._shots):
+            key, ws = self._key, self.ws
+            full = ((lambda i, done: ws.load_full_shot(key, i, done))
+                    if supports(ws.catalog, "game_screenshot") else None)
             ShotDialog(self.ws.text, self.ws.images, self._shots, index,
-                       self._page.get("title", ""), self).open()
+                       self._page.get("title", ""), self, full).open()
 
     # --- actions -----------------------------------------------------------------------
 
@@ -840,7 +870,11 @@ class CatalogWorkspace(QWidget):
         self.open_url: Callable[[QUrl], Any] = QDesktopServices.openUrl
         self._runner = TaskRunner(self, max_threads=4)
         self._runner.idle.connect(self._maybe_idle)
+        # card art has its own threads, so a page, a search or details never wait behind the grid
+        self._art_runner = TaskRunner(self, max_threads=ART_RUNNING)
+        self._art_runner.idle.connect(self._maybe_idle)
         self._cancel = threading.Event()
+        self._card_cancel = threading.Event()  # the running card art; set when a game page opens
         self._rec_cancel = threading.Event()  # the open page's recommend_version run
         self._search_gen = 0
         self._loaded = 0
@@ -982,9 +1016,12 @@ class CatalogWorkspace(QWidget):
             self.page_changed.emit("catalog")
         if self._library_dirty:
             self.search()
+        else:
+            QTimer.singleShot(0, self, self._queue_art)  # card art paused while the page was open
 
     def show_game(self, key: str) -> None:
         self._stop_recommend()
+        self._pause_card_art()
         card = self._cards.get(key, {"key": key, "title": ""})
         self.game_page.open(card)
         self.stack.setCurrentWidget(self.game_page)
@@ -1170,35 +1207,63 @@ class CatalogWorkspace(QWidget):
 
     # --- art for visible cards -------------------------------------------------------
 
+    def _wants_art(self, key: str) -> bool:
+        card = self._cards.get(key)
+        if card is None or key in self._art_asked:
+            return False  # skeleton placeholders, or asked once this session already
+        cover = card.get("cover_path", "")
+        if cover:
+            return self.images.is_landscape(cover)  # a header, not a 2:3 cover: a portrait may exist now
+        return card.get("art_state", "unknown") != "cached"
+
     def _queue_art(self) -> None:
-        if not self._art_supported or self._closing:
+        """Visible cards without a 2:3 cover first, then the cards of the next screen."""
+        if self._closing:
             return
-        wanted = []
-        for row in self.grid.visible_rows():
-            key = self.grid.item(row).data(covers.KEY_ROLE)
-            if key not in self._cards:
-                continue  # skeleton placeholders
-            card = self._cards[key]
-            if card.get("cover_path") or key in self._art_asked:
-                continue
-            if card.get("art_state", "unknown") == "cached":
-                continue
-            wanted.append(key)
+        rows = self.grid.visible_rows()
+        for row in rows:  # cached covers decoded while off-screen: attach them now, no worker round trip
+            item = self.grid.item(row)
+            card = self._cards.get(item.data(covers.KEY_ROLE))
+            if card is not None and card.get("cover_path") and item.data(covers.ART_ROLE) is None:
+                self._set_art(item, card)
+        if not self._art_supported:
+            return
+        following: list[int] = []
+        row = (rows[-1] + 1) if rows else 0
+        while rows and row < self.grid.count() and len(following) < len(rows):
+            if not self.grid.item(row).isHidden():
+                following.append(row)
+            row += 1
+        wanted = [key for key in (self.grid.item(r).data(covers.KEY_ROLE) for r in rows + following)
+                  if self._wants_art(key)]
         self._art_queue = deque(wanted[:ART_QUEUE])
         self._pump_art()
 
     def _pump_art(self) -> None:
+        if self.stack.currentWidget() is self.game_page:
+            return  # the open page's own art goes first; the grid resumes on show_browse
         while self._art_queue and len(self._art_running) < ART_RUNNING and self._art_supported:
             key = self._art_queue.popleft()
             if key in self._art_asked:
                 continue
             self._art_asked.add(key)
             self._art_running.add(key)
-            self._runner.start(f"art:{key}",
-                               guarded(lambda k=key, c=self.catalog, stop=self._cancel:
-                                       c.game_art(k, cancel=stop)),
-                               lambda result, k=key: self._on_art(k, result),
-                               lambda _message, k=key: self._on_art(k, None))
+            stop = self._card_cancel
+            self._art_runner.start(f"art:{key}",
+                                   guarded(lambda k=key, c=self.catalog, s=stop: c.game_art(k, cancel=s)),
+                                   lambda result, k=key: self._on_art(k, result),
+                                   lambda _message, k=key, s=stop: self._on_art_failed(k, s))
+
+    def _pause_card_art(self) -> None:
+        """A game page opened: stop the running card art so the page's requests go first."""
+        if self._art_running:
+            self._card_cancel.set()
+            self._card_cancel = threading.Event()
+
+    def _on_art_failed(self, key: str, stop: threading.Event) -> None:
+        if stop.is_set() and not self._closing:
+            self._art_asked.discard(key)  # cancelled for a page, not failed: asked again on browse
+        self._on_art(key, None)
 
     def art_queue(self) -> list[str]:
         return list(self._art_queue)
@@ -1230,7 +1295,7 @@ class CatalogWorkspace(QWidget):
     # --- game page loading -------------------------------------------------------------
 
     def _load_page(self, key: str) -> None:
-        catalog, cancel = self.catalog, self._cancel
+        catalog = self.catalog
 
         def page_done(result: object) -> None:
             if isinstance(result, dict) and self.game_page.key() == key:
@@ -1240,11 +1305,38 @@ class CatalogWorkspace(QWidget):
         self._runner.start(f"page:{key}:{self._search_gen}:{id(self.game_page)}",
                            guarded(lambda: catalog.get_game(key)), page_done,
                            lambda message: self._page_error(key, message))
-        if self._art_supported:
-            self._runner.start(
-                f"pageart:{key}",
-                guarded(lambda: catalog.game_art(key, hero=True, screenshots=True, cancel=cancel)),
-                lambda result: self._on_page_art(key, result), lambda _message: None)
+        self._start_page_art(key)
+
+    def _start_page_art(self, key: str) -> None:
+        """The page's Steam art in a worker, and while it runs a local re-read every PAGE_POLL_MS that
+        shows what is already cached (the catalog stores each image as it arrives)."""
+        if not self._art_supported:
+            return
+        catalog, cancel = self.catalog, self._cancel
+        self._runner.start(
+            f"pageart:{key}",
+            guarded(lambda: catalog.game_art(key, hero=True, screenshots=True, cancel=cancel)),
+            lambda result: self._on_page_art(key, result), lambda _message: None)
+        if not hasattr(self, "_page_poll"):
+            self._page_poll = QTimer(self)
+            self._page_poll.setInterval(PAGE_POLL_MS)
+            self._page_poll.timeout.connect(self._poll_page_art)
+        self._page_poll.start()
+
+    def _poll_page_art(self) -> None:
+        key = self.game_page.key()
+        if self._closing or not self.game_page_shown() or not self._runner.is_busy(f"pageart:{key}"):
+            self._page_poll.stop()
+            return
+        if self._runner.any_busy("pagepoll:"):
+            return
+        catalog = self.catalog
+
+        def done(result: object) -> None:
+            if isinstance(result, dict) and self.game_page.key() == key and self._runner.is_busy(f"pageart:{key}"):
+                self.game_page.apply_page(result)
+
+        self._runner.start(f"pagepoll:{key}", guarded(lambda: catalog.get_game(key)), done, lambda _m: None)
 
     def _follow(self, old: str, new: str) -> None:
         """Re-key the open page and its card after ``game_details`` moved the page."""
@@ -1257,12 +1349,20 @@ class CatalogWorkspace(QWidget):
             if item.data(covers.KEY_ROLE) == old:
                 item.setData(covers.KEY_ROLE, new)
         self._library_dirty = True  # the next browse re-reads the grouped list
-        if self._art_supported:
-            catalog, cancel = self.catalog, self._cancel
-            self._runner.start(
-                f"pageart:{new}",
-                guarded(lambda: catalog.game_art(new, hero=True, screenshots=True, cancel=cancel)),
-                lambda result: self._on_page_art(new, result), lambda _message: None)
+        self._start_page_art(new)
+
+    def load_full_shot(self, key: str, index: int, done: Callable[[str], Any]) -> None:
+        """The full-size screenshot ``index`` of ``key`` in a worker; ``done(path)`` ("" when none)."""
+        if self._closing:
+            return
+        catalog, cancel = self.catalog, self._cancel
+
+        def finished(result: object) -> None:
+            done(result if isinstance(result, str) else "")
+
+        self._runner.start(f"shotfull:{key}:{index}",
+                           guarded(lambda: catalog.game_screenshot(key, index, cancel=cancel)),
+                           finished, lambda _message: done(""))
 
     def _on_page_art(self, key: str, result: object) -> None:
         if result is UNSUPPORTED:
@@ -1412,11 +1512,12 @@ class CatalogWorkspace(QWidget):
     # --- lifecycle -------------------------------------------------------------------
 
     def is_busy(self) -> bool:
-        return bool(self._runner.active_count) or self.downloads.is_busy()
+        return bool(self._runner.active_count or self._art_runner.active_count) or self.downloads.is_busy()
 
     def cancel_all(self) -> None:
         self._closing = True
         self._cancel.set()
+        self._card_cancel.set()
         self._stop_recommend()
         self._art_queue.clear()
         self.downloads.cancel_all()

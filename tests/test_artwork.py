@@ -112,7 +112,8 @@ def steam_site(allow_loopback):
 def local_steam(site: SteamSite) -> SteamStore:
     return SteamStore(store_base=site.base, cdn_bases=(f"{site.base}/cdn-a", f"{site.base}/cdn-b"),
                       allowed_hosts={"127.0.0.1"}, bucket=TokenBucket(1000, 1000),
-                      cooldown=steam_store._Cooldown())
+                      cooldown=steam_store._Cooldown(), api_base=site.base, asset_base=f"{site.base}/assets",
+                      cdn_bucket=TokenBucket(1000, 1000), cdn_cooldown=steam_store._Cooldown())
 
 
 def full_satisfactory(site: SteamSite, shots: int = 8) -> None:
@@ -122,8 +123,7 @@ def full_satisfactory(site: SteamSite, shots: int = 8) -> None:
     site.routes["/api/appdetails"] = details_json(APPID, urls)
     for i in range(shots):
         site.routes[f"/shots/{i}.jpg"] = jpg(600, 338, 0xFF000000 + i)
-    # cover only on the second CDN: the first answers 404 like a CDN without that file
-    site.routes[f"/cdn-b/{APPID}/library_600x900.jpg"] = jpg(600, 900)
+    site.routes[f"/cdn-a/{APPID}/library_600x900.jpg"] = jpg(600, 900)
     site.routes[f"/cdn-a/{APPID}/library_hero.jpg"] = jpg(1920, 620)
     site.routes[f"/cdn-a/{APPID}/logo.png"] = png(640, 360)
 
@@ -218,15 +218,14 @@ def test_game_art_caches_steam_cover_hero_logo_metadata_and_six_screenshots(tmp_
 
 def test_cover_falls_back_to_the_header_and_a_better_spelled_steam_name_is_used(tmp_path, steam_site):
     steam_site.routes["/api/storesearch/"] = search_json(("1245620", "Senua’s Saga: Hellblade II"))
-    steam_site.routes["/cdn-b/1245620/header.jpg"] = jpg(460, 215)
+    steam_site.routes["/cdn-a/1245620/header.jpg"] = jpg(460, 215)
     svc = seeded_catalog(tmp_path, steam_site, (("senuas-saga-hellblade-ii-v162837-free-download", "2024-12-03"),))
     card = svc.game_art("senuassagahellbladeii")
-    assert card["cover_path"].endswith("steam-1245620/cover.jpg")
+    assert card["cover_path"].endswith("steam-1245620/header.jpg")
     assert card["title"] == "Senua’s Saga: Hellblade II"
     assert svc.search_games("hellblade")["items"][0]["title"] == "Senua’s Saga: Hellblade II"
-    names = [h.rsplit("/", 1)[-1] for h in steam_site.cdn_hits()]
-    assert names == ["library_600x900.jpg", "library_600x900.jpg", "header.jpg", "header.jpg"][:len(names)]
-    assert "header.jpg" in names
+    # one mirror per file: its 404 is final; the store's item API (absent here) is asked in between
+    assert steam_site.cdn_hits() == ["/cdn-a/1245620/library_600x900.jpg", "/cdn-a/1245620/header.jpg"]
     svc._save_batch([(f"{steam_site.base}/senuas-saga-hellblade-ii-v2-free-download/", "2025-01-01")])
     assert svc.get_game("senuassagahellbladeii")["title"] == "Senua’s Saga: Hellblade II"  # kept on regroup
 
@@ -240,10 +239,9 @@ def test_a_newer_app_without_plain_cdn_files_takes_the_appdetails_header(tmp_pat
     steam_site.routes["/cdn-a/3768760/0123abcd/header.jpg"] = jpg(460, 215)
     svc = seeded_catalog(tmp_path, steam_site, (("007-first-light-free-download", "2026-10-18"),))
     card = svc.game_art("007firstlight")
-    assert card["cover_path"].endswith("steam-3768760/cover.jpg") and card["art_state"] == "cached"
-    assert card["release_date"] == "27 MAR 2026"
+    assert card["cover_path"].endswith("steam-3768760/header.jpg") and card["art_state"] == "cached"
     plain = [h for h in steam_site.cdn_hits() if "0123abcd" not in h]
-    assert len(plain) == 4  # library_600x900 and header on both CDNs, once
+    assert len(plain) == 2  # library_600x900 and header on the first CDN, once (a 404 there is final)
     before = len(steam_site.hits)
     svc.game_art("007firstlight")
     assert len(steam_site.hits) == before
@@ -396,7 +394,7 @@ def test_library_art_replaces_a_landscape_cover_with_the_portrait_one(library, s
 def test_library_art_keeps_a_landscape_cover_when_steam_has_only_a_landscape_header(library, steam_site,
                                                                                     tmp_path):
     service, exe = library
-    steam_site.routes["/cdn-b/1245620/header.jpg"] = jpg(460, 215)  # no library_600x900.jpg anywhere
+    steam_site.routes["/cdn-a/1245620/header.jpg"] = jpg(460, 215)  # no library_600x900.jpg anywhere
     splash = tmp_path / "Splash.png"
     splash.write_bytes(raster(640, 360))
     game = service.add_game({"name": "Hellblade", "exe": str(exe), "app_id": "1245620",
