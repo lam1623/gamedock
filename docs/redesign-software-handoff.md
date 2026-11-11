@@ -36,3 +36,19 @@ SteamLinuxRuntime_4; Satisfactory's prefix: built by Proton - Experimental 11.0-
 family native; Satisfactory's exe: Unreal RHIs DX11, DX12, Vulkan.
 
 Verified: `tests/test_components.py` (15) and `tests/test_software_service.py` (9) on fixture trees.
+
+## Milestone 2: Software page (`ui/components_view.py`, `ui/software_strings.py`)
+
+`SoftwarePage.READY = True`, so the sidebar shows Software. The page reads `software_inventory()` on its own
+`TaskRunner` (never on the GUI thread; a second refresh while reading is ignored) and shows: a one-line summary
+("2 runners · 1 listo"), the runners as one table card (Runner with its place, Versión, Wine, DXVK, VKD3D-Proton,
+Juegos, Estado with a dot and a word; full git-describe versions in tooltips), each row's details behind an (i)
+(folder, Steam runtime, NVAPI, how versions were read; for a leftover: "Steam lo quitó y dejó la carpeta.
+Instálalo de nuevo desde Steam para poder elegirlo."), one line per translation layer (DXVK: DirectX 9, 10 y 11
+sobre Vulkan; VKD3D-Proton: DirectX 12 sobre Vulkan) with the version each runner brings and an (i), a note for
+a game whose configured runner is gone, and error, empty and unsupported states. Spanish and English tables have
+identical keys. `tests/test_software_slot.py` changed where it pinned READY=False (my area): it now checks the
+entry shows, and still checks it hides when READY is False.
+
+Verified: `tests/test_software_ui.py` (13), `tests/test_software_slot.py` (5); full gate on milestone 1
+(`gdgate-software-212813`): 889 passed, 0 failed.

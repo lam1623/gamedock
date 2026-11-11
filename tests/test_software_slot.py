@@ -27,11 +27,17 @@ def test_slot_signatures_are_the_contract():
     assert _params(components_view.GameSoftwareSection.refresh) == ["self", "game"]
 
 
-def test_software_entry_is_hidden_until_the_page_has_content(harness, qtbot):
+def test_software_entry_shows_now_that_the_page_has_content(harness, qtbot):
     h = harness(games=1)
     nav = child(h.window, QPushButton, "softwareNavButton")
-    assert components_view.SoftwarePage.READY is False
-    assert nav.isHidden()
+    assert components_view.SoftwarePage.READY is True  # #13 filled the page
+    assert not nav.isHidden()
+
+
+def test_software_entry_is_hidden_while_the_page_is_not_ready(harness, qtbot, monkeypatch):
+    monkeypatch.setattr(components_view.SoftwarePage, "READY", False)
+    h = harness(games=1)
+    assert child(h.window, QPushButton, "softwareNavButton").isHidden()
 
 
 def test_software_entry_shows_and_opens_its_page_when_ready(harness, qtbot, monkeypatch):
