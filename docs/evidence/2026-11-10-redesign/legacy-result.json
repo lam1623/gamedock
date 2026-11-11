@@ -1,0 +1,30 @@
+{
+  "child": "legacy",
+  "branch": "chore/9-remove-legacy-catalog-panel",
+  "head": "61f0dc350743d045ee5c71461498942b59007974",
+  "tests": {
+    "scoped": {
+      "passed": 177,
+      "failed": 0
+    },
+    "full": {
+      "passed": 863,
+      "failed": 0
+    }
+  },
+  "ruff": "ok",
+  "unverified": [
+    "the CAT-R4 crash is reproduced only at the job's ready update (a child process running the real pipeline); other crash points in publication rely on the service tests",
+    "real data shows no Descargas rows (his copy has no installs) and realpreview never clicks Reintentar",
+    "the pixel comparison uses the #8 capture from earlier today on the base; one catalog card differs only because its cover was fetched from the network in that run and not in this one",
+    "1 strict xfail: refresh source errors are hidden by the refresh's own search (needs a fix in ui/catalog_games.py)"
+  ],
+  "requests": [
+    "fix CatalogWorkspace._on_results hiding the refresh source-error message, then drop the strict xfail in tests/test_workspace_parity.py",
+    "delete src/gamedock/ui/cards.py (now unused) and the styles/art helpers only it reads",
+    "drop catalog.verified/catalog.unverified with test_catalog_integration::test_catalog_metadata_labels_do_not_claim_game_verification if wanted",
+    "confirm the deletion of test_redesign_ui::test_legacy_catalog_service_keeps_the_page_level_panel (outside my row; it pinned the removed fallback)",
+    "optional: reword catalog_games.py docstrings and historical docs that still name the page-level panel",
+    "post legacy-1/catalog-1440x900.png and the invariant tables on issue #9 / the MR"
+  ]
+}

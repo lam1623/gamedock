@@ -1,6 +1,8 @@
 # Handoff: #9 remove the legacy page-level catalog panel
 
 Branch `chore/9-remove-legacy-catalog-panel`, base `cc47f79` (main `2aa032c` plus the brief).
+Result: `docs/evidence/2026-11-10-redesign/legacy-result.json` (its `head` is the last code commit,
+`61f0dc3`; the handoff and result land in the docs commit after it).
 Brief: `docs/evidence/2026-11-10-redesign/legacy-brief.md`.
 
 ## Milestone 1: inventory of what the old panel's tests pin
@@ -120,3 +122,92 @@ Fakes (`tests/test_workspace_parity.py`, the `harness` of `test_redesign_ui`):
   (`ui/catalog_games.py`, `CatalogWorkspace._on_results`), so the message disappears within
   milliseconds. The old panel kept it. The test is a strict xfail because the fix is in
   `ui/catalog_games.py`, which this child does not own (request below).
+
+## Milestone 3: removal
+
+- Deleted `src/gamedock/ui/catalog.py` (1,599 lines) and `tests/test_catalog_ui.py`.
+- `ui/window.py`: `_make_catalog_panel` always builds `CatalogWorkspace`. A catalog service without
+  `search_games` is **not supported**: `_ensure_catalog` raises inside its existing `try`, so the
+  catalog page shows the existing in-place notice "Catálogo no disponible: search_games" (no new
+  string), Descargas stays empty and the library keeps working. Pinned by
+  `test_workspace_parity::test_a_catalog_without_the_grouped_api_is_reported_in_place`.
+- `ui/catalog_strings.py`: 60 keys used only by the old panel removed from both tables (each
+  grepped as a literal and against every dynamic `f"prefix.{...}"` in `src/`): `catalog.search*`,
+  `catalog.scan*`, `catalog.mirror.*`, `catalog.cover.*`, `downloads.*` of the job list, all
+  `job.*` and `tip.*`, and the rest listed in commit `61f0dc3`. Kept `catalog.verified` and
+  `catalog.unverified` (only the old panel showed them, but
+  `test_catalog_integration::test_catalog_metadata_labels_do_not_claim_game_verification` pins them).
+- `ui/styles.py`: removed the rules for widgets only the old panel had (`#catalogTitleLabel`,
+  `#catalogDescription`, `#catalogDetail`, `#catalogGallery`, `#catalogCover`, `[role="shot"]`,
+  `#catalogResultList`, `#downloadsBar`, `#downloadActions`) and the `ON_GOLD` alias; the docstring
+  no longer names the panel.
+- Tests: the old-panel tests of `test_visual_ui.py` (18, plus `ArtCatalog` and the imports from
+  `test_catalog_ui`), the CAT-R3/R4 UI tests, `open_panel`/`close_panel`/`many_files_zip` and the
+  unused `select_entry` of `test_catalog_review_regressions.py` (the CAT-R4 service tests and CAT-R2
+  stay), and `test_redesign_ui::test_legacy_catalog_service_keeps_the_page_level_panel` (outside
+  my ownership row: it pinned the fallback this issue removes and imported `test_catalog_ui`; it is
+  a pure deletion, replaced by the not-supported test in my own file).
+- `git grep -n "ui.catalog import\|CatalogPanel\|ROW_ROLE" -- src tests scripts` prints nothing.
+  Over the whole tree it still prints historical docs I do not own (`docs/catalog-contract.md`,
+  `docs/catalog-review-fixes.md`, `docs/catalog-ui-handoff.md`, `docs/visual-contract.md`,
+  `docs/visual-ui-handoff.md`, `docs/redesign-ui-handoff.md`, the 2026-11-02 evidence and the
+  brief itself).
+
+## Milestone 4: verification
+
+- Full suite through the queue: `bash docs/evidence/2026-11-10-redesign/run-gate.sh legacy "$PWD"`
+  on the removal tree: **863 passed, 1 xfailed, 0 failed** in 218 s (unit `gdgate-legacy-184922`).
+  Arithmetic: 883 on the base, minus 43 removed old-panel tests (20 + 18 + 4 + 1), plus 23 new
+  (5 real-service, 18 fake-based) and 1 strict xfail.
+- Scoped (`test_workspace_parity`, `test_workspace_install_retries`, `test_visual_ui`,
+  `test_redesign_ui`, `test_catalog_review_regressions`, `test_ui`, `test_catalog_integration`,
+  `test_redesign_contract`): 177 passed, 1 xfailed. `test_workspace_parity.py` 5 runs in a row green.
+- `ruff check src scripts tests`: clean.
+- Real data: `realpreview.py --out legacy-1 --size 1440x900` over copies of his data (never installs
+  or launches), 96.9 s, module from this worktree. Captures in
+  `/home/lino/AI/personal/games/.tmp/gamedock-redesign/legacy-1/`. Compared pixel by pixel with
+  `live-8-1440x900/` (the #8 capture on the base): library, catalog game page and Descargas are
+  identical; the catalog grid differs only inside one card box (1020,470)-(1188,724): the
+  "Tradesman Deal To Dealer" cover was fetched from the network during the base run and not within
+  this run's wait, so it shows its typographic cover. Nothing else moved.
+
+## Decisions
+
+- No RED and no product fix: every job-level invariant already held on the new path; the tests
+  were checked against deliberate mutations instead (milestone 2).
+- A catalog without `search_games` is not supported (shown in place) rather than a new error page or
+  string: the smallest change, and the real service always has the grouped API.
+- The two CAT-R3/R4 pathways with real Qt use the whole `MainWindow`, so "reopening the app" is a
+  closed window plus new services and a new window over the same data, and the crash is a real
+  child process running the real pipeline.
+- Dropped as old-panel-only (reasons in the inventory): the details retry button (row 11), the scan
+  stop button (row 12), the installer notice widget (row 16), manual Registrar (row 18), the
+  `select_entry` helper (row 35).
+
+## Not verified
+
+- The crash test kills the child at the job's ready update; a crash at other points of the
+  publication (between `extract_archive` and `find_executables`) is only covered by the service
+  tests.
+- The real-data capture cannot show Descargas rows (his copy has no installs) nor click Reintentar.
+- Pixel comparison is against the #8 capture taken earlier today on the base, not a capture of the
+  base made in the same minute; artwork fetched from the network can differ run to run.
+
+## Requests for the parent
+
+1. Fix the refresh message (row 13): `CatalogWorkspace._on_results` (`ui/catalog_games.py`) hides
+   `self.message` on every search result, so the source errors a refresh shows vanish when the
+   refresh's own search returns. Then drop the strict xfail of
+   `test_workspace_parity::test_refresh_source_errors_stay_visible_after_the_new_search`.
+2. `src/gamedock/ui/cards.py` is now imported by nothing in `src/` or `tests/` (only the old panel
+   used it). Delete it (and the `styles` aliases `SURFACE`, `RAISED`, `LINE`, `TEXT`, `TEXT_DIM`,
+   `GOLD`, `GOLD_MUTED`, `ERROR` if nothing else reads them then) in a follow-up; I do not own it.
+3. `catalog.verified` / `catalog.unverified` are shown by nothing now; drop them together with
+   `test_catalog_integration::test_catalog_metadata_labels_do_not_claim_game_verification` if wanted.
+4. I deleted `test_redesign_ui::test_legacy_catalog_service_keeps_the_page_level_panel` (outside my
+   row) because it pinned the removed fallback; please confirm.
+5. Optional wording: `ui/catalog_games.py` docstrings still say the workspace presents "the surface
+   the window expects from the page-level catalog panel"; the historical docs listed above still
+   name `CatalogPanel`.
+6. Post the catalog capture `legacy-1/catalog-1440x900.png` on issue #9 with the per-invariant list
+   (the MR description needs the list one by one: milestone 1 and 2 tables).
