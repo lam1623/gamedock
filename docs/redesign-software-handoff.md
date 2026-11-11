@@ -35,7 +35,7 @@ SteamLinuxRuntime_4; Satisfactory's prefix: built by Proton - Experimental 11.0-
 14.42.34438.0 plus its two runtimes, Wine Mono 11.3.0, d3dx9/d3dcompiler/xinput/xaudio Wine builtins, msvcp140
 family native; Satisfactory's exe: Unreal RHIs DX11, DX12, Vulkan.
 
-Verified: `tests/test_components.py` (15) and `tests/test_software_service.py` (9) on fixture trees.
+Verified: `tests/test_components.py` (15, now 16) and `tests/test_software_service.py` (8) on fixture trees.
 
 ## Milestone 2: Software page (`ui/components_view.py`, `ui/software_strings.py`)
 
@@ -50,7 +50,7 @@ a game whose configured runner is gone, and error, empty and unsupported states.
 identical keys. `tests/test_software_slot.py` changed where it pinned READY=False (my area): it now checks the
 entry shows, and still checks it hides when READY is False.
 
-Verified: `tests/test_software_ui.py` (13), `tests/test_software_slot.py` (5); full gate on milestone 1
+Verified: `tests/test_software_ui.py` (12), `tests/test_software_slot.py` (5); full gate on milestone 1
 (`gdgate-software-212813`): 889 passed, 0 failed.
 
 ## Milestone 3: a game's software section (`GameSoftwareSection`)
@@ -68,7 +68,8 @@ Choosing saves through `set_game_software` in a worker, says "Se usará en el pr
 
 Verified: `tests/test_game_software_ui.py` (8), including one on the real `GameService` over a fixture Steam tree
 where choices made in the section reach `_command` (the launch command builder: the chosen Proton path and
-`-vulkan`). Preparar with a chosen runner is covered in `tests/test_software_service.py`.
+`-vulkan`). Preparar with a chosen runner is covered in `tests/test_software_service.py`. Full gate on
+milestone 3 (`gdgate-software-214434`): 910 passed, 0 failed.
 
 Request for #12 (game page): connect `GameSoftwareSection.record_changed` to the page's record update so the
 hero facts line ("Windows · Proton - Experimental · DirectX 12") follows a choice made in the section.
@@ -98,3 +99,71 @@ no `proton` script, cancel during download, no space before any request, already
 allowlist, end to end through `GameService` into the launch command); `tests/test_software_ui.py` (+5).
 Not verified: a real GE-Proton download and install on his machine (a 567 MB write into Steam's folder was not
 done without his click).
+
+Later: `list_runtimes` (every Jugar, Preparar and diagnosis) now asks the inventory for runnable folders only,
+without the Wine and layer version reads (`versions=False`); full gate on milestone 4 (`gdgate-software-215531`):
+931 passed, 0 failed.
+
+## Milestone 5: real-data captures (1440x900, reviewed)
+
+Script: `/home/lino/AI/personal/games/.tmp/gamedock-wave2/software/software_preview.py` (a copy of
+`realpreview.py`: copies his `gamedock.db` and catalog with the sqlite backup API into a fresh state folder with
+catalog refresh and update checks off, builds the real `MainWindow` and `GameService`, opens Software; the
+inventory reads his Steam folders and Satisfactory's prefix read-only; `--more` opens Más versiones, which makes
+one GitHub API request; Instalar is never clicked, nothing is prepared or launched). The game section is mounted
+on a stand-in page in the window's stack, where #12's game page will host it.
+
+Captures (not committed; pictures go on the issue):
+`/home/lino/AI/personal/games/.tmp/gamedock-wave2/software/final-es/` (`software`, `software-details`,
+`software-more`, `game-software`, `game-software-details`, all `-1440x900.png`) and `final-en/` (same without
+`software-more`). Timings on his machine: inventory 0.03-0.05 s, game section 0.05-0.7 s, release list 0.8-1.8 s.
+
+What they show (his data): Proton - Experimental (Steam Flatpak) experimental-11.0-20261014, Wine 11.0, DXVK
+3.1.1-97, VKD3D-Proton 1.1-5656, used by "Satisfactory (local) (auto)", Listo; Proton Hotfix (Steam Flatpak), No
+instalado, with "Steam lo quitó y dejó la carpeta. Instálalo de nuevo desde Steam para poder elegirlo." behind
+its (i); DXVK and VKD3D-Proton lines; Más versiones: GE-Proton11-12 ... 11-8 with date, size and Instalar.
+Satisfactory: Runner "Automático (Proton - Experimental)", Wine 11.0 · DXVK 3.1.1-97 · VKD3D-Proton 1.1-5656,
+Modo gráfico DirectX 12 (choices Automático, DirectX 11, DirectX 12, Vulkan from its RHIs), Direct3D "DirectX 11,
+DirectX 12 y Vulkan: Unreal los carga al iniciar (módulos RHI incluidos)", Prefix "Creado con Proton -
+Experimental 11.0-100", installed "Microsoft Visual C++ 2015-2022 Redistributable (x64) - 14.42.34438", "DLL
+nativas: VC++".
+
+Honest scores: Software page 7/10 (clear, compact, aligned columns, state as dot plus word, little text; weak
+points: the Hotfix row is mostly empty cells, "Steam Flatpak" repeats under every name, the hint of Más versiones
+carries a long path). Game section 7/10 (readable label column, choices where they act; weak points: the (i)
+sits at the far right away from the list it opens, combos carry no visible arrow, which is the app-wide combo
+style, and its final look depends on #12's page). In the English capture the sidebar stays Spanish because
+`MainWindow` takes its language from its argument, not from settings: a capture-script limit, not #13.
+
+## Not verified
+
+- A real GE-Proton download and install on his machine: not done without his click (567 MB into Steam's folder).
+  Only the first 256 KB of a real tarball were read (top folder, relative symlinks).
+- A game actually started with a chosen runner or renderer: no Proton may run; verified through the launch command
+  builder and the Preparar VC++ step with the process call recorded.
+- That Steam Flatpak reads `~/.var/app/com.valvesoftware.Steam/data/Steam/compatibilitytools.d` (scanned as
+  ProtonUp-Qt documents it); GameDock installs into the Steam root's `compatibilitytools.d`, which Steam reads.
+- The section inside #12's real game page (captured on a stand-in page).
+
+## Requests for the parent
+
+1. #12: connect `GameSoftwareSection.record_changed(record)` to the game page's record update (hero facts line).
+2. Issue #13: its measurement "Proton Hotfix is installed ... and is not listed" is refuted (40 KB leftover, Steam
+   removed it); the acceptance item "Proton Hotfix is one of the choices" can only hold once he reinstalls it from
+   Steam, and then it is listed and offered with no code change. Please update the issue text.
+3. `runtimes.py` has no owner this wave: instead of editing it, `GameService.list_runtimes` adds runnable folders
+   the inventory finds (the Flatpak's `data/Steam/compatibilitytools.d`). Fold that into `runtimes.discover`
+   later if preferred.
+4. The edit dialog's renderer row (`ui/dialogs.py`) still offers all four renderers for Unreal games; I left it
+   unchanged (smallest change). The section offers only what the game ships, and `set_game_software` validates.
+5. Keep or drop the capture script (scratch only; `docs/evidence/` is not in my ownership row).
+
+## Final verification (code head `259329a`)
+
+- Full suite through the queue, `gdgate-software-221034`: 932 passed, 0 failed (offline guard listed only its own
+  expected refusals).
+- Scoped (my six test files plus `tests/test_redesign_contract.py`, which pins the fakes): 88 passed.
+- `ruff check src scripts tests`: clean.
+- Commits: `6cc822a` RED inventory tests, `3105379` inventory and service methods, `b92de21` Software page,
+  `d49395e` game section, `1d438e0` GE-Proton install, `259329a` launch paths skip version reads; this handoff
+  and `docs/evidence/2026-11-10-wave2/software-result.json` in the next commit.
