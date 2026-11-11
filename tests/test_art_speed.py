@@ -332,3 +332,70 @@ def test_cached_covers_decoded_off_screen_are_painted_when_scrolled_into_view(ha
                                   for r, card in zip(rows, cards, strict=True) if card["cover_path"])
 
     qtbot.waitUntil(painted, timeout=2000)
+
+
+def test_screenshots_are_stored_as_they_arrive_while_a_slow_one_is_still_coming(tmp_path, steam_site):
+    from test_artwork import details_json, full_satisfactory
+
+    full_satisfactory(steam_site)
+    release = threading.Event()
+
+    def stuck(_handler):
+        release.wait(5)
+        return jpg(600, 338, 0xFF112233)
+
+    urls = [f"{steam_site.base}/shots/{i}.jpg" for i in range(6)]
+    steam_site.routes["/api/appdetails"] = details_json(APPID, urls)
+    steam_site.routes["/shots/2.jpg"] = stuck  # one CDN answer that takes its time
+    svc = fast_catalog(tmp_path, steam_site, (("satisfactory-free-download", "2025-09-10"),))
+    result: dict = {}
+    worker = threading.Thread(target=lambda: result.update(svc.game_art("satisfactory", hero=True, screenshots=True)))
+    worker.start()
+    try:
+        deadline = time.monotonic() + 4
+        partial: dict = {}
+        while time.monotonic() < deadline:
+            partial = svc.get_game("satisfactory")
+            if len(partial["screenshot_paths"]) >= 5 and partial["hero_path"] and partial["description"]:
+                break
+            time.sleep(0.05)
+        assert worker.is_alive()  # game_art still waits for the slow screenshot
+        assert len(partial["screenshot_paths"]) == 5 and partial["cover_path"] and partial["hero_path"]
+        assert partial["description"].startswith("Satisfactory es un juego")
+    finally:
+        release.set()
+        worker.join(10)
+    assert len(result["screenshot_paths"]) == 6
+    assert [Path(p).name for p in result["screenshot_paths"]] == [f"shot{i}.jpg" for i in range(1, 7)]
+
+
+def test_an_open_page_shows_cached_art_before_its_steam_call_returns(harness, qtbot):
+    h = harness(catalog_count=12, size=(1440, 900))
+    key = "game0"
+    shots = list(h.catalog._games[key]["screenshot_paths"])
+    h.catalog._games[key]["screenshot_paths"] = []
+    gate = threading.Event()
+    original, details = h.catalog.game_art, h.catalog.game_details
+
+    def game_art(k, *, hero=False, screenshots=False, cancel=None):
+        if hero:
+            time.sleep(0.3)  # after the page's first local read
+            h.catalog._games[k]["screenshot_paths"] = shots  # stored by the catalog, the call goes on
+            gate.wait(5)
+        return original(k, hero=hero, screenshots=screenshots, cancel=cancel)
+
+    def game_details(k, entry_id=None, *, cancel=None):
+        gate.wait(5)  # the page's details read would show them too: hold it
+        return details(k, entry_id, cancel=cancel)
+
+    h.catalog.game_art = game_art
+    h.catalog.game_details = game_details
+    panel = open_catalog(qtbot, h)
+    try:
+        panel.show_game(key)
+        page = panel.game_page
+        qtbot.waitUntil(lambda: page.shot_buttons[0].isVisibleTo(page)
+                        and not page.shot_buttons[0].icon().isNull(), timeout=2000)
+        assert not gate.is_set()
+    finally:
+        gate.set()

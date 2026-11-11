@@ -59,6 +59,7 @@ ART_QUEUE = 48  # the visible cards, then one more screen (prefetched)
 ART_RUNNING = 4  # cards asked at once; Steam's store pace still bounds the searches
 PAD_X = 40
 SEARCH_DELAY_MS = 250
+PAGE_POLL_MS = 400  # while a page's Steam art loads, cached pieces are shown at this pace
 # mirror labels that say nothing about the mirror (every link on the source's pages is "Download Here")
 _GENERIC_LINK_TEXT = frozenset({"", "download", "download here", "descargar", "descarga", "click here", "here",
                                 "link", "mirror"})
@@ -1265,7 +1266,7 @@ class CatalogWorkspace(QWidget):
     # --- game page loading -------------------------------------------------------------
 
     def _load_page(self, key: str) -> None:
-        catalog, cancel = self.catalog, self._cancel
+        catalog = self.catalog
 
         def page_done(result: object) -> None:
             if isinstance(result, dict) and self.game_page.key() == key:
@@ -1275,11 +1276,38 @@ class CatalogWorkspace(QWidget):
         self._runner.start(f"page:{key}:{self._search_gen}:{id(self.game_page)}",
                            guarded(lambda: catalog.get_game(key)), page_done,
                            lambda message: self._page_error(key, message))
-        if self._art_supported:
-            self._runner.start(
-                f"pageart:{key}",
-                guarded(lambda: catalog.game_art(key, hero=True, screenshots=True, cancel=cancel)),
-                lambda result: self._on_page_art(key, result), lambda _message: None)
+        self._start_page_art(key)
+
+    def _start_page_art(self, key: str) -> None:
+        """The page's Steam art in a worker, and while it runs a local re-read every PAGE_POLL_MS that
+        shows what is already cached (the catalog stores each image as it arrives)."""
+        if not self._art_supported:
+            return
+        catalog, cancel = self.catalog, self._cancel
+        self._runner.start(
+            f"pageart:{key}",
+            guarded(lambda: catalog.game_art(key, hero=True, screenshots=True, cancel=cancel)),
+            lambda result: self._on_page_art(key, result), lambda _message: None)
+        if not hasattr(self, "_page_poll"):
+            self._page_poll = QTimer(self)
+            self._page_poll.setInterval(PAGE_POLL_MS)
+            self._page_poll.timeout.connect(self._poll_page_art)
+        self._page_poll.start()
+
+    def _poll_page_art(self) -> None:
+        key = self.game_page.key()
+        if self._closing or not self.game_page_shown() or not self._runner.is_busy(f"pageart:{key}"):
+            self._page_poll.stop()
+            return
+        if self._runner.any_busy("pagepoll:"):
+            return
+        catalog = self.catalog
+
+        def done(result: object) -> None:
+            if isinstance(result, dict) and self.game_page.key() == key and self._runner.is_busy(f"pageart:{key}"):
+                self.game_page.apply_page(result)
+
+        self._runner.start(f"pagepoll:{key}", guarded(lambda: catalog.get_game(key)), done, lambda _m: None)
 
     def _follow(self, old: str, new: str) -> None:
         """Re-key the open page and its card after ``game_details`` moved the page."""
@@ -1292,12 +1320,7 @@ class CatalogWorkspace(QWidget):
             if item.data(covers.KEY_ROLE) == old:
                 item.setData(covers.KEY_ROLE, new)
         self._library_dirty = True  # the next browse re-reads the grouped list
-        if self._art_supported:
-            catalog, cancel = self.catalog, self._cancel
-            self._runner.start(
-                f"pageart:{new}",
-                guarded(lambda: catalog.game_art(new, hero=True, screenshots=True, cancel=cancel)),
-                lambda result: self._on_page_art(new, result), lambda _message: None)
+        self._start_page_art(new)
 
     def _on_page_art(self, key: str, result: object) -> None:
         if result is UNSUPPORTED:

@@ -1182,12 +1182,13 @@ class CatalogService:
                 return relative
         return ""
 
-    def _steam_images(self, appid: str, wanted: dict, cancel) -> dict[str, str]:
+    def _steam_images(self, appid: str, wanted: dict, cancel, on_stored=None) -> dict[str, str]:
         """Cache Steam images under art/steam-<appid>/ (stem -> sources); stem -> relative path.
 
         A source is a CDN file name (tried on every CDN) or a full Steam image URL. Already cached files
         are reused without a request. Sources every CDN refuses (403/404) or that fail validation are not
-        asked for again for a week; a network failure or a cooldown for RETRY_SECONDS.
+        asked for again for a week; a network failure or a cooldown for RETRY_SECONDS. Several stems are
+        fetched at once; `on_stored(stem, relative)` runs as each new file is published.
         """
         appid = steam_store.valid_appid(appid)
         out: dict[str, str] = {}
@@ -1224,9 +1225,12 @@ class CatalogService:
             try:
                 image, kind = catalog_media.decode_bounded(data)
                 encoded, ext = catalog_media.encode(image, kind)
-                return stem, catalog_media.store(self.root, f"steam-{appid}", stem, encoded, ext), None
+                relative = catalog_media.store(self.root, f"steam-{appid}", stem, encoded, ext)
             except (GameDockError, OSError):
                 return stem, "", (appid, mark, "missing", now)
+            if on_stored is not None:
+                on_stored(stem, relative)
+            return stem, relative, None
 
         marks: list[tuple] = []
         for stem, relative, failed in _parallel(fetch, jobs):  # screenshots arrive together, not in turn
@@ -1459,41 +1463,51 @@ class CatalogService:
             return self.get_game(key)
 
     def _game_steam_art(self, key: str, appid: str, row, *, hero: bool, screenshots: bool, cancel) -> None:
-        """Cover, hero + logo and appdetails + screenshots of a matched game, the three chains at once."""
+        """Cover, hero + logo and appdetails + screenshots of a matched game, the three chains at once.
 
-        def cover() -> dict:
+        Each piece is stored as soon as it is cached (a screenshot as soon as it arrives), so a reader
+        of get_game() sees the page fill in while one slow image is still on its way.
+        """
+
+        def cover() -> None:
             path = self._steam_portrait(appid, cancel) or self._steam_header(appid, row["header_url"], cancel)
-            return {"cover_path": path} if path else {}
+            if path:
+                self._set_game(key, cover_path=path)
 
-        def banner() -> dict:
+        def banner() -> None:
             paths = self._steam_hero(appid, cancel)
-            return {f"{stem}_path": paths[stem] for stem in ("hero", "logo") if stem in paths}
+            fields = {f"{stem}_path": paths[stem] for stem in ("hero", "logo") if stem in paths}
+            if fields:
+                self._set_game(key, **fields)
 
-        def meta() -> dict:
-            out: dict = {}
+        def meta() -> None:
             shot_urls = _json_strings(row["shot_urls"])
             if not row["meta_loaded"]:
                 details = self._appdetails(appid, cancel)
                 if details is not None:
                     shot_urls = details.get("screenshots", [])
-                    out.update(description=details.get("description", ""),
-                               genres=json.dumps(details.get("genres", [])),
-                               release_date=details.get("release_date", ""), shot_urls=json.dumps(shot_urls),
-                               header_url=details.get("header_image", ""), meta_loaded=1)
-            if screenshots and shot_urls:
-                shots = self._steam_images(appid, {
-                    f"shot{i}": url for i, url in enumerate(shot_urls[:steam_store.MAX_SCREENSHOTS], 1)}, cancel)
-                if shots:
-                    out["screenshot_paths"] = json.dumps(
-                        [shots[f"shot{i}"] for i in range(1, steam_store.MAX_SCREENSHOTS + 1) if f"shot{i}" in shots])
-            return out
+                    self._set_game(key, description=details.get("description", ""),
+                                   genres=json.dumps(details.get("genres", [])),
+                                   release_date=details.get("release_date", ""), shot_urls=json.dumps(shot_urls),
+                                   header_url=details.get("header_image", ""), meta_loaded=1)
+            if not (screenshots and shot_urls):
+                return
+            wanted = {f"shot{i}": url for i, url in enumerate(shot_urls[:steam_store.MAX_SCREENSHOTS], 1)}
+            have: dict[str, str] = {}
+            lock = threading.Lock()
+
+            def publish(stem: str, relative: str) -> None:
+                with lock:
+                    have[stem] = relative
+                    shown = [have[s] for s in wanted if s in have]
+                    self._set_game(key, screenshot_paths=json.dumps(shown))
+
+            shots = self._steam_images(appid, wanted, cancel, on_stored=publish)
+            if shots:  # the complete list, cached ones included, in Steam's order
+                self._set_game(key, screenshot_paths=json.dumps([shots[s] for s in wanted if s in shots]))
 
         tasks = [cover] + ([banner] if hero else []) + ([meta] if hero or screenshots else [])
-        fields: dict = {}
-        for part in _parallel(lambda task: task(), tasks):
-            fields.update(part)
-        if fields:
-            self._set_game(key, **fields)
+        _parallel(lambda task: task(), tasks)
 
     def set_library(self, games: list[dict]) -> None:
         """Library records used for the installed and update badges (kept in memory, never stored)."""
