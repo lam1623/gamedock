@@ -1424,6 +1424,12 @@ class CatalogService:
         key = self._check_key(key)
         self._art_check(cancel)
         self._ensure_games()
+        if not (hero or screenshots):  # a card: it leaves store tokens for an open page
+            with steam_store.background():
+                return self._game_art(key, hero=hero, screenshots=screenshots, cancel=cancel)
+        return self._game_art(key, hero=hero, screenshots=screenshots, cancel=cancel)
+
+    def _game_art(self, key: str, *, hero: bool, screenshots: bool, cancel) -> dict:
         with self._art_lock(f"game:{key}", cancel):
             with self.store.connect() as conn:
                 row = conn.execute("SELECT * FROM games WHERE key=?", (key,)).fetchone()

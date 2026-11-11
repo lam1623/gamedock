@@ -22,6 +22,7 @@ import json
 import re
 import threading
 import time
+from contextlib import contextmanager
 from urllib.parse import quote, urlsplit
 
 from . import catalog_http, catalog_titles
@@ -46,6 +47,7 @@ CDN_RATE = 8.0  # CDN image requests per second, sustained (static files behind 
 CDN_BURST = 8
 CDN_COOLDOWN_SECONDS = 2 * 60.0
 MAX_ITEMS = 50  # app ids per GetItems request
+BACKGROUND_RESERVE = 2  # store tokens background work (card art) leaves for what the reader opened
 MAX_RESULTS = 25
 MAX_SCREENSHOTS = 6
 MAX_GENRES = 6
@@ -71,7 +73,11 @@ class SteamUnavailable(GameDockError):
 
 
 class TokenBucket:
-    """`rate` tokens per second up to `burst`; `take` waits for one, in short cancellable slices."""
+    """`rate` tokens per second up to `burst`; `take` waits for one, in short cancellable slices.
+
+    ``take(reserve=n)`` (background work) only takes a token while ``n`` more stay in the bucket, so a
+    foreground request finds them at once; the sustained rate is the same for both.
+    """
 
     def __init__(self, rate: float = RATE, burst: int = BURST, clock=time.monotonic, sleep=time.sleep):
         self.rate = float(rate)
@@ -82,7 +88,8 @@ class TokenBucket:
         self.stamp = clock()
         self.lock = threading.Lock()
 
-    def take(self, cancel: threading.Event | None = None) -> None:
+    def take(self, cancel: threading.Event | None = None, reserve: int = 0) -> None:
+        need = 1.0 + max(0.0, min(float(reserve), self.burst - 1.0))
         while True:
             if cancel is not None and cancel.is_set():
                 raise Cancelled
@@ -90,10 +97,10 @@ class TokenBucket:
                 now = self.clock()
                 self.tokens = min(self.burst, self.tokens + (now - self.stamp) * self.rate)
                 self.stamp = now
-                if self.tokens >= 1.0:
+                if self.tokens >= need:
                     self.tokens -= 1.0
                     return
-                wait = (1.0 - self.tokens) / self.rate
+                wait = (need - self.tokens) / self.rate
             self.sleep(min(wait, 0.1))
 
 
@@ -120,6 +127,24 @@ SHARED_BUCKET = TokenBucket()
 SHARED_COOLDOWN = _Cooldown()
 SHARED_CDN_BUCKET = TokenBucket(CDN_RATE, CDN_BURST)
 SHARED_CDN_COOLDOWN = _Cooldown()
+
+
+_LOCAL = threading.local()
+
+
+@contextmanager
+def background():
+    """Store requests made by this thread inside the block leave BACKGROUND_RESERVE tokens behind."""
+    before = getattr(_LOCAL, "background", False)
+    _LOCAL.background = True
+    try:
+        yield
+    finally:
+        _LOCAL.background = before
+
+
+def in_background() -> bool:
+    return bool(getattr(_LOCAL, "background", False))
 
 
 def valid_appid(appid) -> str:
@@ -194,7 +219,7 @@ class SteamStore:
         bucket, cooldown = (self.cdn_bucket, self.cdn_cooldown) if cdn else (self.bucket, self.cooldown)
         if cooldown.active():
             raise SteamUnavailable("Steam pidió esperar; se reintentará más tarde")
-        bucket.take(cancel)
+        bucket.take(cancel, reserve=BACKGROUND_RESERVE if in_background() and not cdn else 0)
         self.requests += 1
         try:
             data, final = catalog_http.fetch_bytes(url, limit, cancel=cancel)

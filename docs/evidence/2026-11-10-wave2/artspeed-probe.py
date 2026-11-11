@@ -96,10 +96,10 @@ def kind_of(url: str) -> str:
 _bucket_take = steam_store.SHARED_BUCKET.take
 
 
-def timed_take(cancel=None):
+def timed_take(cancel=None, **kw):
     start = time.monotonic()
     try:
-        return _bucket_take(cancel)
+        return _bucket_take(cancel, **kw)
     finally:
         local.wait = getattr(local, "wait", 0.0) + time.monotonic() - start
 

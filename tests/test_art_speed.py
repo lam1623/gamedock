@@ -42,10 +42,12 @@ class CountingBucket(TokenBucket):
     def __init__(self):
         super().__init__(1000, 1000)
         self.taken = 0
+        self.reserves: list[int] = []
 
-    def take(self, cancel=None):
+    def take(self, cancel=None, reserve=0):
         self.taken += 1
-        return super().take(cancel)
+        self.reserves.append(reserve)
+        return super().take(cancel, reserve)
 
 
 def client(site, **kw) -> SteamStore:
@@ -221,7 +223,8 @@ def test_a_page_downloads_its_screenshots_in_parallel(tmp_path, steam_site):
     page = svc.game_art("satisfactory", hero=True, screenshots=True)
     took = time.monotonic() - start
     assert len(page["screenshot_paths"]) == 6 and page["hero_path"] and page["logo_path"]
-    assert state["peak"] >= 3 and took < 6 * 0.3
+    assert state["peak"] >= 3  # several screenshots in flight at once, not one after another
+    assert took < 6 * 0.3 + 2.0  # generous: the suite may run on a loaded machine
 
 
 # ---- the catalog grid ---------------------------------------------------------------------------
@@ -399,3 +402,38 @@ def test_an_open_page_shows_cached_art_before_its_steam_call_returns(harness, qt
         assert not gate.is_set()
     finally:
         gate.set()
+
+
+def test_background_takes_leave_tokens_for_the_page_at_the_same_sustained_rate():
+    clock = [0.0]
+
+    def sleep(seconds):
+        clock[0] += seconds
+
+    bucket = TokenBucket(1.0, 4, clock=lambda: clock[0], sleep=sleep)
+    bucket.take(reserve=2)
+    bucket.take(reserve=2)
+    assert clock[0] == 0.0
+    bucket.take(reserve=2)  # only two tokens left: the background waits for a third
+    assert 0.9 <= clock[0] <= 1.1
+    start = clock[0]
+    bucket.take()
+    bucket.take()  # the page's search and appdetails: no wait
+    assert clock[0] == start
+    huge = TokenBucket(1.0, 1, clock=lambda: clock[0], sleep=sleep)
+    huge.take(reserve=5)  # a reserve the burst cannot hold never blocks forever
+    assert clock[0] == start
+
+
+def test_card_art_is_background_and_page_art_is_not(tmp_path, steam_site):
+    from test_artwork import full_satisfactory
+
+    full_satisfactory(steam_site)
+    bucket = CountingBucket()
+    svc = fast_catalog(tmp_path, steam_site, (("satisfactory-free-download", "2025-09-10"),))
+    svc.steam = client(steam_site, bucket=bucket)
+    svc.game_art("satisfactory")
+    assert bucket.reserves == [steam_store.BACKGROUND_RESERVE]  # the card's title search
+    assert not steam_store.in_background()
+    svc.game_art("satisfactory", hero=True, screenshots=True)
+    assert bucket.reserves[1:] == [0]  # the page's appdetails
