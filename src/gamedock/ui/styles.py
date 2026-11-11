@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from gamedock.ui import tokens as t
 
-# --- legacy aliases (read by dialogs.py, cards.py, art.py) --------------------------------
+# --- legacy aliases (read by dialogs.py, art.py) --------------------------------
 INK = t.BG
 SURFACE = t.PANEL
 RAISED = t.SURFACE
