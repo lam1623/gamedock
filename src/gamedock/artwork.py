@@ -66,3 +66,80 @@ def library_art(service, game_id: str, *, cancel=None) -> dict:
     if not update:
         return game
     return service.update_game(game_id, update)
+
+
+# ---- the library game page (#12): what the catalog knows about a record's game ---------------
+
+PAGE_FIELDS = ("description", "screenshot_paths", "genres", "release_date")
+
+
+def _record_appid(game: dict) -> str:
+    return str(game.get("art_appid") or game.get("app_id") or "").strip()
+
+
+def catalog_key_for(catalog, game: dict) -> str:
+    """The catalog game a library record is, or "" (local reads only: ``get_game`` never fetches).
+
+    The record's own ``source_key`` wins; else the key of its name ("Satisfactory (local)" is
+    ``satisfactory``), refused when the record and the catalog game name different Steam apps.
+    """
+    from . import catalog_titles
+
+    source = str(game.get("source_key") or "").strip()
+    if source:
+        try:
+            catalog.get_game(source)
+        except GameDockError:
+            pass
+        else:
+            return source
+    name = str(game.get("name") or "").strip()
+    key = catalog_titles.parse_title(name)["key"] if name else ""
+    if not key or key == source:
+        return ""
+    try:
+        page = catalog.get_game(key)
+    except GameDockError:
+        return ""
+    appid, page_appid = _record_appid(game), str(page.get("art_appid") or "")
+    if appid and page_appid and appid != page_appid:
+        return ""  # same words, another game
+    return key
+
+
+def _page_info(key: str, page: dict) -> dict:
+    shots = [p for p in page.get("screenshot_paths") or [] if isinstance(p, str) and p
+             and Path(p).is_file()]
+    genres = [g for g in page.get("genres") or [] if isinstance(g, str) and g.strip()]
+    return {"key": key, "title": str(page.get("title") or ""),
+            "description": str(page.get("description") or "").strip(), "screenshot_paths": shots[:6],
+            "genres": genres, "release_date": str(page.get("release_date") or "").strip()}
+
+
+def page_complete(info: dict) -> bool:
+    """True when nothing more can come from Steam for this page (description and screenshots)."""
+    return bool(info.get("description")) and bool(info.get("screenshot_paths"))
+
+
+def library_details(catalog, game: dict, *, fetch: bool = False, cancel=None) -> dict:
+    """Description, screenshots, genres and release date of a record's matched catalog game.
+
+    Returns ``{"key", "title", "description", "screenshot_paths", "genres", "release_date"}``, or
+    ``{}`` when the record matches no catalog game (the page then shows none of it). ``fetch=False``
+    reads the catalog's cache only; ``fetch=True`` lets the catalog cache Steam's description and
+    screenshots once (``CatalogService.game_art``: bounded, rate limited, remembered in its
+    database), so a second call costs no request. Runs in a worker; only cancellation raises.
+    """
+    key = catalog_key_for(catalog, game)
+    if not key:
+        return {}
+    info = _page_info(key, catalog.get_game(key))
+    if fetch and not page_complete(info):
+        try:
+            info = _page_info(key, catalog.game_art(key, hero=True, screenshots=True, cancel=cancel))
+        except ArtworkCancelled as exc:
+            raise GameDockError("Cancelado") from exc
+        except GameDockError:
+            if cancel is not None and cancel.is_set():
+                raise
+    return info

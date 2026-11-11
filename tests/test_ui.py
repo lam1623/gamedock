@@ -283,11 +283,13 @@ def test_selection_shows_details(window):
     select_game(window, "Satisfactory")
     facts = child(window, QLabel, "detailFacts").text()
     assert "Pantalla completa" in facts and "DirectX 12" in facts and "Windows" in facts
-    # paths and the profile live behind the Detalles fold
+    # paths and the profile live on the game's own page (#12): Detalles opens it
+    child(window, QPushButton, "detailsToggle").click()
+    assert window.game_page_shown()
+    assert child(window, QLabel, "detail_exe").isVisible()
     assert "FactoryGameSteam.exe" in child(window, QLabel, "detail_exe").text()
     assert "Unreal" in child(window, QLabel, "detail_profile").text()
-    child(window, QPushButton, "detailsToggle").click()
-    assert child(window, QLabel, "detail_exe").isVisible()
+    window.show_library()
     assert child(window, QLabel, "detailName").text() == "Satisfactory"
     assert child(window, QLabel, "detailStatus").text() == "Necesita preparación"
 

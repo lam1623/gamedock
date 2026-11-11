@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
     QFrame,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
     QListWidgetItem,
@@ -30,6 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from gamedock import artwork
 from gamedock.ui import art, components_view, covers, fonts, icons, images, styles
 from gamedock.ui import tokens as t
 from gamedock.ui.catalog_strings import CatalogText
@@ -40,6 +40,7 @@ from gamedock.ui.dialogs import (
     ReportDialog,
     label,
 )
+from gamedock.ui.game_view import GameView
 from gamedock.ui.strings import Translator
 from gamedock.ui.widgets import (
     CoverLabel,
@@ -106,6 +107,7 @@ class MainWindow(QMainWindow):
         self._restart_argv: list[str] | None = None
         self._restart_ready = False
         self._install_count = 0
+        self._page_info: dict[str, tuple[tuple, dict, bool]] = {}  # game id -> (identity, info, fetched)
         self.catalog_panel: Any = None
         self._catalog_service: Any = None
         self._install_service: Any = None
@@ -163,6 +165,8 @@ class MainWindow(QMainWindow):
         self.views = QStackedWidget()
         self.views.setObjectName("mainViews")
         self.views.addWidget(self.pages)
+        self.game_page = self._build_game_page()
+        self.views.addWidget(self.game_page)
         self.catalog_page = QWidget()
         self.catalog_page.setObjectName("catalogPage")
         self._catalog_layout = QVBoxLayout(self.catalog_page)
@@ -291,7 +295,6 @@ class MainWindow(QMainWindow):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         column.addWidget(self._build_hero())
-        column.addWidget(self._build_details())
 
         toolbar = QWidget()
         toolbar.setObjectName("libraryToolbar")
@@ -453,9 +456,9 @@ class MainWindow(QMainWindow):
         self.facts.setObjectName("detailFacts")
         self.facts.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         self.facts.setFont(fonts.numeric_font(t.SECONDARY_PX))
-        self.details_toggle = push(tr("action.details"), "detailsToggle", role="link", height=22)
-        self.details_toggle.setCheckable(True)
-        self.details_toggle.toggled.connect(self._toggle_details)
+        self.details_toggle = push(tr("action.details"), "detailsToggle", role="link", height=22,
+                                   tip=tr("tip.details"))
+        self.details_toggle.clicked.connect(lambda _checked=False: self.open_game_page())
         facts_row.addWidget(self.facts, 0)
         facts_row.addWidget(self.details_toggle, 0)
         facts_row.addStretch(1)
@@ -489,38 +492,17 @@ class MainWindow(QMainWindow):
         self.menu_actions["removeAction"] = remove
         self.more_button.setMenu(menu)
 
-    def _build_details(self) -> QFrame:
-        panel = QFrame()
-        panel.setObjectName("detailsPanel")
-        panel.setProperty("role", "panel")
-        grid = QGridLayout(panel)
-        grid.setContentsMargins(20, 14, 20, 14)
-        grid.setHorizontalSpacing(18)
-        grid.setVerticalSpacing(6)
-        self._detail_values: dict[str, QLabel] = {}
-        keys = ("exe", "folder", "prefix", "userdata", "profile", "runtime", "installed", "error")
-        for index, key in enumerate(keys):
-            name = QLabel(self.tr_(f"details.{key}"))
-            name.setProperty("role", "muted")
-            value = QLabel("")
-            value.setObjectName(f"detail_{key}")
-            value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-            value.setProperty("role", "secondary")
-            value.setWordWrap(True)
-            grid.addWidget(name, index // 2, (index % 2) * 2)
-            grid.addWidget(value, index // 2, (index % 2) * 2 + 1)
-            self._detail_values[key] = value
-        grid.setColumnStretch(1, 1)
-        grid.setColumnStretch(3, 1)
-        wrap = QFrame()
-        wrap.setObjectName("detailsFold")
-        wrap_row = QHBoxLayout(wrap)
-        wrap_row.setContentsMargins(PAD_X, 8, PAD_X, 0)
-        wrap_row.addWidget(panel)
-        wrap.hide()
-        self.details_panel = panel
-        self.details_fold = wrap
-        return wrap
+    def _build_game_page(self) -> GameView:
+        """The library game's own page (#12): Detalles opens it, Volver or Escape comes back."""
+        page = GameView(self.service, self.images, self.tr_, self.game_menu)
+        page.back_requested.connect(self.show_library)
+        page.play_requested.connect(lambda: self._page_act(self.play_selected))
+        page.prepare_requested.connect(lambda: self._page_act(self.prepare_selected))
+        page.repair_requested.connect(lambda: self._page_act(self.repair_sandbox))
+        page.update_requested.connect(lambda: self._page_act(self.update_selected_game))
+        page.open_folder_requested.connect(lambda: self._page_act(self.open_folder_selected))
+        self.game_menu.aboutToShow.connect(self._page_select)
+        return page
 
     def _build_empty(self) -> QWidget:
         tr = self.tr_
@@ -640,9 +622,133 @@ class MainWindow(QMainWindow):
         self.context_bar.show()
 
     def show_library(self) -> None:
+        leaving_page = self.views.currentWidget() is self.game_page
         self.library_nav.setChecked(True)
         self.views.setCurrentWidget(self.pages)
         self._set_title(None)
+        if leaving_page:
+            self.game_list.setFocus()  # back where the reader was: the selected card
+
+    def game_page_shown(self) -> bool:
+        return self.views.currentWidget() is self.game_page
+
+    def open_game_page(self, game_id: str | None = None) -> None:
+        """Detalles: the selected game (or ``game_id``) on a page of its own (#12)."""
+        if game_id is not None and game_id != self.selected_id():
+            self._select(game_id)
+        game = self.selected_game()
+        if game is None or self._closing:
+            return
+        self.game_page.open(game)
+        self.library_nav.setChecked(True)
+        self.views.setCurrentWidget(self.game_page)
+        self._set_title(None)  # the page opens on its own full-bleed hero
+        self._sync_game_page()
+        self._sync_actions()
+        if self.message.isVisible():
+            self.game_page.show_message(self.message.text(),
+                                        error=self.message.property("tone") == "error")
+        self._fetch_runtimes(self._store_runtimes, lambda _message: None)  # fresh, in a worker
+        self._load_page_info(game)
+        (self.game_page.play if self.game_page.play.isEnabled() else self.game_page.back).setFocus()
+
+    def _page_select(self) -> None:
+        """Page actions act on the page's game: make sure it is the selected one."""
+        page_id = self.game_page.game_id()
+        if self.game_page_shown() and page_id and page_id != self.selected_id():
+            self._select(page_id)
+
+    def _page_act(self, action: Callable[[], Any]) -> None:
+        self._page_select()
+        if self.selected_id() == self.game_page.game_id():
+            action()
+
+    def _sync_game_page(self) -> None:
+        """Refill the open page from its record; leave it when the record is gone."""
+        page_id = self.game_page.game_id()
+        if not page_id:
+            return
+        game = self._games.get(page_id)
+        if game is None:
+            if self.game_page_shown():
+                self.show_library()
+            return
+        self.game_page.set_game(game, self._status(game))
+        self.game_page.set_runtime(self._page_runtime(game))
+
+    def _page_runtime(self, game: dict) -> str:
+        """The runtime the record really runs with, by its name; never "Automático"."""
+        tr = self.tr_
+        if not self._runtimes_loaded:
+            return tr("page.runtime.checking")
+        runtime_id = game.get("runtime_id") or "auto"
+        if runtime_id == "auto":
+            usable = [r for r in self._runtimes if r.get("available", True)]
+            if not usable:
+                return tr("page.runtime.none")
+            return usable[0].get("name") or usable[0].get("id", "")
+        found = next((r for r in self._runtimes if r.get("id") == runtime_id), None)
+        if found is None:
+            return tr("page.runtime.missing", name=runtime_id.split(":", 1)[-1])
+        name = found.get("name") or runtime_id
+        return name if found.get("available", True) else tr("page.runtime.unavailable", name=name)
+
+    @staticmethod
+    def _page_identity(game: dict) -> tuple:
+        return tuple(str(game.get(k) or "") for k in ("source_key", "name", "art_appid", "app_id"))
+
+    def _load_page_info(self, game: dict) -> None:
+        """The matched catalog game's description, screenshots, genres and date, in workers:
+        the catalog's cache first, then (once per session) Steam through the catalog."""
+        game_id = game["id"]
+        identity = self._page_identity(game)
+        cached = self._page_info.get(game_id)
+        if cached is not None and cached[0] == identity:
+            self.game_page.apply_info(game_id, cached[1])
+            if cached[2] or not cached[1] or artwork.page_complete(cached[1]):
+                return
+            self._fetch_page_info(game, identity)
+            return
+        try:
+            catalog = self.catalog_service()
+        except Exception:  # noqa: BLE001 - no catalog: the page shows the record only
+            return
+        if not supports(catalog, "get_game"):
+            return
+        record = dict(game)
+
+        def done(result: object) -> None:
+            info = result if isinstance(result, dict) else {}
+            self._page_info[game_id] = (identity, info, False)
+            self.game_page.apply_info(game_id, info)
+            if info and not artwork.page_complete(info):
+                self._fetch_page_info(record, identity)
+
+        self._runner.start(f"page:{game_id}",
+                           guarded(lambda: artwork.library_details(catalog, record)), done,
+                           lambda _message: None)
+
+    def _fetch_page_info(self, game: dict, identity: tuple) -> None:
+        if self._closing or not supports(self.catalog_service(), "game_art"):
+            return
+        game_id, catalog, cancel = game["id"], self.catalog_service(), self._cancel
+
+        def done(result: object) -> None:
+            info = result if isinstance(result, dict) else {}
+            previous = self._page_info.get(game_id, (identity, {}, True))[1]
+            info = info or previous
+            self._page_info[game_id] = (identity, info, True)
+            self.game_page.apply_info(game_id, info)
+
+        def failed(_message: str) -> None:
+            cached = self._page_info.get(game_id)
+            if cached is not None:
+                self._page_info[game_id] = (cached[0], cached[1], True)
+
+        self._runner.start(f"page:{game_id}:fetch",
+                           guarded(lambda: artwork.library_details(catalog, game, fetch=True,
+                                                                   cancel=cancel)),
+                           done, failed)
 
     def show_catalog(self) -> None:
         self.catalog_nav.setChecked(True)
@@ -926,7 +1032,7 @@ class MainWindow(QMainWindow):
         if not self._is_game_item(current):
             return  # an action card keeps the hero on the last game
         self._shown_id = current.data(GAME_ID_ROLE)
-        self.message.hide()
+        self._hide_message()
         self._show_details()
 
     def _on_card_activated(self, item: QListWidgetItem) -> None:
@@ -1022,25 +1128,6 @@ class MainWindow(QMainWindow):
             parts.append(game["installed_label"])
         return "  ·  ".join(part for part in parts if part)
 
-    def _fill_details(self, game: dict | None) -> None:
-        tr = self.tr_
-        game = game or {}
-        exe = game.get("exe", "")
-        values = {
-            "exe": exe,
-            "folder": game.get("install_dir") or game.get("working_dir") or (
-                str(Path(exe).parent) if exe else ""),
-            "prefix": game.get("prefix_path", ""),
-            "userdata": game.get("userdata_path", ""),
-            "profile": tr(f"engine.{game.get('engine', 'generic')}") if game else "",
-            "runtime": self._runtime_name(game.get("runtime_id", "auto")) if game else "",
-            "installed": game.get("installed_label", ""),
-            "error": game.get("last_error", ""),
-        }
-        for key, value in values.items():
-            self._detail_values[key].setText(value or "-")
-            self._detail_values[key].setToolTip(value)
-
     def _show_details(self) -> None:
         game = self.selected_game()
         has_game = game is not None
@@ -1071,7 +1158,7 @@ class MainWindow(QMainWindow):
             self._sync_hero_cover()
             self._logo_path = game.get("logo_path", "") if hero_path or game.get("logo_path") else ""
             self._render_logo()
-        self._fill_details(game)
+        self._sync_game_page()
         self._sync_actions(has_game)
         running = has_game and game.get("status") == "running"
         if running and not self._poll.isActive():
@@ -1132,13 +1219,33 @@ class MainWindow(QMainWindow):
             action.setEnabled(allowed)
         self.details_toggle.setVisible(has_game)
         self.add_button.setEnabled(not self._closing)
+        page_game = self._games.get(self.game_page.game_id())
+        if page_game is not None:
+            self._sync_page_actions(page_game)
+
+    def _sync_page_actions(self, game: dict) -> None:
+        """The page offers the hero's actions with the same states (computed for its record)."""
+        game_id = game["id"]
+        busy = self._runner.any_busy(f"op:{game_id}:")
+        allowed = not busy and not self._closing
+        running = game.get("status") == "running"
+        update = self._game_updates.get(game_id)
+        self.game_page.set_actions({
+            "play": allowed and not running,
+            "prepare_visible": game.get("status", "new") in ("new", "failed"),
+            "prepare": allowed and not running,
+            "repair_visible": self._needs_repair(game),
+            "repair": not self._runner.is_busy("op:sandbox:repair") and not self._closing,
+            "update_visible": bool(update),
+            "update": allowed and not running,
+            "update_text": self.tr_("action.update_to", label=update["new_label"])
+            if update and update.get("new_label") else "",
+            "more": not self._closing,
+        })
 
     def _needs_repair(self, game: dict) -> bool:
         return game.get("id") in self._repair or "repair_sandbox" in (
             game.get("action"), game.get("last_action"))
-
-    def _toggle_details(self, shown: bool) -> None:
-        self.details_fold.setVisible(shown)
 
     def _show_message(self, text: str, *, error: bool = False) -> None:
         self.message.setText(text)
@@ -1146,6 +1253,12 @@ class MainWindow(QMainWindow):
         self.message.setStyleSheet(f"color: {t.FAIL};" if error else f"color: {t.TEXT_2};")
         self.message.setAccessibleName(text)
         self.message.show()
+        if self.game_page.game_id() and self.game_page.game_id() == self.selected_id():
+            self.game_page.show_message(text, error=error)
+
+    def _hide_message(self) -> None:
+        self.message.hide()
+        self.game_page.hide_message()
 
     # --- background operations ---------------------------------------------------------
 
@@ -1292,7 +1405,7 @@ class MainWindow(QMainWindow):
         game_id = game["id"]
 
         def done(result: dict) -> None:
-            self.message.hide()
+            self._hide_message()
             if not self._closing:
                 DesktopResultDialog(self.tr_, result, self).open()
 
@@ -1309,7 +1422,7 @@ class MainWindow(QMainWindow):
         game_id, name = game["id"], game["name"]
 
         def done(result: dict) -> None:
-            self.message.hide()
+            self._hide_message()
             self._note_repair(game_id, result.get("checks"))
             self._sync_actions()
             if not self._closing:
