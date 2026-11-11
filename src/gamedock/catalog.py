@@ -118,6 +118,11 @@ _LINK_RANK = {"direct": 0, "pixeldrain": 1, "mediafire": 2}
 # recommend_version reads at most this many version pages older than the newest per call (parent's
 # assumption for #8, the owner did not set it: about five seconds of page reads)
 RECOMMEND_PAGES = 5
+# #14 enrich_recommendations bounds: marked games per run, GetItems requests per run (50 apps each), store
+# queries per marked app and week (measured: Satisfactory's two queries find 100+ catalog look-alikes)
+ENRICH_MARKS = 10
+ENRICH_BATCHES = 4
+ENRICH_QUERIES = 2
 
 
 def _game_columns(title: str, url: str, verified: bool) -> dict:
@@ -1676,6 +1681,149 @@ class CatalogService:
             result["items"].append({**self._card(row, state), "reason_key": entry["reason_key"],
                                     "reason_title": titles.get(entry["reason_key"], ""),
                                     "reason_mark": entry["reason_mark"], "score": entry["score"]})
+        return result
+
+    def _appid_of(self, key: str) -> str:
+        with self.store.connect() as conn:
+            row = conn.execute(
+                "SELECT COALESCE(NULLIF(g.art_appid, ''), sm.appid, '') AS appid FROM games g LEFT JOIN"
+                " steam_matches sm ON sm.key = g.key AND sm.appid != '' WHERE g.key=?", (key,)).fetchone()
+        return row["appid"] if row is not None else ""
+
+    def _catalog_keys_for(self, names: list[str]) -> dict[str, str]:
+        """{store name: catalog key} for store names whose normalized title is exactly a catalog game."""
+        wanted = {name: catalog_titles.game_key(name) for name in names}
+        keys = sorted({k for k in wanted.values() if k})
+        found: set[str] = set()
+        with self.store.connect() as conn:
+            for start in range(0, len(keys), _CHUNK):
+                part = keys[start:start + _CHUNK]
+                found |= {r["key"] for r in conn.execute(
+                    f"SELECT key FROM games WHERE key IN ({','.join('?' * len(part))})", part)}
+        return {name: key for name, key in wanted.items() if key in found}
+
+    def enrich_recommendations(self, *, progress=None, cancel=None) -> dict:
+        """Fetch from Steam what "Para ti" compares (bounded, paced, cached; run it in a worker).
+
+        For the most recent ENRICH_MARKS marked games: their Steam app (the cached match, else one store
+        search), then one GetItems request per 50 apps for the store tags, developers and publishers of
+        the marked apps and of every catalog game already matched to Steam (at most ENRICH_BATCHES
+        requests), then, once a week per marked app, ENRICH_QUERIES store queries for released games that
+        carry its strongest defining tags, best sellers first. Each look-alike whose name is exactly a
+        catalog game is described from that same answer (no further request) and its Steam match is
+        recorded. Store requests keep the shared 1-per-second pace and leave tokens for what the reader
+        opened. Steam failures are reported in ``errors`` and keep what was stored; only cancellation
+        raises (``GameDockError("Cancelado")``). Returns {"requests", "items", "matched", "similar",
+        "errors"}: requests made, apps described, marked games matched to Steam, look-alikes found in the
+        catalog.
+        """
+        result = {"requests": 0, "items": 0, "matched": 0, "similar": 0, "errors": []}
+        marks = self.marks()
+        if not marks:
+            return result
+        self._ensure_games()
+        before = self.steam.requests
+
+        def check() -> None:
+            if cancel is not None and cancel.is_set():
+                raise GameDockError("Cancelado")
+
+        def report(phase: str, done: int, total: int) -> None:
+            if progress is not None:
+                progress({"phase": phase, "done": done, "total": total})
+
+        def steam_call(work):
+            try:
+                return work()
+            except Cancelled as exc:
+                raise GameDockError("Cancelado") from exc
+            except GameDockError as exc:
+                check()
+                result["errors"].append(str(exc))
+                return None
+
+        try:
+            with steam_store.background():
+                keys = list(marks)[-ENRICH_MARKS:]
+                with self.store.connect() as conn:
+                    titles = {r["key"]: r["title"] for r in conn.execute(
+                        f"SELECT key, title FROM games WHERE key IN ({','.join('?' * len(keys))})", keys)}
+                apps: dict[str, str] = {}
+                for index, key in enumerate(keys):
+                    check()
+                    report("match", index, len(keys))
+                    appid = self._appid_of(key)
+                    if not appid and key in titles:
+                        match = steam_call(lambda k=key: self._steam_match(titles[k], cancel))
+                        appid = match["id"] if match else ""
+                    if appid:
+                        apps[key] = appid
+                result["matched"] = len(apps)
+                now = time.time()
+                with self.store.connect() as conn:
+                    fresh = {r["appid"] for r in conn.execute(
+                        "SELECT appid FROM steam_items WHERE tried > ?", (now - NEGATIVE_SECONDS,))}
+                    known = [r["appid"] for r in conn.execute(
+                        "SELECT DISTINCT COALESCE(NULLIF(g.art_appid, ''), sm.appid) AS appid FROM games g"
+                        " LEFT JOIN steam_matches sm ON sm.key = g.key AND sm.appid != ''"
+                        " WHERE COALESCE(NULLIF(g.art_appid, ''), sm.appid, '') != ''")]
+                wanted = [a for a in dict.fromkeys([*apps.values(), *sorted(known, key=str)])
+                          if a not in fresh and a.isdigit()][:ENRICH_BATCHES * steam_store.MAX_ITEMS]
+                for start in range(0, len(wanted), steam_store.MAX_ITEMS):
+                    check()
+                    report("items", start, len(wanted))
+                    batch = wanted[start:start + steam_store.MAX_ITEMS]
+                    described = steam_call(lambda b=batch: self.steam.describe(b, cancel))
+                    if described is None:
+                        break  # Steam failed or asked to wait: the rest waits for the next run
+                    self._save_steam_items({a: described.get(a, {}) for a in batch})
+                    result["items"] += len(described)
+                with self.store.connect() as conn:
+                    asked = {r["appid"] for r in conn.execute(
+                        "SELECT appid FROM steam_similar WHERE tried > ?", (now - NEGATIVE_SECONDS,))}
+                    tags = {r["appid"]: r["tags"] for r in conn.execute(
+                        f"SELECT appid, tags FROM steam_items WHERE appid IN ({','.join('?' * len(apps))})",
+                        list(apps.values()))} if apps else {}
+                seeds = [a for a in dict.fromkeys(apps.values()) if a not in asked and a in tags]
+                for index, appid in enumerate(seeds):
+                    check()
+                    report("similar", index, len(seeds))
+                    try:
+                        weights = json.loads(tags[appid])
+                    except ValueError:
+                        weights = {}
+                    strongest = recommend.defining_tags(weights if isinstance(weights, dict) else {}, 3)
+                    groups = [g for g in (strongest[:2], strongest[:3]) if g][:ENRICH_QUERIES]
+                    groups = [g for i, g in enumerate(groups) if g not in groups[:i]]
+                    found: dict[str, dict] = {}
+                    failed = False
+                    for group in groups:
+                        answer = steam_call(lambda g=group: self.steam.similar(g, cancel))
+                        if answer is None:
+                            failed = True
+                            break
+                        for item in answer:
+                            found.setdefault(item["id"], item)
+                    names = self._catalog_keys_for([item["name"] for item in found.values()])
+                    hits = {item["id"]: (names[item["name"]], item) for item in found.values()
+                            if item["name"] in names and item["id"] != appid}
+                    if hits:
+                        self._save_steam_items({a: item for a, (_key, item) in hits.items()})
+                        with self.store.write() as conn:
+                            conn.executemany(
+                                "INSERT INTO steam_matches (key, appid, name, tried) VALUES (?, ?, ?, ?)"
+                                " ON CONFLICT(key) DO UPDATE SET appid=excluded.appid, name=excluded.name,"
+                                " tried=excluded.tried WHERE steam_matches.appid = ''",
+                                [(key, a, item["name"], now) for a, (key, item) in hits.items()])
+                    result["similar"] += len(hits)
+                    if not failed:
+                        with self.store.write() as conn:
+                            conn.execute(
+                                "INSERT INTO steam_similar (appid, found, tried) VALUES (?, ?, ?) ON CONFLICT(appid)"
+                                " DO UPDATE SET found=excluded.found, tried=excluded.tried", (appid, len(hits), now))
+                report("done", 1, 1)
+        finally:
+            result["requests"] = self.steam.requests - before
         return result
 
     def set_library(self, games: list[dict]) -> None:

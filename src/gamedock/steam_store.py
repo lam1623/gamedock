@@ -47,6 +47,11 @@ CDN_RATE = 8.0  # CDN image requests per second, sustained (static files behind 
 CDN_BURST = 8
 CDN_COOLDOWN_SECONDS = 2 * 60.0
 MAX_ITEMS = 50  # app ids per GetItems request
+# #14: store tags and look-alikes (IStoreBrowseService/GetItems, IStoreQueryService/Query; keyless, measured
+# 2026-11-10 in docs/evidence/2026-11-10-wave2/likes-measurements.json)
+TAG_COUNT = 20  # strongest store tags kept per app
+QUERY_COUNT = 100  # look-alikes per Query request (the store's page limit)
+QUERY_SORT = 12  # measured: best sellers first (92 of Satisfactory's first 100 look-alikes are in the catalog)
 BACKGROUND_RESERVE = 2  # store tokens background work (card art) leaves for what the reader opened
 MAX_RESULTS = 25
 MAX_SCREENSHOTS = 6
@@ -326,6 +331,76 @@ class SteamStore:
                 "hero": self._asset_url(assets, "library_hero"),
                 "header": self._asset_url(assets, "header"),
             }
+        return out
+
+    # ---- #14: what the store says about apps, and the store's look-alikes ----------------------
+
+    @staticmethod
+    def _described(entry: dict) -> dict:
+        """{"id", "name", "tags": {tagid: weight}, "developers", "publishers"} of one store item."""
+        tags = {}
+        for tag in entry.get("tags") or []:
+            if not isinstance(tag, dict):
+                continue
+            tagid, weight = str(tag.get("tagid", "")), tag.get("weight")
+            if _APPID.match(tagid) and isinstance(weight, (int, float)) and not isinstance(weight, bool) and weight > 0:
+                tags[tagid] = float(weight)
+            if len(tags) >= TAG_COUNT:
+                break
+        info = entry.get("basic_info")
+        info = info if isinstance(info, dict) else {}
+
+        def names(field: str) -> list[str]:
+            return [" ".join(str(p.get("name") or "").split())[:120] for p in info.get(field) or []
+                    if isinstance(p, dict) and str(p.get("name") or "").strip()][:8]
+
+        return {"id": str(entry.get("appid") or entry.get("id") or ""),
+                "name": " ".join(str(entry.get("name") or "").split())[:200],
+                "tags": tags, "developers": names("developers"), "publishers": names("publishers")}
+
+    def describe(self, appids, cancel=None) -> dict[str, dict]:
+        """{appid: {"id", "name", "tags", "developers", "publishers"}} from one GetItems request (at most
+        MAX_ITEMS ids): the store tags with their vote weights (the TAG_COUNT strongest) and the studio
+        names. Apps the store does not know are absent."""
+        ids = list(dict.fromkeys(valid_appid(a) for a in appids))[:MAX_ITEMS]
+        if not ids:
+            return {}
+        request = {"ids": [{"appid": int(a)} for a in ids],
+                   "context": {"language": "english", "country_code": "US"},
+                   "data_request": {"include_tag_count": TAG_COUNT, "include_basic_info": True}}
+        query = quote(json.dumps(request, separators=(",", ":")))
+        body = self._json(f"{self.api_base}/IStoreBrowseService/GetItems/v1/?input_json={query}", cancel)
+        response = body.get("response") if isinstance(body, dict) else None
+        found = response.get("store_items") if isinstance(response, dict) else None
+        out: dict[str, dict] = {}
+        for entry in found if isinstance(found, list) else []:
+            if isinstance(entry, dict) and entry.get("success") == 1:
+                item = self._described(entry)
+                if item["id"] in ids:
+                    out[item["id"]] = item
+        return out
+
+    def similar(self, tagids, cancel=None, count: int = QUERY_COUNT) -> list[dict]:
+        """Released games carrying every one of ``tagids``, the store's best sellers first (one
+        IStoreQueryService/Query request), each described like :meth:`describe`."""
+        tags = [int(t) for t in dict.fromkeys(str(t) for t in tagids) if _APPID.match(t)][:4]
+        if not tags:
+            return []
+        request = {"query": {"start": 0, "count": max(1, min(int(count), QUERY_COUNT)), "sort": QUERY_SORT,
+                             "filters": {"released_only": True, "type_filters": {"include_games": True},
+                                         "tagids_must_match": [{"tagids": [t]} for t in tags]}},
+                   "context": {"language": "english", "country_code": "US"},
+                   "data_request": {"include_tag_count": TAG_COUNT, "include_basic_info": True}}
+        query = quote(json.dumps(request, separators=(",", ":")))
+        body = self._json(f"{self.api_base}/IStoreQueryService/Query/v1/?input_json={query}", cancel)
+        response = body.get("response") if isinstance(body, dict) else None
+        found = response.get("store_items") if isinstance(response, dict) else None
+        out = []
+        for entry in found if isinstance(found, list) else []:
+            if isinstance(entry, dict) and entry.get("success") == 1:
+                item = self._described(entry)
+                if _APPID.match(item["id"]) and item["name"]:
+                    out.append(item)
         return out
 
     def _asset_url(self, assets: dict, *names: str) -> str:

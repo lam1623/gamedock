@@ -22,13 +22,17 @@ MIN_SIMILARITY = 0.25  # below this a marked game is not a reason for the candid
 GENRE_SCALE = 0.6  # genres alone say less than store tags
 DEVELOPER_BONUS = 0.15
 PUBLISHER_BONUS = 0.05
-# tags about how a game is sold or played alone, not what it is: they would make every game look alike
+# tags about how a game is sold or played, not what it is: they would make every game look alike. Names from
+# IStoreService/GetTagList (measured 2026-11-10, likes-measurements.json)
 GENERIC_TAGS = frozenset({
     "492",  # Indie
-    "493",  # Early Access
-    "4182",  # Singleplayer
-    "3859",  # Multiplayer
+    "493",  # Early Access (Acceso anticipado)
+    "4182",  # Singleplayer (Un jugador)
+    "3859",  # Multiplayer (Multijugador)
     "113",  # Free to Play
+    "1685",  # Co-op (Cooperativos): in Satisfactory's top five
+    "3843",  # Online Co-Op (Cooperativos en línea)
+    "1756",  # Great Soundtrack (Gran banda sonora): in Hollow Knight's top five
 })
 GENERIC_GENRES = frozenset({"indie", "acceso anticipado", "early access", "free to play", "gratuito",
                             "multijugador masivo", "massively multiplayer"})
@@ -55,6 +59,12 @@ def features(*, tags: dict | None = None, genres=(), developers=(), publishers=(
 
 def comparable(item: dict) -> bool:
     return bool(item.get("tags") or item.get("genres"))
+
+
+def defining_tags(tags: dict, count: int) -> list[str]:
+    """The ``count`` strongest tags that say what the game is (generic tags left out)."""
+    usable = [(str(tag), float(weight)) for tag, weight in (tags or {}).items() if str(tag) not in GENERIC_TAGS]
+    return [tag for tag, _weight in sorted(usable, key=lambda kv: (-kv[1], kv[0]))[:count]]
 
 
 def _cosine(a: dict, b: dict) -> float:
