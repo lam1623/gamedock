@@ -25,7 +25,7 @@ def open_game(qtbot, h, key: str = "game1"):
     panel = open_catalog(qtbot, h)
     panel.show_game(key)
     page = panel.game_page
-    qtbot.waitUntil(lambda: page.findChildren(QPushButton, "versionRow"), timeout=3000)
+    qtbot.waitUntil(lambda: bool(page.findChildren(QPushButton, "versionRow")), timeout=3000)
     return panel, page
 
 
@@ -198,7 +198,7 @@ def test_the_toolbar_and_marks_fit_without_sideways_scroll(harness, qtbot, size)
     assert_inside_and_apart(h.window, toolbar_widgets)
     panel.show_game("game1")
     page = panel.game_page
-    qtbot.waitUntil(lambda: page.findChildren(QPushButton, "versionRow"), timeout=3000)
+    qtbot.waitUntil(lambda: bool(page.findChildren(QPushButton, "versionRow")), timeout=3000)
     settle()
     like, love = marks_of(page, "catalog")
     assert_inside_and_apart(h.window, [like, love, page.install])

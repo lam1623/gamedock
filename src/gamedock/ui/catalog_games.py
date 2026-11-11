@@ -16,7 +16,7 @@ from typing import Any
 
 import shiboken6
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QFont, QKeySequence, QShortcut
+from PySide6.QtGui import QDesktopServices, QFont, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QBoxLayout,
     QButtonGroup,
@@ -216,6 +216,63 @@ class VersionRow(QPushButton):
             self._name, self._text("game.recommended") if recommended else ""))))
 
 
+class MarkButtons(QWidget):
+    """"Me gusta" and "Me encanta" (#14): one click sets the mark, one more clears it; one mark per game.
+
+    Thumbs-up and heart in muted ink; the set mark takes the app's selected style (white fill, strong
+    hairline) and its glyph turns solid white. ``mark_requested(mark)`` asks the owner to store the new
+    mark ("" clears); the buttons show it at once and :meth:`set_mark` confirms or reverts it.
+    """
+
+    mark_requested = Signal(str)
+
+    def __init__(self, text: CatalogText, prefix: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName(f"{prefix}Marks")
+        self.setProperty("role", "clear")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+        self._mark = ""
+        self.buttons: dict[str, QPushButton] = {}
+        for mark, name in (("like", "Like"), ("love", "Love")):
+            label = text(f"mark.{mark}")
+            button = QPushButton()
+            button.setObjectName(f"{prefix}{name}Button")
+            button.setProperty("role", "mark")
+            button.setCheckable(True)
+            button.setAccessibleName(label)
+            button.setToolTip(label)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setFixedSize(t.PRIMARY_H, t.PRIMARY_H)
+            glyph = QIcon()
+            off = icons.pixmap(mark, t.TEXT_2, 20)
+            on = icons.pixmap(mark, t.TEXT, 20, True)
+            for mode in (QIcon.Mode.Normal, QIcon.Mode.Active):
+                glyph.addPixmap(off, mode, QIcon.State.Off)
+                glyph.addPixmap(on, mode, QIcon.State.On)
+            glyph.addPixmap(icons.pixmap(mark, t.TEXT_3, 20), QIcon.Mode.Disabled, QIcon.State.Off)
+            button.setIcon(glyph)
+            button.setIconSize(QSize(20, 20))
+            button.clicked.connect(lambda _checked=False, m=mark: self._clicked(m))
+            row.addWidget(button)
+            self.buttons[mark] = button
+
+    def mark(self) -> str:
+        return self._mark
+
+    def set_mark(self, mark: str) -> None:
+        """Show ``mark`` ("", "like" or "love") without asking to store it."""
+        self._mark = mark if mark in self.buttons else ""
+        for name, button in self.buttons.items():
+            button.setChecked(name == self._mark)
+
+    def _clicked(self, mark: str) -> None:
+        new = "" if self._mark == mark else mark
+        self.set_mark(new)
+        self.mark_requested.emit(new)
+
+
 class GamePageView(QScrollArea):
     """The catalog game page: hero, facts, description, screenshots, versions, source, actions."""
 
@@ -239,6 +296,7 @@ class GamePageView(QScrollArea):
         self._rec_state = ""  # "" | "checking" | "none"
         self._rec_checked = 0
         self.open_token = 0
+        self._marking = 0
         body = QWidget()
         body.setProperty("role", "clear")
         column = QVBoxLayout(body)
@@ -303,6 +361,9 @@ class GamePageView(QScrollArea):
         self.open_link.clicked.connect(self._on_open_link)
         for widget in (self.install, self.play, self.update, self.download_only, self.open_link):
             actions.addWidget(widget)
+        self.marks = MarkButtons(text, "catalog")
+        self.marks.mark_requested.connect(self._on_mark)
+        actions.addWidget(self.marks)
         actions.addStretch(1)
         info.addLayout(actions)
         self.status = ElideLabel("")
@@ -479,6 +540,8 @@ class GamePageView(QScrollArea):
         self._rec_state = ""
         self._rec_checked = 0
         self.open_token += 1
+        self._marking = 0  # mark writes in flight: pages read meanwhile do not move the buttons
+        self.marks.set_mark(card.get("mark", ""))
         self.recommend_note.hide()
         self.read_more.setChecked(False)
         self.status.hide()
@@ -502,7 +565,30 @@ class GamePageView(QScrollArea):
         if page.get("key") != self._key:
             return
         self._page = {**self._page, **page}
+        if "mark" in page and not self._marking:
+            self.marks.set_mark(page.get("mark") or "")
         self._fill(self._page)
+
+    def _on_mark(self, mark: str) -> None:
+        """One click on Me gusta / Me encanta: stored in a worker; a refused write reverts the buttons."""
+        key, token, before = self._key, self.open_token, self._page.get("mark", "")
+        self._marking += 1
+
+        def finished(stored: str | None, message: str = "") -> None:
+            if token != self.open_token:
+                return  # the reader left this page; the write itself still happened (or not)
+            self._marking = max(0, self._marking - 1)
+            if stored is None:
+                self.marks.set_mark(before)
+                self.status.setText(self.ws.text("mark.failed", message=message))
+                self.status.setStyleSheet(f"color: {t.FAIL};")
+                self.status.show()
+                return
+            self._page["mark"] = stored
+            if not self._marking:
+                self.marks.set_mark(stored)
+
+        self.ws.set_mark(key, mark, finished)
 
     def _fill(self, page: dict) -> None:
         text = self.ws.text
@@ -876,6 +962,14 @@ class CatalogWorkspace(QWidget):
         self._cancel = threading.Event()
         self._card_cancel = threading.Event()  # the running card art; set when a game page opens
         self._rec_cancel = threading.Event()  # the open page's recommend_version run
+        # #14: mark writes run one at a time, in click order; "Para ti" and its Steam enrichment
+        self._mark_runner = TaskRunner(self, max_threads=1)
+        self._mark_runner.idle.connect(self._maybe_idle)
+        self._mark_seq = 0
+        self._for_you = False
+        self._for_you_dirty = True  # a mark changed since "Para ti" was last read
+        self._enrich_cancel = threading.Event()
+        self._enriching = False
         self._search_gen = 0
         self._loaded = 0
         self._total = 0
@@ -1419,6 +1513,27 @@ class CatalogWorkspace(QWidget):
     def _stop_recommend(self) -> None:
         self._rec_cancel.set()
 
+    # --- marks (#14) -------------------------------------------------------------------
+
+    def set_mark(self, key: str, mark: str, done: Callable[..., Any]) -> None:
+        """Store a game's mark in a worker (writes run one at a time, in click order);
+        ``done(stored_mark)``, or ``done(None, message)`` when the catalog refused it."""
+        if self._closing or not supports(self.catalog, "set_mark"):
+            done(None, self.text("game.install.unavailable"))
+            return
+        self._mark_seq += 1
+        catalog = self.catalog
+
+        def finished(result: object) -> None:
+            if result is UNSUPPORTED or not isinstance(result, dict):
+                done(None, self.text("game.install.unavailable"))
+                return
+            self._for_you_dirty = True
+            done(str(result.get("mark") or ""))
+
+        self._mark_runner.start(f"mark:{self._mark_seq}", guarded(lambda: catalog.set_mark(key, mark)),
+                                finished, lambda message: done(None, message))
+
     def _page_error(self, key: str, message: str) -> None:
         if self.game_page.key() == key and not self._closing:
             self.game_page.show_error(message)
@@ -1512,13 +1627,15 @@ class CatalogWorkspace(QWidget):
     # --- lifecycle -------------------------------------------------------------------
 
     def is_busy(self) -> bool:
-        return bool(self._runner.active_count or self._art_runner.active_count) or self.downloads.is_busy()
+        return bool(self._runner.active_count or self._art_runner.active_count
+                    or self._mark_runner.active_count) or self.downloads.is_busy()
 
     def cancel_all(self) -> None:
         self._closing = True
         self._cancel.set()
         self._card_cancel.set()
         self._stop_recommend()
+        self._enrich_cancel.set()
         self._art_queue.clear()
         self.downloads.cancel_all()
 

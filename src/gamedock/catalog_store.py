@@ -101,6 +101,26 @@ CREATE TABLE IF NOT EXISTS steam_assets (
     header TEXT NOT NULL DEFAULT '',
     tried REAL NOT NULL DEFAULT 0
 );
+-- #14: the reader's mark per catalog game ("like" = Me gusta, "love" = Me encanta)
+CREATE TABLE IF NOT EXISTS marks (
+    key TEXT PRIMARY KEY,
+    mark TEXT NOT NULL,
+    updated REAL NOT NULL DEFAULT 0
+);
+-- #14: what Steam's item API says about an app (store tags with their weights, developers, publishers)
+CREATE TABLE IF NOT EXISTS steam_items (
+    appid TEXT PRIMARY KEY,
+    tags TEXT NOT NULL DEFAULT '{}',
+    developers TEXT NOT NULL DEFAULT '[]',
+    publishers TEXT NOT NULL DEFAULT '[]',
+    tried REAL NOT NULL DEFAULT 0
+);
+-- #14: marked apps whose look-alikes were already asked of the store (one query per app and week)
+CREATE TABLE IF NOT EXISTS steam_similar (
+    appid TEXT PRIMARY KEY,
+    found INTEGER NOT NULL DEFAULT 0,
+    tried REAL NOT NULL DEFAULT 0
+);
 """
 
 # Columns added after the first release. A database created by an older build lacks them; they are

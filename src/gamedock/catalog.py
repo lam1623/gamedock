@@ -21,7 +21,15 @@ import defusedxml.ElementTree as SafeET
 from bs4 import BeautifulSoup
 from defusedxml import DefusedXmlException
 
-from . import archives, catalog_http, catalog_media, catalog_titles, downloads, steam_store
+from . import (
+    archives,
+    catalog_http,
+    catalog_media,
+    catalog_titles,
+    downloads,
+    recommend,
+    steam_store,
+)
 from .catalog_http import Cancelled
 from .catalog_store import CatalogStore, entry_dict, job_dict, owned_art, redact
 from .downloads import classify
@@ -1082,6 +1090,7 @@ class CatalogService:
             "genres": _json_strings(game["genres"]),
             "release_date": game["release_date"],
             "versions": [self._version(row) for row in pages],
+            "mark": self._mark(key),
         })
         return page
 
@@ -1543,6 +1552,131 @@ class CatalogService:
         with self._art_lock(f"steam-{row['art_appid']}-full{number}", cancel):
             relative = self._steam_images(row["art_appid"], {f"full{number}": [url]}, cancel).get(f"full{number}", "")
         return owned_art(self.root, relative)
+
+    # ---- marks and recommendations (#14) ------------------------------------------------------
+
+    def _mark(self, key: str) -> str:
+        with self.store.connect() as conn:
+            row = conn.execute("SELECT mark FROM marks WHERE key=?", (key,)).fetchone()
+        return row["mark"] if row is not None and row["mark"] in recommend.MARKS else ""
+
+    def marks(self) -> dict[str, str]:
+        """Every marked game: {key: "like" | "love"} ("Me gusta" / "Me encanta"). Local only."""
+        with self.store.connect() as conn:
+            rows = conn.execute("SELECT key, mark FROM marks ORDER BY updated, key").fetchall()
+        return {row["key"]: row["mark"] for row in rows if row["mark"] in recommend.MARKS}
+
+    def set_mark(self, key: str, mark: str) -> dict:
+        """Set the game's one mark ("like" or "love", replacing the other) or clear it (""); kept in the
+        catalog database. Returns {"key", "mark"}. Unknown games and other marks are refused."""
+        if not isinstance(mark, str) or mark not in ("", *recommend.MARKS):
+            raise GameDockError("Marca no válida")
+        key = self._check_key(key)
+        self._ensure_games()
+        with self.store.write() as conn:
+            if conn.execute("SELECT 1 FROM games WHERE key=?", (key,)).fetchone() is None:
+                raise GameDockError("Juego no encontrado en el catálogo")
+            if mark:
+                conn.execute(
+                    "INSERT INTO marks (key, mark, updated) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE"
+                    " SET mark=excluded.mark, updated=excluded.updated", (key, mark, time.time()))
+            else:
+                conn.execute("DELETE FROM marks WHERE key=?", (key,))
+        return {"key": key, "mark": mark}
+
+    def _save_steam_items(self, items: dict[str, dict], stamp: float | None = None) -> None:
+        """Store what the item API said about apps: {appid: {"tags": {tagid: weight}, "developers",
+        "publishers"}} (an empty dict records an app the store does not describe)."""
+        stamp = time.time() if stamp is None else stamp
+        rows = []
+        for appid, item in items.items():
+            appid = steam_store.valid_appid(appid)
+            tags = {str(k): float(v) for k, v in (item.get("tags") or {}).items()
+                    if str(k).isdigit() and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0}
+            names = [[str(n)[:120] for n in item.get(field) or [] if isinstance(n, str) and n.strip()][:8]
+                     for field in ("developers", "publishers")]
+            rows.append((appid, json.dumps(tags), json.dumps(names[0]), json.dumps(names[1]), stamp))
+        with self.store.write() as conn:
+            conn.executemany(
+                "INSERT INTO steam_items (appid, tags, developers, publishers, tried) VALUES (?, ?, ?, ?, ?)"
+                " ON CONFLICT(appid) DO UPDATE SET tags=excluded.tags, developers=excluded.developers,"
+                " publishers=excluded.publishers, tried=excluded.tried", rows)
+
+    _FEATURE_SELECT = (
+        "SELECT g.key, g.title, g.genres, COALESCE(NULLIF(g.art_appid, ''), sm.appid, '') AS appid,"
+        " si.tags, si.developers, si.publishers FROM games g"
+        " LEFT JOIN steam_matches sm ON sm.key = g.key AND sm.appid != ''"
+        " LEFT JOIN steam_items si ON si.appid = COALESCE(NULLIF(g.art_appid, ''), sm.appid)"
+    )
+
+    @staticmethod
+    def _features(row) -> dict:
+        try:
+            tags = json.loads(row["tags"]) if row["tags"] else {}
+        except ValueError:
+            tags = {}
+        return recommend.features(
+            tags=tags if isinstance(tags, dict) else {}, genres=_json_strings(row["genres"]),
+            developers=_json_strings(row["developers"] or "[]"), publishers=_json_strings(row["publishers"] or "[]"))
+
+    def _installed_keys(self) -> set[str]:
+        """Catalog keys of the library records given to set_library: their source key, else the key of
+        their name (an imported "Satisfactory (local)" is ``satisfactory``), as the library page does."""
+        keys = set()
+        for record in self._library:
+            source = record.get("source_key")
+            if isinstance(source, str) and source:
+                keys.add(source)
+                continue
+            name = str(record.get("name") or "").strip()
+            if name:
+                key = catalog_titles.parse_title(name)["key"]
+                if key:
+                    keys.add(key)
+        return keys
+
+    def recommend_games(self, *, limit: int = 30) -> dict:
+        """"Para ti": catalog games like the marked ones, best first. Local only (no network).
+
+        Returns {"items": [GameCard | {"reason_key", "reason_title", "reason_mark", "score"}],
+        "marked": int, "pending": int, "scored": int}: ``pending`` counts marked games with nothing to
+        compare yet (enrich_recommendations fetches it), ``scored`` the catalog games that have data to
+        compare (the recommender's coverage). Installed and marked games are never items.
+        """
+        limit = max(1, min(int(limit), MAX_GAME_LIMIT))
+        self._ensure_games()
+        marks = self.marks()
+        with self.store.connect() as conn:
+            rows = conn.execute(
+                f"{self._FEATURE_SELECT} WHERE g.genres NOT IN ('', '[]') OR si.appid IS NOT NULL"
+                " OR g.key IN (SELECT key FROM marks)").fetchall()
+        found = {row["key"]: (row, self._features(row)) for row in rows}
+        scored = sum(1 for _row, item in found.values() if recommend.comparable(item))
+        marked = {key: (mark, found[key][1] if key in found else recommend.features()) for key, mark in marks.items()}
+        pending = sum(1 for _mark, item in marked.values() if not recommend.comparable(item))
+        result = {"items": [], "marked": len(marks), "pending": pending, "scored": scored}
+        if not marks:
+            return result
+        excluded = self._installed_keys() | set(marks)
+        candidates = {key: item for key, (_row, item) in found.items() if key not in excluded}
+        ranked = recommend.rank(candidates, marked, limit)
+        if not ranked:
+            return result
+        keys = [r["key"] for r in ranked]
+        with self.store.connect() as conn:
+            cards = {row["key"]: row for row in conn.execute(
+                f"{self._CARD_SELECT} WHERE g.key IN ({','.join('?' * len(keys))})", keys)}
+            titles = {row["key"]: row["title"] for row in conn.execute(
+                f"SELECT key, title FROM games WHERE key IN ({','.join('?' * len(marks))})", list(marks))}
+        state = self._library_state()
+        for entry in ranked:
+            row = cards.get(entry["key"])
+            if row is None:
+                continue
+            result["items"].append({**self._card(row, state), "reason_key": entry["reason_key"],
+                                    "reason_title": titles.get(entry["reason_key"], ""),
+                                    "reason_mark": entry["reason_mark"], "score": entry["score"]})
+        return result
 
     def set_library(self, games: list[dict]) -> None:
         """Library records used for the installed and update badges (kept in memory, never stored)."""

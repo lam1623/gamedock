@@ -243,3 +243,16 @@ QFrame[role="settingsCard"] QLabel, QFrame[role="settingsCard"] QWidget[role="cl
 }}
 QFrame[role="hairline"] {{ background: {t.LINE_RGBA}; border: none; max-height: 1px; min-height: 1px; }}
 """
+
+# --- #14 ---
+# Me gusta / Me encanta: muted glass squares; the set mark takes the selected style (white 8 % fill and the
+# strong hairline), never the accent.
+STYLE_SHEET += f"""
+QPushButton[role="mark"] {{
+    background: rgba(26, 27, 31, 150); border: 1px solid {t.LINE_STRONG_RGBA}; border-radius: {t.RADIUS_S}px;
+    padding: 0;
+}}
+QPushButton[role="mark"]:hover {{ background: rgba(46, 47, 54, 200); }}
+QPushButton[role="mark"]:checked {{ background: {t.SELECT_FILL_RGBA}; border-color: {t.TEXT_3}; }}
+QPushButton[role="mark"]:focus {{ border: 2px solid {t.FOCUS}; }}
+"""
