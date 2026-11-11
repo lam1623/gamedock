@@ -16,9 +16,10 @@ whose first page (the card, "Recomendada", the update check) the candidate would
 3. ymd_build: a "Build YYYYMMDD" (a valid day from 2014). Candidate: read it as that day when the page was posted
    0..60 days after the day and the build clock dates the number (if at all) more than CLOCK_LATE after the post.
 1. decimal: two-part dotted versions of one major whose minors differ in length (0.956 / 0.98), where the integer
-   reading (the tree's) and the decimal reading order some pair differently. Candidate: read the game's two-part
-   versions as decimals when two or more pairs of trusted page dates (different days) agree with the decimal order
-   and none with the integer order (candidate_more_decimal_than_integer_votes: more decimal than integer votes).
+   reading (the tree's) and the decimal reading order some pair differently; only majors whose dotted versions all
+   have two parts. Candidate: read those versions as decimals when two or more pairs of trusted page dates
+   (different days) agree with the decimal order and at least five times as many as with the integer order
+   (variants: any decimal majority; no contrary vote at all).
 2. number_beside_dotted: a plain number (no counter of the family, no date) in a game with dotted versions. Kinds:
    the same digits as a dotted sibling (one release posted twice), the dot dropped (same digit count and first part
    as a dotted sibling), others. Candidate: read a dot-dropped number with its sibling's part widths.
@@ -227,19 +228,24 @@ class Probe:
             if len(examples) < 40:
                 examples.append({"game": key, **vote})
 
-        def candidate(rows, identities, test=lambda v: v["decimal"] >= 2 and not v["integer"]):
+        def candidate(rows, identities, test=lambda v: v["decimal"] >= 2 and v["decimal"] >= 5 * v["integer"]):
             vote = self.decimal_votes(rows)
             if not vote or not test(vote):
                 return identities
-            return [("dotted", self.decimal_value(r["version"])) if scheme == "dotted" and self.two_part(r)
+            majors = self.decimal_majors(rows)
+            return [("dotted", self.decimal_value(r["version"]))
+                    if scheme == "dotted" and self.two_part(r) and r["version"].split(".")[0] in majors
                     else (scheme, value) for r, (scheme, value) in zip(rows, identities, strict=True)]
 
-        loose = self.changes(base, lambda rows, ids: candidate(rows, ids, lambda v: v["decimal"] > v["integer"]))
+        variants = {}
+        for name, test in {"candidate_more_decimal_than_integer_votes": lambda v: v["decimal"] > v["integer"],
+                           "candidate_no_contrary_vote": lambda v: v["decimal"] >= 2 and not v["integer"]}.items():
+            out = self.changes(base, lambda rows, ids, test=test: candidate(rows, ids, test))
+            variants[name] = {k: out[k] for k in ("changed_first_page", "games_reordered", "changed")}
         return {"games": len(games), "pages": sum(g["pages"] for g in games.values()), **votes_total,
-                "examples": examples,
-                "candidate_more_decimal_than_integer_votes": {k: loose[k] for k in ("changed_first_page",
-                                                                                   "games_reordered", "changed")},
-                "candidate": self.changes(base, candidate)}
+                "votes": dict(sorted(((k, [v["decimal"], v["integer"]]) for k, v in games.items()),
+                                     key=lambda kv: (-kv[1][0], kv[1][1], kv[0]))),
+                "examples": examples, **variants, "candidate": self.changes(base, candidate)}
 
     def two_part(self, row) -> bool:
         return not row["build"] and bool(TWO_PART.fullmatch(row["version"]))
@@ -249,14 +255,23 @@ class Probe:
         # a shorter minor sorts below its zero extension (3.2 < 3.20), as in the dotted reading
         return self.titles.version_sort(f"{major}.{minor.ljust(12, '0')}{len(minor):02d}{suffix}")
 
+    def decimal_majors(self, rows) -> set[str]:
+        """Majors whose dotted versions all have two numeric parts (0.956, 0.98): the decimal reading of their
+        minors never meets a third part. Hellish Quart's 0.x qualify beside its 2026.01.09.0."""
+        majors: dict[str, bool] = {}
+        for r in rows:
+            if r["build"] or not r["version"][:1].isdigit() or "." not in r["version"]:
+                continue
+            major = r["version"].split(".")[0]
+            majors[major] = majors.get(major, True) and self.two_part(r)
+        return {major for major, ok in majors.items() if ok}
+
     def decimal_votes(self, rows) -> dict | None:
-        """Pairs of two-part versions (same major, differing minor lengths) whose two readings disagree, and how
-        many of those pairs the trusted page dates order like each reading. None when the game has no such pair or
-        has dotted versions of three or more parts (the decimal reading would not compare with them)."""
-        dotted = [r for r in rows if r["version"][:1].isdigit() and "." in r["version"] and not r["build"]]
-        two = [r for r in dotted if self.two_part(r)]
-        if len(two) < 2 or len(two) != len(dotted):
-            return None
+        """Pairs of two-part versions (same major, all its versions two-part, differing minor lengths) whose two
+        readings disagree, and how many of those pairs the trusted page dates (different days) order like each
+        reading. None when the game has no such pair."""
+        majors = self.decimal_majors(rows)
+        two = [r for r in rows if self.two_part(r) and r["version"].split(".")[0] in majors]
         in_batch = game_batch(rows, self.catalog)
         disagree, votes = 0, {"decimal": 0, "integer": 0}
         for i, a in enumerate(two):

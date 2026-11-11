@@ -2,10 +2,10 @@
  "tree": "/home/lino/AI/personal/games/apps/worktrees/gamedock/fix-18-release-names-left/src/gamedock/catalog.py",
  "grouping_stamp": "2:4",
  "games": 27618,
- "first_search_games_seconds": 1.65,
+ "first_search_games_seconds": 1.64,
  "pages": 96171,
  "recomputed_first_pages_equal_stored": true,
- "rank_all_games_seconds": 0.6,
+ "rank_all_games_seconds": 0.61,
  "kind4_day_shaped_steam_builds": {
   "pages_read_as_days": 507,
   "games": 259,
@@ -526,11 +526,369 @@
   }
  },
  "kind1_decimal_versions": {
-  "games": 81,
-  "pages": 680,
-  "decimal_games": 52,
-  "tied_games": 19,
-  "integer_games": 10,
+  "games": 89,
+  "pages": 768,
+  "decimal_games": 57,
+  "tied_games": 21,
+  "integer_games": 11,
+  "votes": {
+   "liarsbar": [
+    27,
+    1
+   ],
+   "miside": [
+    15,
+    0
+   ],
+   "navalhurricane": [
+    11,
+    0
+   ],
+   "banquetforfools": [
+    10,
+    0
+   ],
+   "ageofreforgingthefreelands": [
+    10,
+    2
+   ],
+   "illwill": [
+    9,
+    0
+   ],
+   "taintedgrailthefallofavalon": [
+    9,
+    3
+   ],
+   "echoesoftheliving": [
+    8,
+    0
+   ],
+   "beyondcitadel": [
+    7,
+    0
+   ],
+   "thepoliticalprocess": [
+    7,
+    1
+   ],
+   "chainedechoes": [
+    6,
+    0
+   ],
+   "mageandmonstersii": [
+    6,
+    0
+   ],
+   "dragonisdead": [
+    5,
+    0
+   ],
+   "loopqueenescapedungeon3": [
+    5,
+    0
+   ],
+   "stellartactics": [
+    5,
+    0
+   ],
+   "hellishquart": [
+    4,
+    0
+   ],
+   "mygarage": [
+    4,
+    0
+   ],
+   "order13": [
+    4,
+    0
+   ],
+   "soulslingerenvoyofdeath": [
+    4,
+    0
+   ],
+   "thejourneyofautumn": [
+    4,
+    0
+   ],
+   "trailout": [
+    4,
+    0
+   ],
+   "ranchsimulator": [
+    4,
+    4
+   ],
+   "zompiercer": [
+    4,
+    4
+   ],
+   "ayasashadowsofsilence": [
+    3,
+    0
+   ],
+   "betterthandead": [
+    3,
+    0
+   ],
+   "dunecrawl": [
+    3,
+    0
+   ],
+   "echopointnova": [
+    3,
+    0
+   ],
+   "homeworld3": [
+    3,
+    0
+   ],
+   "superwodengp2": [
+    3,
+    0
+   ],
+   "theinvincible": [
+    3,
+    0
+   ],
+   "headingout": [
+    3,
+    1
+   ],
+   "webfishing": [
+    3,
+    1
+   ],
+   "1000xresist": [
+    2,
+    0
+   ],
+   "adifficultgameaboutclimbing": [
+    2,
+    0
+   ],
+   "beneath": [
+    2,
+    0
+   ],
+   "biogun": [
+    2,
+    0
+   ],
+   "ecosystem": [
+    2,
+    0
+   ],
+   "firstcutsamuraiduel": [
+    2,
+    0
+   ],
+   "headswillrollreforged": [
+    2,
+    0
+   ],
+   "instrumentsofdestruction": [
+    2,
+    0
+   ],
+   "moonmystery": [
+    2,
+    0
+   ],
+   "neckbreak": [
+    2,
+    0
+   ],
+   "pineharbor": [
+    2,
+    0
+   ],
+   "slackerscartsofglory": [
+    2,
+    0
+   ],
+   "theaxisunseen": [
+    2,
+    0
+   ],
+   "galacticcivilizationsiv": [
+    2,
+    1
+   ],
+   "backroomsrec": [
+    1,
+    0
+   ],
+   "flamekeeper": [
+    1,
+    0
+   ],
+   "houseflipper": [
+    1,
+    0
+   ],
+   "naheulbeuksdungeonmaster": [
+    1,
+    0
+   ],
+   "nightrunnersprologue": [
+    1,
+    0
+   ],
+   "onenightstand": [
+    1,
+    0
+   ],
+   "repairthis": [
+    1,
+    0
+   ],
+   "strongholdcrusader": [
+    1,
+    0
+   ],
+   "theditzydemonsareinlovewithme": [
+    1,
+    0
+   ],
+   "theindigoparallel": [
+    1,
+    0
+   ],
+   "ultracop": [
+    1,
+    0
+   ],
+   "unforeseenincidents": [
+    1,
+    0
+   ],
+   "zeroprotocol": [
+    1,
+    0
+   ],
+   "8bitadventures2": [
+    0,
+    0
+   ],
+   "amnesiathebunker": [
+    0,
+    0
+   ],
+   "artisantd": [
+    0,
+    0
+   ],
+   "blackwellunbound": [
+    0,
+    0
+   ],
+   "cogmind": [
+    0,
+    0
+   ],
+   "deckofsouls": [
+    0,
+    0
+   ],
+   "dungeondreams2": [
+    0,
+    0
+   ],
+   "dustborn": [
+    0,
+    0
+   ],
+   "dustfleet": [
+    0,
+    0
+   ],
+   "katanaut": [
+    0,
+    0
+   ],
+   "lunarlux": [
+    0,
+    0
+   ],
+   "nienixcosmicwarfare": [
+    0,
+    0
+   ],
+   "persona5royal": [
+    0,
+    0
+   ],
+   "riseofthewhitesun": [
+    0,
+    0
+   ],
+   "stronghold": [
+    0,
+    0
+   ],
+   "subterrainminesoftitan": [
+    0,
+    0
+   ],
+   "theweepingswantendaysofthecitysfall": [
+    0,
+    0
+   ],
+   "unferat": [
+    0,
+    0
+   ],
+   "winterfallingbattletactics": [
+    0,
+    0
+   ],
+   "aquarist": [
+    0,
+    1
+   ],
+   "boneraiserminions": [
+    0,
+    1
+   ],
+   "theawakenerforgottenoath": [
+    0,
+    1
+   ],
+   "hades2": [
+    0,
+    2
+   ],
+   "memoirsofabattlebrothel": [
+    0,
+    2
+   ],
+   "nightmarereaper": [
+    0,
+    2
+   ],
+   "drillcore": [
+    0,
+    4
+   ],
+   "fallencitybrawl": [
+    0,
+    4
+   ],
+   "mxvsatvlegends": [
+    0,
+    6
+   ],
+   "fearstofathomwoodburygetaway": [
+    0,
+    8
+   ],
+   "hadesii": [
+    0,
+    72
+   ]
+  },
   "examples": [
    {
     "game": "thepoliticalprocess",
@@ -820,6 +1178,24 @@
     "versions": [
      "2.1",
      "2.10"
+    ]
+   },
+   {
+    "game": "hellishquart",
+    "pages": 9,
+    "disagreeing_pairs": 7,
+    "decimal": 4,
+    "integer": 0,
+    "versions": [
+     "0.336",
+     "0.35",
+     "0.352",
+     "0.353",
+     "0.401",
+     "0.41",
+     "0.4352",
+     "0.4363",
+     "0.454"
     ]
    },
    {
@@ -1126,26 +1502,11 @@
      "1.2",
      "1.21"
     ]
-   },
-   {
-    "game": "thejourneyofautumn",
-    "pages": 7,
-    "disagreeing_pairs": 10,
-    "decimal": 4,
-    "integer": 0,
-    "versions": [
-     "1.019",
-     "1.021",
-     "1.022",
-     "1.023",
-     "1.1",
-     "1.12"
-    ]
    }
   ],
   "candidate_more_decimal_than_integer_votes": {
    "changed_first_page": 24,
-   "games_reordered": 50,
+   "games_reordered": 55,
    "changed": [
     {
      "game": "1000xresist",
@@ -1509,9 +1870,300 @@
     }
    ]
   },
+  "candidate_no_contrary_vote": {
+   "changed_first_page": 19,
+   "games_reordered": 36,
+   "changed": [
+    {
+     "game": "1000xresist",
+     "pages": 14,
+     "old": [
+      "1000xresist-build-21441073-free-download",
+      "Build 21441073",
+      "2026-01-11"
+     ],
+     "new": [
+      "1000xresist-free-download-v1-30",
+      "v1.30",
+      "2026-01-14"
+     ],
+     "old_place_now": 2
+    },
+    {
+     "game": "banquetforfools",
+     "pages": 95,
+     "old": [
+      "banquet-for-fools-v1-0234-p2p-free-download",
+      "v1.0234",
+      "2026-03-16"
+     ],
+     "new": [
+      "banquet-for-fools-v1-092-p2p-free-download",
+      "v1.092",
+      "2026-09-03"
+     ],
+     "old_place_now": 9
+    },
+    {
+     "game": "beneath",
+     "pages": 11,
+     "old": [
+      "beneath-v20251209-free-download",
+      "v20251209",
+      "2026-01-04"
+     ],
+     "new": [
+      "beneath-v1-03f-p2p-free-download",
+      "v1.03f",
+      "2026-10-29"
+     ],
+     "old_place_now": 2
+    },
+    {
+     "game": "betterthandead",
+     "pages": 7,
+     "old": [
+      "better-than-dead-v0-195-early-access-free-download",
+      "v0.195",
+      "2026-05-25"
+     ],
+     "new": [
+      "better-than-dead-v0-20-free-download",
+      "v0.20",
+      "2026-09-27"
+     ],
+     "old_place_now": 2
+    },
+    {
+     "game": "chainedechoes",
+     "pages": 15,
+     "old": [
+      "chained-echoes-build-21147338-free-download",
+      "Build 21147338",
+      "2026-08-27"
+     ],
+     "new": [
+      "chained-echoes-v1-41-free-download",
+      "v1.41",
+      "2026-01-17"
+     ],
+     "old_place_now": 2
+    },
+    {
+     "game": "dragonisdead",
+     "pages": 11,
+     "old": [
+      "dragon-is-dead-v1-0783-p2p-free-download",
+      "v1.0783",
+      "2025-08-31"
+     ],
+     "new": [
+      "dragon-is-dead-v1-21-p2p-free-download",
+      "v1.21",
+      "2026-03-07"
+     ],
+     "old_place_now": 3
+    },
+    {
+     "game": "echoesoftheliving",
+     "pages": 11,
+     "old": [
+      "echoes-of-the-living-v0-095-free-download",
+      "v0.095",
+      "2025-12-22"
+     ],
+     "new": [
+      "echoes-of-the-living-v0-1e-early-access-free-download",
+      "v0.1e",
+      "2026-03-09"
+     ],
+     "old_place_now": 2
+    },
+    {
+     "game": "firstcutsamuraiduel",
+     "pages": 7,
+     "old": [
+      "first-cut-samurai-duel-v1-292-free-download",
+      "v1.292",
+      "2024-04-19"
+     ],
+     "new": [
+      "first-cut-samurai-duel-v1-3-free-download-2",
+      "v1.3",
+      "2026-08-19"
+     ],
+     "old_place_now": 3
+    },
+    {
+     "game": "illwill",
+     "pages": 6,
+     "old": [
+      "illwill-v1-085-p2p-free-download",
+      "v1.085",
+      "2024-03-17"
+     ],
+     "new": [
+      "illwill-v1-11-p2p-free-download",
+      "v1.11",
+      "2026-08-17"
+     ],
+     "old_place_now": 4
+    },
+    {
+     "game": "loopqueenescapedungeon3",
+     "pages": 9,
+     "old": [
+      "loop-queen-escape-dungeon-3-v1-25-free-download",
+      "v1.25",
+      "2025-12-07"
+     ],
+     "new": [
+      "loop-queen-escape-dungeon-3-v1-5-free-download",
+      "v1.5",
+      "2026-02-18"
+     ],
+     "old_place_now": 2
+    },
+    {
+     "game": "miside",
+     "pages": 15,
+     "old": [
+      "miside-v20250205-p2p-free-download",
+      "v20250205",
+      "2025-02-06"
+     ],
+     "new": [
+      "miside-v0-93l-p2p-free-download-3",
+      "v0.93l",
+      "2025-06-30"
+     ],
+     "old_place_now": 6
+    },
+    {
+     "game": "moonmystery",
+     "pages": 15,
+     "old": [
+      "moon-mystery-v1-10-p2p-free-download",
+      "v1.10",
+      "2026-09-06"
+     ],
+     "new": [
+      "moon-mystery-v1-2-repack-free-download",
+      "v1.2",
+      "2026-08-27"
+     ],
+     "old_place_now": 4
+    },
+    {
+     "game": "mygarage",
+     "pages": 12,
+     "old": [
+      "my-garage-build-19149388-free-download",
+      "Build 19149388",
+      "2025-07-14"
+     ],
+     "new": [
+      "my-garage-v0-9016-0xdeadcode-free-download",
+      "v0.9016",
+      "2026-02-24"
+     ],
+     "old_place_now": 3
+    },
+    {
+     "game": "navalhurricane",
+     "pages": 21,
+     "old": [
+      "naval-hurricane-v0-198a-free-download",
+      "v0.198a",
+      "2026-03-16"
+     ],
+     "new": [
+      "naval-hurricane-v0-20a-free-download",
+      "v0.20a",
+      "2026-03-22"
+     ],
+     "old_place_now": 2
+    },
+    {
+     "game": "neckbreak",
+     "pages": 6,
+     "old": [
+      "neckbreak-v1-101-free-download",
+      "v1.101",
+      "2024-09-30"
+     ],
+     "new": [
+      "neckbreak-v1-3-free-download-2",
+      "v1.3",
+      "2025-07-01"
+     ],
+     "old_place_now": 3
+    },
+    {
+     "game": "order13",
+     "pages": 9,
+     "old": [
+      "order-13-v1-05-free-download",
+      "v1.05",
+      "2025-09-23"
+     ],
+     "new": [
+      "order-13-v1-1-dinobytes-free-download",
+      "v1.1",
+      "2025-11-14"
+     ],
+     "old_place_now": 3
+    },
+    {
+     "game": "theaxisunseen",
+     "pages": 15,
+     "old": [
+      "the-axis-unseen-v1-092-repack-free-download",
+      "v1.092",
+      "2026-08-27"
+     ],
+     "new": [
+      "the-axis-unseen-v1-13-p2p-free-download",
+      "v1.13",
+      "2026-01-25"
+     ],
+     "old_place_now": 4
+    },
+    {
+     "game": "thejourneyofautumn",
+     "pages": 8,
+     "old": [
+      "the-journey-of-autumn-v1-023-free-download",
+      "v1.023",
+      "2026-09-06"
+     ],
+     "new": [
+      "the-journey-of-autumn-v1-12-free-download",
+      "v1.12",
+      "2024-11-26"
+     ],
+     "old_place_now": 3
+    },
+    {
+     "game": "trailout",
+     "pages": 24,
+     "old": [
+      "trail-out-v20260328-p2p-free-download",
+      "v20260328",
+      "2026-03-29"
+     ],
+     "new": [
+      "trail-out-v5-2-p2p-free-download",
+      "v5.2",
+      "2026-03-28"
+     ],
+     "old_place_now": 2
+    }
+   ]
+  },
   "candidate": {
    "changed_first_page": 19,
-   "games_reordered": 34,
+   "games_reordered": 39,
    "changed": [
     {
      "game": "1000xresist",
@@ -1869,6 +2521,52 @@
        "a-difficult-game-about-climbing-build-13673163-free-download",
        11,
        12
+      ]
+     ]
+    },
+    {
+     "game": "ageofreforgingthefreelands",
+     "pages": 28,
+     "moved_old_new_place": [
+      [
+       "age-of-reforging-the-freelands-v1-2e-p2p-free-download",
+       17,
+       7
+      ],
+      [
+       "age-of-reforging-the-freelands-v1-11c-p2p-free-download",
+       7,
+       8
+      ],
+      [
+       "age-of-reforging-the-freelands-v20251116-p2p-free-download",
+       8,
+       9
+      ],
+      [
+       "age-of-reforging-the-freelands-v1-11b-p2p-free-download",
+       9,
+       10
+      ],
+      [
+       "age-of-reforging-the-freelands-v1-10c-p2p-free-download",
+       10,
+       11
+      ],
+      [
+       "age-of-reforging-the-freelands-v1-06b-p2p-free-download",
+       11,
+       12
+      ],
+      [
+       "age-of-reforging-the-freelands-v1-06a-p2p-free-download",
+       12,
+       13
+      ],
+      [
+       "age-of-reforging-the-freelands-v1-05d-p2p-free-download",
+       13,
+       14
       ]
      ]
     },
@@ -2305,6 +3003,68 @@
      ]
     },
     {
+     "game": "headswillrollreforged",
+     "pages": 14,
+     "moved_old_new_place": [
+      [
+       "heads-will-roll-reforged-complete-edition-v2-6-repack-free-download",
+       7,
+       6
+      ],
+      [
+       "heads-will-roll-reforged-v2-07b-free-download",
+       6,
+       7
+      ]
+     ]
+    },
+    {
+     "game": "hellishquart",
+     "pages": 31,
+     "moved_old_new_place": [
+      [
+       "hellish-quart-v0-454-free-download",
+       11,
+       8
+      ],
+      [
+       "hellish-quart-build-18677616-free-download",
+       8,
+       9
+      ],
+      [
+       "hellish-quart-v0-4363-free-download",
+       9,
+       10
+      ],
+      [
+       "hellish-quart-build-17291555-free-download",
+       12,
+       11
+      ],
+      [
+       "hellish-quart-build-17062981-free-download",
+       13,
+       12
+      ],
+      [
+       "hellish-quart-build-16926383-free-download",
+       14,
+       13
+      ],
+      [
+       "hellish-quart-build-16800716-free-download",
+       15,
+       14
+      ],
+      [
+       "hellish-quart-build-15927717-free-download",
+       16,
+       15
+      ]
+     ]
+    },
+    {
      "game": "homeworld3",
      "pages": 7,
      "moved_old_new_place": [
@@ -2399,6 +3159,52 @@
        "instruments-of-destruction-v1-03b-p2p-free-download",
        15,
        16
+      ]
+     ]
+    },
+    {
+     "game": "liarsbar",
+     "pages": 21,
+     "moved_old_new_place": [
+      [
+       "liars-bar-v0-985-free-download-2",
+       6,
+       5
+      ],
+      [
+       "liars-bar-v0-985-free-download",
+       7,
+       6
+      ],
+      [
+       "liars-bar-v0-98-free-download",
+       14,
+       7
+      ],
+      [
+       "liars-bar-v0-97-free-download",
+       15,
+       8
+      ],
+      [
+       "liars-bar-v0-956-0xdeadcode-free-download",
+       8,
+       9
+      ],
+      [
+       "liars-bar-v0-93-0xdeadcode-free-download",
+       16,
+       10
+      ],
+      [
+       "liars-bar-v0-92-free-download",
+       17,
+       11
+      ],
+      [
+       "liars-bar-v0-9-0xdeadcode-free-download",
+       21,
+       12
       ]
      ]
     },
@@ -3035,6 +3841,52 @@
        "the-journey-of-autumn-v1-019-free-download",
        5,
        7
+      ]
+     ]
+    },
+    {
+     "game": "thepoliticalprocess",
+     "pages": 26,
+     "moved_old_new_place": [
+      [
+       "the-political-process-v0-35-free-download",
+       24,
+       4
+      ],
+      [
+       "the-political-process-v0-318-free-download",
+       4,
+       5
+      ],
+      [
+       "the-political-process-v0-317-free-download",
+       5,
+       6
+      ],
+      [
+       "the-political-process-v0-316-free-download",
+       6,
+       7
+      ],
+      [
+       "the-political-process-v0-315-free-download",
+       7,
+       8
+      ],
+      [
+       "the-political-process-v0-310-free-download",
+       8,
+       9
+      ],
+      [
+       "the-political-process-v0-31-free-download",
+       25,
+       10
+      ],
+      [
+       "the-political-process-v0-308-free-download",
+       9,
+       11
       ]
      ]
     },
