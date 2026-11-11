@@ -134,6 +134,12 @@ def captions(panel) -> dict[str, str]:
     return out
 
 
+def wait_reasons(qtbot, panel, prefix: str) -> dict[str, str]:
+    qtbot.waitUntil(lambda: bool(captions(panel)) and all(
+        c.startswith(prefix) for c in captions(panel).values()), timeout=3000)
+    return captions(panel)
+
+
 def test_para_ti_lists_recommendations_with_their_reason(harness, qtbot):
     h = harness(games=0, catalog_count=6)
     h.catalog.set_mark("game0", "love")
@@ -166,8 +172,7 @@ def test_para_ti_leaves_out_installed_and_marked_games(harness, qtbot):
     h.catalog.set_mark("game1", "like")
     panel = open_catalog(qtbot, h)
     qtbot.mouseClick(child(panel, QPushButton, "catalogForYouButton"), Qt.MouseButton.LeftButton)
-    qtbot.waitUntil(lambda: bool(captions(panel)), timeout=3000)
-    shown = captions(panel)
+    shown = wait_reasons(qtbot, panel, "Porque")
     assert "game0" not in shown and "game1" not in shown
     title = h.catalog.get_game("game1")["title"]
     assert set(shown.values()) == {f"Porque te gusta {title}"}
@@ -180,9 +185,8 @@ def test_para_ti_in_english(harness, qtbot):
     button = child(panel, QPushButton, "catalogForYouButton")
     assert button.text() == "For you"
     qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
-    qtbot.waitUntil(lambda: bool(captions(panel)), timeout=3000)
     title = h.catalog.get_game("game0")["title"]
-    assert set(captions(panel).values()) == {f"Because you love {title}"}
+    assert set(wait_reasons(qtbot, panel, "Because").values()) == {f"Because you love {title}"}
     panel.show_game("game1")
     like, love = marks_of(panel.game_page, "catalog")
     assert like.accessibleName() == "Like" and love.accessibleName() == "Love"
@@ -203,3 +207,62 @@ def test_the_toolbar_and_marks_fit_without_sideways_scroll(harness, qtbot, size)
     like, love = marks_of(page, "catalog")
     assert_inside_and_apart(h.window, [like, love, page.install])
     assert page.horizontalScrollBar().maximum() == 0
+
+
+def test_para_ti_says_it_is_looking_while_steam_answers(harness, qtbot):
+    h = harness(games=0, catalog_count=4)
+    h.catalog.set_mark("game0", "love")
+    h.catalog.enrich_seconds = 0.6
+    enriched = []
+    real_enrich = h.catalog.enrich_recommendations
+
+    def enrich(*, progress=None, cancel=None):
+        result = real_enrich(progress=progress, cancel=cancel)
+        enriched.append(True)
+        return result
+
+    def nothing_yet(*, limit=30):
+        return {"items": [], "marked": 1, "pending": 0 if enriched else 1, "scored": 0}
+
+    h.catalog.enrich_recommendations = enrich
+    h.catalog.recommend_games = nothing_yet
+    panel = open_catalog(qtbot, h)
+    qtbot.mouseClick(child(panel, QPushButton, "catalogForYouButton"), Qt.MouseButton.LeftButton)
+    empty = child(panel, QLabel, "catalogEmptyLabel")
+    qtbot.waitUntil(lambda: empty.isVisible() and empty.text() == "Buscando juegos parecidos a los que marcaste",
+                    timeout=3000)
+    qtbot.waitUntil(lambda: empty.text() == "Aún no hay juegos parecidos en el catálogo", timeout=3000)
+    assert len(enriched) == 1  # the reload after Steam answered does not ask Steam again
+
+
+def test_a_mark_set_on_a_page_refreshes_para_ti_on_the_way_back(harness, qtbot):
+    h = harness(games=0, catalog_count=5)
+    h.catalog.set_mark("game0", "love")
+    panel = open_catalog(qtbot, h)
+    qtbot.mouseClick(child(panel, QPushButton, "catalogForYouButton"), Qt.MouseButton.LeftButton)
+    shown = wait_reasons(qtbot, panel, "Porque")
+    assert "game2" in shown
+    panel.show_game("game2")
+    page = panel.game_page
+    qtbot.waitUntil(lambda: bool(page.findChildren(QPushButton, "versionRow")), timeout=3000)
+    qtbot.mouseClick(marks_of(page, "catalog")[0], Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: h.catalog.marks().get("game2") == "like", timeout=3000)
+    qtbot.mouseClick(child(page, QPushButton, "catalogBackButton"), Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: "game2" not in captions(panel) and bool(captions(panel)), timeout=3000)
+    assert panel.for_you_shown() and child(panel, QPushButton, "catalogForYouButton").isChecked()
+    assert h.catalog.calls.count(("enrich",)) == 2  # the new mark is looked up on Steam too
+
+
+def test_closing_stops_the_steam_lookup_at_once(harness, qtbot):
+    import time
+
+    h = harness(games=0, catalog_count=3)
+    h.catalog.set_mark("game0", "love")
+    h.catalog.enrich_seconds = 30
+    panel = open_catalog(qtbot, h)
+    qtbot.mouseClick(child(panel, QPushButton, "catalogForYouButton"), Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: ("enrich",) in h.catalog.calls, timeout=3000)
+    start = time.monotonic()
+    panel.cancel_all()
+    qtbot.waitUntil(lambda: not panel.is_busy(), timeout=5000)
+    assert time.monotonic() - start < 3

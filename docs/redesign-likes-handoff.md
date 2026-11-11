@@ -57,3 +57,20 @@ Tests: `tests/test_likes.py` (marks, recommender on fixture data, fakes' signatu
 `tests/test_likes_enrich.py` (8 tests against a local Steam stand-in: requests, defining tags, sort, weekly cache,
 store search for an unmatched mark, batches of 50, a 429 keeping what was stored, cancellation, the shared pace).
 The enrichment tests were written with the code, not before it (the measurement decided the API).
+
+## M3 "Para ti" in the catalog
+
+- Toolbar chip «Para ti» / «For you» (`catalogForYouButton`, heart in muted ink, the chip's selected style when on)
+  after the sort menu. On: the grid shows `recommend_games(limit=60)`, each card captioned with its reason
+  («Porque te encanta Satisfactory», «Porque te gusta X»; «Because you love X» / «Because you like X»), the count
+  reads «N para ti», sorting is disabled. Typing a search or clicking the chip again returns to every game.
+- Empty states, one line each: nothing marked «Marca juegos con Me gusta o Me encanta para ver aquí otros
+  parecidos»; marks but nothing yet while Steam answers «Buscando juegos parecidos a los que marcaste»; after it
+  «Aún no hay juegos parecidos en el catálogo».
+- Opening «Para ti» after a mark changed runs `enrich_recommendations` once in a worker (its own cancel event,
+  set by `cancel_all`), then reloads the list; the reload does not ask Steam again. A mark set on a game page
+  refreshes the list on Volver. Steam failures show «No se pudo consultar Steam: ...» in the message line.
+- Tests: `tests/test_likes_ui.py` (16 offscreen tests on the fakes): one-click set/replace/clear on both pages,
+  stored mark shown on open, glyph names, library page without a match, Para ti reasons, empty state, installed
+  and marked games left out, English, the searching and none lines, refresh after a page mark, cancel on close,
+  and toolbar plus marks inside the window without overlap at 1100x740, 1440x900 and 1920x1080.

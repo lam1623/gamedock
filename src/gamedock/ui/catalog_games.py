@@ -1030,8 +1030,15 @@ class CatalogWorkspace(QWidget):
         self.sort.addItem(icons.icon("sort", t.TEXT_2, size=16), text("sort.recent"), "recent")
         self.sort.addItem(icons.icon("sort", t.TEXT_2, size=16), text("sort.az"), "az")
         self.sort.currentIndexChanged.connect(self.search)
+        # #14: "Para ti" lists games like the ones marked Me gusta / Me encanta, each with its reason
+        self.for_you = push(text("foryou.button"), "catalogForYouButton", role="chip", icon_name="love",
+                            icon_color=t.TEXT_2, height=t.SEARCH_H, tip=text("foryou.name"))
+        self.for_you.setCheckable(True)
+        self.for_you.setFixedHeight(t.SEARCH_H)
+        self.for_you.toggled.connect(self._toggle_for_you)
         row.addWidget(self.search_input, 1)
         row.addWidget(self.sort)
+        row.addWidget(self.for_you)
         row.addStretch(0)
         row.addSpacing(8)
         self.count_label = QLabel("")
@@ -1108,7 +1115,7 @@ class CatalogWorkspace(QWidget):
             self.stack.setCurrentWidget(self.browse_page)
             self.grid.setFocus()
             self.page_changed.emit("catalog")
-        if self._library_dirty:
+        if self._library_dirty or (self._for_you and self._for_you_dirty):
             self.search()
         else:
             QTimer.singleShot(0, self, self._queue_art)  # card art paused while the page was open
@@ -1144,6 +1151,8 @@ class CatalogWorkspace(QWidget):
     # --- search ----------------------------------------------------------------------
 
     def _schedule_search(self) -> None:
+        if self._for_you and self.search_input.text().strip():
+            self.for_you.setChecked(False)  # a search looks through every game
         if not hasattr(self, "_search_timer"):
             self._search_timer = QTimer(self)
             self._search_timer.setSingleShot(True)
@@ -1160,6 +1169,7 @@ class CatalogWorkspace(QWidget):
         sort = self.sort.currentData() or "recent"
         library = list(self._library) if self._library_dirty else None
         catalog = self.catalog
+        for_you = self._for_you and supports(catalog, "recommend_games")
 
         def work() -> object:
             if library is not None and supports(catalog, "set_library"):
@@ -1167,14 +1177,17 @@ class CatalogWorkspace(QWidget):
                     catalog.set_library(library)
                 except NotImplementedError:
                     pass
+            if for_you:
+                return catalog.recommend_games(limit=PAGE)
             return catalog.search_games(query, sort=sort, offset=0, limit=PAGE)
 
         self._runner.start(f"search:{gen}", guarded(work),
-                           lambda result: self._on_results(gen, result, replace=True, keep=keep),
+                           lambda result: self._on_results(gen, result, replace=True, keep=keep,
+                                                           for_you=for_you),
                            lambda message: self._on_search_error(gen, message))
 
     def load_more(self) -> None:
-        if self._loading_more or self._loaded >= self._total or self._closing:
+        if self._loading_more or self._loaded >= self._total or self._closing or self._for_you:
             return
         self._loading_more = True
         gen = self._search_gen
@@ -1188,7 +1201,8 @@ class CatalogWorkspace(QWidget):
             lambda result: self._on_results(gen, result, replace=False),
             lambda message: self._on_search_error(gen, message))
 
-    def _on_results(self, gen: int, result: object, *, replace: bool, keep: bool = False) -> None:
+    def _on_results(self, gen: int, result: object, *, replace: bool, keep: bool = False,
+                    for_you: bool = False) -> None:
         if not replace:
             self._loading_more = False
         elif gen == self._search_gen:
@@ -1201,7 +1215,7 @@ class CatalogWorkspace(QWidget):
         if replace:
             self._library_dirty = False
         items = [card for card in result.get("items") or [] if isinstance(card, dict)]
-        self._total = int(result.get("total") or 0)
+        self._total = len(items) if for_you else int(result.get("total") or 0)
         current_key = None
         scroll = 0
         if replace:
@@ -1222,13 +1236,21 @@ class CatalogWorkspace(QWidget):
         self._loaded += len(items)
         if replace and keep:
             self.grid.verticalScrollBar().setValue(scroll)
-        self.count_label.setText(self.text("catalog.games.one" if self._total == 1
-                                           else "catalog.games.many",
-                                           count=self.text.number(self._total)))
+        if for_you:
+            self.count_label.setText(self.text("foryou.count.one" if self._total == 1 else "foryou.count.many",
+                                               count=self.text.number(self._total)))
+        else:
+            self.count_label.setText(self.text("catalog.games.one" if self._total == 1
+                                               else "catalog.games.many",
+                                               count=self.text.number(self._total)))
         empty = self._total == 0
         query = self.search_input.text().strip()
-        self.empty_label.setText(self.text("catalog.games.empty" if query
-                                           else "catalog.games.empty_index"))
+        if for_you:
+            self._for_you_marked = int(result.get("marked") or 0)
+            self.empty_label.setText(self._for_you_empty_text())
+        else:
+            self.empty_label.setText(self.text("catalog.games.empty" if query
+                                               else "catalog.games.empty_index"))
         self.empty_label.setVisible(empty)
         self.grid.setVisible(not empty)
         if replace and self._keep_message_once:
@@ -1237,6 +1259,8 @@ class CatalogWorkspace(QWidget):
             self.message.hide()
         QTimer.singleShot(0, self, self._queue_art)
         QTimer.singleShot(0, self, self._fill_viewport)
+        if for_you and replace and self._for_you_marked and self._for_you_dirty:
+            self._enrich()
 
     def _fill_viewport(self) -> None:
         """Infinite scroll also needs a next page when the first one does not fill the view."""
@@ -1257,6 +1281,9 @@ class CatalogWorkspace(QWidget):
         self.message.show()
 
     def _caption(self, card: dict) -> str:
+        if self._for_you and card.get("reason_title"):
+            mark = "love" if card.get("reason_mark") == "love" else "like"
+            return self.text(f"foryou.reason.{mark}", title=card["reason_title"])
         parts = [card.get("latest_label", "")]
         date = self.text.short_date(card.get("latest_date", ""))
         if date:
@@ -1512,6 +1539,51 @@ class CatalogWorkspace(QWidget):
 
     def _stop_recommend(self) -> None:
         self._rec_cancel.set()
+
+    # --- Para ti (#14) -----------------------------------------------------------------
+
+    def _toggle_for_you(self, checked: bool) -> None:
+        self._for_you = bool(checked)
+        self.sort.setEnabled(not checked)
+        if checked and self.search_input.text().strip():
+            self.search_input.blockSignals(True)
+            self.search_input.setText("")
+            self.search_input.blockSignals(False)
+        self.grid.setAccessibleName(self.text("foryou.name") if checked else self.text("catalog.grid.name"))
+        self.search()
+
+    def for_you_shown(self) -> bool:
+        return self._for_you
+
+    def _for_you_empty_text(self) -> str:
+        if not getattr(self, "_for_you_marked", 0):
+            return self.text("foryou.empty")
+        return self.text("foryou.searching" if self._enriching else "foryou.none")
+
+    def _enrich(self) -> None:
+        """Steam data for the marks (store tags and look-alikes) in a worker, then "Para ti" again."""
+        if self._closing or self._enriching or not supports(self.catalog, "enrich_recommendations"):
+            return
+        catalog = self.catalog
+        cancel = self._enrich_cancel = threading.Event()
+        self._for_you_dirty = False  # marks changed during the run set it again
+
+        def finished(result: object, message: str = "") -> None:
+            self._enriching = False
+            if self._closing:
+                return
+            errors = result.get("errors") if isinstance(result, dict) else None
+            if self._for_you:
+                if message or errors:
+                    self._show_message(self.text("foryou.failed", message=message or str(errors[0])))
+                    self._keep_message_once = True
+                self.search(keep=True)
+
+        if self._runner.start("enrich", guarded(lambda: catalog.enrich_recommendations(cancel=cancel)),
+                              finished, lambda message: finished(None, message)):
+            self._enriching = True
+            if self._total == 0:
+                self.empty_label.setText(self._for_you_empty_text())
 
     # --- marks (#14) -------------------------------------------------------------------
 
