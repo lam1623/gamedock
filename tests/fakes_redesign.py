@@ -385,6 +385,7 @@ class FakeCatalog:
         page = {**self._card(game), **{k: game[k] for k in (
             "description", "hero_path", "logo_path", "screenshot_paths", "art_appid", "genres", "release_date")}}
         page["versions"] = [dict(v) for v in game["_versions"]]
+        page["mark"] = getattr(self, "_marks", {}).get(key, "")
         return page
 
     def game_details(self, key: str, entry_id: str | None = None, *, cancel=None) -> dict:
@@ -450,6 +451,56 @@ class FakeCatalog:
 
     def set_library(self, games: list[dict]) -> None:
         self.library = [dict(g) for g in games]
+
+    # #14: marks and "Para ti" (real signatures; docs/redesign-contract.md, "Marks and Para ti")
+    mark_seconds = 0.0  # set_mark waits this long (cancellation-free, like a local write)
+    enrich_seconds = 0.0  # enrich_recommendations waits this long, cancellable
+
+    def marks(self) -> dict[str, str]:
+        return dict(getattr(self, "_marks", {}))
+
+    def set_mark(self, key: str, mark: str) -> dict:
+        self.calls.append(("mark", key, mark))
+        if not isinstance(mark, str) or mark not in ("", "like", "love"):
+            raise GameDockError("Marca no válida")
+        if key not in self._games:
+            raise GameDockError("Juego no encontrado en el catálogo")
+        if self.mark_seconds:
+            time.sleep(self.mark_seconds)
+        marks = self.__dict__.setdefault("_marks", {})
+        if mark:
+            marks[key] = mark
+        else:
+            marks.pop(key, None)
+        return {"key": key, "mark": mark}
+
+    def recommend_games(self, *, limit: int = 30) -> dict:
+        """Every unmarked, uninstalled game is "like" the loved game (else the liked one) with the lowest key."""
+        self.calls.append(("recommend_games",))
+        marks = self.marks()
+        installed = {r.get("source_key") for r in self.library}
+        result = {"items": [], "marked": len(marks), "pending": 0, "scored": len(self._games)}
+        if not marks:
+            return result
+        loved = sorted(k for k, m in marks.items() if m == "love")
+        reason = loved[0] if loved else sorted(marks)[0]
+        for key, game in self._games.items():
+            if key in marks or key in installed:
+                continue
+            result["items"].append({**self._card(game), "reason_key": reason,
+                                    "reason_title": self._games[reason]["title"],
+                                    "reason_mark": marks[reason], "score": 1.0})
+        result["items"] = result["items"][:limit]
+        return result
+
+    def enrich_recommendations(self, *, progress=None, cancel=None) -> dict:
+        self.calls.append(("enrich",))
+        end = time.monotonic() + self.enrich_seconds
+        while time.monotonic() < end:
+            if cancel is not None and cancel.is_set():
+                raise GameDockError("Cancelado")
+            time.sleep(0.005)
+        return {"requests": 0, "items": 0, "matched": 0, "similar": 0, "errors": []}
 
     def check_game_updates(self, games: list[dict]) -> list[dict]:
         out = []

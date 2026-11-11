@@ -303,3 +303,34 @@ not a choice until it is installed again from Steam.
 - Library page details: an answer with Steam's data (a description or a screenshot) is kept for the session; an empty
   answer is asked again the next time the reader opens the page.
 
+
+## Marks and "Para ti" (#14, likes child)
+
+```python
+set_mark(key, mark) -> {"key": str, "mark": str}   # "like" (Me gusta), "love" (Me encanta) or "" (clear)
+marks() -> {key: "like" | "love"}                   # local only
+get_game(key)["mark"]                               # "" | "like" | "love" (GameCard rows of search_games: no field)
+recommend_games(*, limit=30) -> {"items": [GameCard | {"reason_key": str, "reason_title": str,
+                                                        "reason_mark": "like" | "love", "score": float}],
+                                 "marked": int, "pending": int, "scored": int}   # local only, best first
+enrich_recommendations(*, progress=None, cancel=None) -> {"requests": int, "items": int, "matched": int,
+                                                         "similar": int, "errors": [str]}
+```
+
+- One mark per game, stored in the catalog database (`marks`), kept across restarts; unknown games and other marks
+  raise `GameDockError`.
+- `recommend_games` never lists installed games (the `set_library` records: their `source_key`, else the key of
+  their name) or marked ones; `pending` counts marked games with nothing to compare yet, `scored` the catalog games
+  the recommender can compare (its coverage). Scoring is `gamedock.recommend`: cosine of Steam store tag weights
+  (generic tags such as Indie, Singleplayer or Co-op left out), genres when a side has no tags, a small bonus for a
+  shared developer or publisher; "love" weighs 2, "like" 1; the reason is the marked game that contributed most.
+- `enrich_recommendations` (worker only): the marked games' Steam apps (cached match, else one store search), one
+  `IStoreBrowseService/GetItems` request per 50 apps (store tags, developers, publishers; at most
+  `catalog.ENRICH_BATCHES` per run), and once a week per marked app `catalog.ENRICH_QUERIES` = 2
+  `IStoreQueryService/Query` requests (keyless, `api.steampowered.com`, sort 12 = best sellers first) for released
+  games with its strongest defining tags; look-alikes whose name is exactly a catalog game are stored with their
+  tags and recorded as that game's Steam match. Store pace (1 per second, background reserve), cached a week,
+  Steam failures in `errors`, cancellation raises `GameDockError("Cancelado")`. Progress: `{"phase": "match" |
+  "items" | "similar" | "done", "done": int, "total": int}`.
+- Measured on a copy of the owner's catalog (`docs/evidence/2026-11-10-wave2/likes-coverage.json`): 21 of 27,618
+  games comparable before; Satisfactory marked "Me encanta" and one enrichment (4 requests, 3.9 s): 146.

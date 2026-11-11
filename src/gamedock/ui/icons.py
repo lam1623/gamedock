@@ -55,6 +55,8 @@ FILES: dict[str, str] = {
     "gamepad": "gamepad-2",
     "language": "languages",
     "download": "cloud-download",
+    "like": "thumbs-up",  # #14 Me gusta
+    "love": "heart",  # #14 Me encanta
 }
 
 NAMES = tuple(FILES)

@@ -36,6 +36,7 @@ from gamedock.ui import tokens as t
 from gamedock.ui.catalog_strings import CatalogText
 from gamedock.ui.strings import Translator
 from gamedock.ui.widgets import CoverLabel, ElideLabel, HeroBanner, StatusDot, icon_button, push
+from gamedock.ui.workers import TaskRunner, guarded, supports
 
 PAD_X = 40
 RIGHT_MIN = 300
@@ -114,6 +115,15 @@ class GameView(QScrollArea):
         self.full_loader: Callable[[str, int, Callable[[str], None]], Any] | None = None
         self._shots: list[str] = []
         self._shot_size = QSize(200, 113)
+        # #14 marks: the catalog comes from ``catalog_provider`` (set by the window) or, when unset, from
+        # the window's ``catalog_service``; reads and writes run in one worker thread, in click order
+        self.catalog_provider: Callable[[], Any] | None = None
+        self._mark_key = ""
+        self._mark_token = 0
+        self._marking = 0
+        self._mark_seq = 0
+        self._confirmed_mark = ""
+        self._mark_runner = TaskRunner(self, max_threads=1)
         self.setObjectName("libraryGamePage")
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
@@ -231,6 +241,13 @@ class GameView(QScrollArea):
         self.more.setMenu(menu)
         for widget in (self.play, self.prepare, self.repair, self.update_button, self.more):
             actions.addWidget(widget)
+        # #14: Me gusta / Me encanta of the matched catalog game; hidden without a catalog match
+        from gamedock.ui.catalog_games import MarkButtons  # lazy, like ShotDialog below
+
+        self.marks = MarkButtons(self.text, "library")
+        self.marks.mark_requested.connect(self._on_mark)
+        self.marks.hide()
+        actions.addWidget(self.marks)
         actions.addStretch(1)
         info.addLayout(actions)
         row.addWidget(info_box, 1)
@@ -379,6 +396,7 @@ class GameView(QScrollArea):
 
     def _chain_focus(self) -> None:
         chain = [self.back, self.play, self.prepare, self.repair, self.update_button, self.more,
+                 *self.marks.buttons.values(),
                  self.read_more, *self.shot_buttons, self.open_folder, self.error_repair]
         for first, second in zip(chain, chain[1:], strict=False):
             QWidget.setTabOrder(first, second)
@@ -438,6 +456,7 @@ class GameView(QScrollArea):
             self._info = {}
             self.read_more.setChecked(False)
             self.message.hide()
+            self._show_marks("")
         self.set_game(game)
         self.verticalScrollBar().setValue(0)
 
@@ -517,6 +536,7 @@ class GameView(QScrollArea):
         if game_id != self.game_id():
             return
         self._info = dict(info or {})
+        self._show_marks(str(self._info.get("key") or ""))
         self._fill_facts()
         description = self._info.get("description", "")
         self.description.setText(description)
@@ -575,6 +595,67 @@ class GameView(QScrollArea):
 
     def hide_message(self) -> None:
         self.message.hide()
+
+    # --- marks (#14) -----------------------------------------------------------------------
+
+    def _catalog(self) -> Any:
+        provider = self.catalog_provider or getattr(self.window(), "catalog_service", None)
+        if provider is None:
+            return None
+        try:
+            return provider()
+        except Exception:  # noqa: BLE001 - no catalog: the page shows no marks
+            return None
+
+    def mark_key(self) -> str:
+        return self._mark_key
+
+    def _show_marks(self, key: str) -> None:
+        """Marks for catalog game ``key`` ("" hides them); the stored mark is read in the worker."""
+        if key == self._mark_key:
+            return
+        self._mark_key = key
+        self._mark_token += 1
+        self._marking = 0
+        self._confirmed_mark = ""
+        self.marks.set_mark("")
+        catalog = self._catalog() if key else None
+        usable = catalog is not None and supports(catalog, "marks") and supports(catalog, "set_mark")
+        self.marks.setVisible(bool(key) and usable)
+        if not (key and usable):
+            return
+        token = self._mark_token
+
+        def done(result: object) -> None:
+            if token == self._mark_token and not self._marking and isinstance(result, dict):
+                self._confirmed_mark = str(result.get(key) or "")
+                self.marks.set_mark(self._confirmed_mark)
+
+        self._mark_runner.start(f"marks:{token}", guarded(catalog.marks), done, lambda _message: None)
+
+    def _on_mark(self, mark: str) -> None:
+        key, token, catalog = self._mark_key, self._mark_token, self._catalog()
+        if not key or catalog is None:
+            return
+        self._marking += 1
+        self._mark_seq += 1
+
+        def finish(stored: str | None, message: str = "") -> None:
+            if token != self._mark_token:
+                return
+            self._marking = max(0, self._marking - 1)
+            if stored is None:
+                self.marks.set_mark(self._confirmed_mark)
+                self.show_message(self.text("mark.failed", message=message), error=True)
+                return
+            self._confirmed_mark = stored
+            if not self._marking:
+                self.marks.set_mark(stored)
+
+        self._mark_runner.start(
+            f"mark:{token}:{self._mark_seq}", guarded(lambda: catalog.set_mark(key, mark)),
+            lambda result: finish(str(result.get("mark") or "") if isinstance(result, dict) else None),
+            lambda message: finish(None, message))
 
     # --- description and art ---------------------------------------------------------------
 
