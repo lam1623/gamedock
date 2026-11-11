@@ -504,6 +504,7 @@ class MainWindow(QMainWindow):
         page.repair_requested.connect(lambda: self._page_act(self.repair_sandbox))
         page.update_requested.connect(lambda: self._page_act(self.update_selected_game))
         page.open_folder_requested.connect(lambda: self._page_act(self.open_folder_selected))
+        page.full_loader = self._load_full_shot  # the larger view's full-size picture (#15)
         # a runner or renderer chosen in the software section (#13) updates every facts line
         page.software.record_changed.connect(self._update_game)
         self.game_menu.aboutToShow.connect(self._page_select)
@@ -753,18 +754,38 @@ class MainWindow(QMainWindow):
             info = result if isinstance(result, dict) else {}
             previous = self._page_info.get(game_id, (identity, {}, True))[1]
             info = info or previous
-            self._page_info[game_id] = (identity, info, True)
+            # an answer with Steam's data is kept for the session; an empty one (Steam did not answer:
+            # no description and no screenshot) is asked again the next time the reader opens the page
+            arrived = bool(info.get("description") or info.get("screenshot_paths"))
+            self._page_info[game_id] = (identity, info, arrived)
             self.game_page.apply_info(game_id, info)
 
         def failed(_message: str) -> None:
             cached = self._page_info.get(game_id)
             if cached is not None:
-                self._page_info[game_id] = (cached[0], cached[1], True)
+                self._page_info[game_id] = (cached[0], cached[1], False)  # asked again on the next open
 
         self._runner.start(f"page:{game_id}:fetch",
                            guarded(lambda: artwork.library_details(catalog, game, fetch=True,
                                                                    cancel=cancel)),
                            done, failed)
+
+    def _load_full_shot(self, key: str, index: int, done: Callable[[str], Any]) -> None:
+        """The full-size file of the page's screenshot ``index`` (catalog game ``key``), in a worker;
+        ``done("")`` keeps the thumbnail (no catalog, no full-size file, or closing)."""
+        try:
+            catalog = self.catalog_service()
+        except Exception:  # noqa: BLE001 - no catalog: the thumbnail stays
+            done("")
+            return
+        if self._closing or not supports(catalog, "game_screenshot"):
+            done("")
+            return
+        cancel = self._cancel
+        self._runner.start(f"pageshot:{key}:{index}",
+                           guarded(lambda: catalog.game_screenshot(key, index, cancel=cancel)),
+                           lambda result: done(result if isinstance(result, str) else ""),
+                           lambda _message: done(""))
 
     def show_catalog(self) -> None:
         self.catalog_nav.setChecked(True)

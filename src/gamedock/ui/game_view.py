@@ -11,7 +11,9 @@ details, action states) and acts on its signals, exactly as it does for the libr
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
+from typing import Any
 
 from PySide6.QtCore import QEvent, QSize, Qt, Signal
 from PySide6.QtGui import QFont, QKeySequence, QShortcut
@@ -108,6 +110,8 @@ class GameView(QScrollArea):
         self.images = cache
         self._game: dict = {}
         self._info: dict = {}
+        # set by the window: full_loader(key, index, done) fetches a screenshot's full-size file (#15)
+        self.full_loader: Callable[[str, int, Callable[[str], None]], Any] | None = None
         self._shots: list[str] = []
         self._shot_size = QSize(200, 113)
         self.setObjectName("libraryGamePage")
@@ -640,5 +644,7 @@ class GameView(QScrollArea):
         if index < len(self._shots):
             from gamedock.ui.catalog_games import ShotDialog  # lazy: the catalog module is large
 
+            key, loader = self._info.get("key"), self.full_loader
+            full = (lambda i, done: loader(key, i, done)) if loader and key else None
             ShotDialog(self.text, self.images, self._shots, index, self._game.get("name", ""),
-                       self).open()
+                       self, full).open()

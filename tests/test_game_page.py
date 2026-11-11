@@ -414,3 +414,55 @@ def test_a_screenshot_opens_the_larger_view(harness, qtbot):
     dialogs = [d for d in page.findChildren(ShotDialog) if d.isVisible()]
     assert len(dialogs) == 1 and dialogs[0].caption.text() == "2 / 3"
     dialogs[0].reject()
+
+
+def test_the_library_shot_view_asks_for_the_full_size_picture(harness, qtbot):
+    """#15 on #12's page: the larger view shows the thumbnail, then the catalog's full-size file."""
+    from gamedock.ui.catalog_games import ShotDialog
+
+    h = harness(games=1, catalog_count=3)
+    page = open_page(qtbot, h)
+    key = page.info().get("key")
+    assert key
+    shot = child(page, QPushButton, "libraryShot1")
+    qtbot.waitUntil(shot.isVisible, timeout=3000)
+    page.ensureWidgetVisible(shot)
+    qtbot.mouseClick(shot, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: ("shot", key, 1) in h.catalog.calls, timeout=3000)
+    dialogs = [d for d in page.findChildren(ShotDialog) if d.isVisible()]
+    assert len(dialogs) == 1
+    dialogs[0].reject()
+
+
+def test_details_that_did_not_arrive_are_asked_again_on_the_next_open(harness, qtbot, monkeypatch):
+    """A Steam answer that came back empty (seen on a real copy) must not leave the page bare all session."""
+    from gamedock import artwork
+
+    real = artwork.library_details
+    fetches = []
+
+    def flaky(catalog, game, *, fetch=False, cancel=None):
+        info = real(catalog, game, fetch=False, cancel=cancel)
+        if not fetch:
+            return dict(info, description="", screenshot_paths=[])  # the cache had nothing yet
+        fetches.append(game["id"])
+        if len(fetches) == 1:  # the first Steam answer is empty
+            return dict(info, description="", screenshot_paths=[])
+        return info
+
+    monkeypatch.setattr(artwork, "library_details", flaky)
+    h = harness(games=1, catalog_count=3)
+    win = h.window
+    page = open_page(qtbot, h)
+    qtbot.waitUntil(lambda: len(fetches) == 1 and not win._runner.any_busy("page:"), timeout=3000)
+    assert not child(page, QLabel, "libraryGameDescription").isVisible()
+    win.show_library()
+    page = open_page(qtbot, h)
+    qtbot.waitUntil(lambda: len(fetches) == 2 and not win._runner.any_busy("page:"), timeout=3000)
+    settle()
+    assert child(page, QLabel, "libraryGameDescription").text()
+    win.show_library()
+    open_page(qtbot, h)
+    settle()
+    assert len(fetches) == 2  # complete now: not asked again this session
+
