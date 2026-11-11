@@ -1,0 +1,50 @@
+{
+ "module": "/home/lino/AI/personal/games/apps/gamedock/src/gamedock/__init__.py",
+ "recommended_seen": true,
+ "before_click": {
+  "rows": [
+   {
+    "name": "v1.2.4.1 15 oct",
+    "checked": false,
+    "chip": false
+   },
+   {
+    "name": "v1.2.4.0 13 ago Recomendada",
+    "checked": true,
+    "chip": true
+   },
+   {
+    "name": "v1.2.3.1hf 29 jul",
+    "checked": false,
+    "chip": false
+   }
+  ],
+  "source_line": "fileditchfiles.st, automática",
+  "note": "",
+  "instalar_visible": true,
+  "abrir_visible": false
+ },
+ "after_clicking_newest": {
+  "rows": [
+   {
+    "name": "v1.2.4.1 15 oct",
+    "checked": true,
+    "chip": false
+   },
+   {
+    "name": "v1.2.4.0 13 ago Recomendada",
+    "checked": false,
+    "chip": true
+   },
+   {
+    "name": "v1.2.3.1hf 29 jul",
+    "checked": false,
+    "chip": false
+   }
+  ],
+  "source_line": "datanodes.to, abre el navegador",
+  "note": "Esta versión solo tiene enlaces manuales",
+  "instalar_visible": false,
+  "abrir_visible": true
+ }
+}

@@ -23,3 +23,11 @@ Not run, and why:
 - The portal restart against his real session: Slack and Remmina were running as Flatpak apps on that portal.
   The same command revived his portal on 2026-11-10 at 12:47 (the original incident).
 - Re-running `prepare` after the repair: with a working portal it would run the VC++ installer through Proton.
+
+## #8 "Recomendada" (installed build `71c317c`, MR !6, updated through `gamedock update`)
+
+| Check | Command | Result |
+|---|---|---|
+| Satisfactory's page, real data | `realpreview.py --game satisfactory --game-wait 40` at 1100x740 and 1440x900 | "Recomendada" on v1.2.4.0, preselected, Instalar; Fuente "fileditchfiles.st, automática"; v1.2.4.1 (manual only) unmarked on top. |
+| Click the newest, manual-only version | `probe8.py` (`probe8.out`) | v1.2.4.1 selected, the chip stays on v1.2.4.0, "Esta versión solo tiene enlaces manuales", Fuente "datanodes.to, abre el navegador", Abrir en el navegador instead of Instalar. |
+| No version installs by itself | `probe8b.py` over a copy of the catalog where all 47 Satisfactory versions are manual only and already read (`probe8b.out`) | "Ninguna de las 47 versiones revisadas se instala sola", no chip, Abrir en el navegador, no Instalar; nothing was read from the network (every page was cached). |
