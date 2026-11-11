@@ -37,6 +37,7 @@ MAX_IMAGES = 4  # cover + three screenshots
 MAX_SHOTS = 3
 MAX_URL_CHARS = 500
 RETRY_SECONDS = 300.0  # a failed image is not requested again sooner than this
+LANDSCAPE = 1.15  # wider than this is a header or a banner, not a 2:3 cover (ui.images.LANDSCAPE)
 
 _RASTER_EXT = frozenset({".jpg", ".jpeg", ".png", ".webp", ".gif"})
 _FORMATS = {b"jpeg": "jpeg", b"png": "png", b"webp": "webp", b"gif": "gif"}
@@ -239,6 +240,12 @@ def encode(image: QImage, kind: str) -> tuple[bytes, str]:
     if not ok or out.isEmpty():
         raise MediaError("No se pudo guardar la imagen")
     return bytes(out), "png" if png else "jpg"
+
+
+def aspect(path) -> float | None:
+    """Width / height of an image file read from its header (no decode), or None."""
+    size = QImageReader(str(path)).size()
+    return size.width() / size.height() if size.isValid() and size.height() > 0 else None
 
 
 # ---- owned cache --------------------------------------------------------------------------------

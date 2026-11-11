@@ -1,14 +1,19 @@
 """Steam store metadata and artwork for catalog games and library records (public, keyless endpoints).
 
-Three kinds of request, measured on 2026-11-10 without any key: ``storesearch`` (match a game by its
-title), ``appdetails`` (Spanish short description, genres, release date, screenshots) and the CDN
-images (cover ``library_600x900.jpg`` or ``header.jpg``, hero ``library_hero.jpg``, ``logo.png``).
+Four kinds of request, measured on 2026-11-10 without any key: ``storesearch`` (match a game by its
+title), ``appdetails`` (Spanish short description, genres, release date, screenshots), the store's batch
+item API ``IStoreBrowseService/GetItems`` (the exact, often hashed, portrait cover, hero and header of
+many apps in one request) and the CDN images (cover ``library_600x900.jpg`` or ``header.jpg``, hero
+``library_hero.jpg``, ``logo.png``, or the hashed URLs the store names).
 
 Every request goes through :mod:`catalog_http` (public addresses only, pinned connections, bounded
-reads, one deadline, cancellable) and its final URL must stay on :data:`catalog_http.STEAM_HOSTS`.
-A token bucket shared by the whole process paces Steam requests (about one per second, bursts of
-four), and a 429 or 5xx answer stops every Steam request for :data:`COOLDOWN_SECONDS`. Downloaded
-bytes are only returned; decoding, validation and caching stay in :mod:`catalog_media`.
+reads, one deadline, cancellable) and its final URL must stay on :data:`ALLOWED_HOSTS`. Store and API
+requests share one token bucket for the whole process (about one per second, bursts of four); CDN
+images have their own, faster bucket (:data:`CDN_RATE`), so pictures never queue behind searches. A
+429 or 5xx answer stops that kind of request (store or CDN) for its cooldown. A 404 from one CDN
+mirror is final for that file (the mirrors serve the same files); only a transport failure tries the
+next mirror. Downloaded bytes are only returned; decoding, validation and caching stay in
+:mod:`catalog_media`.
 """
 from __future__ import annotations
 
@@ -24,6 +29,10 @@ from .catalog_http import Cancelled
 from .errors import GameDockError
 
 STORE_BASE = "https://store.steampowered.com"
+API_BASE = "https://api.steampowered.com"
+ASSET_BASE = "https://shared.akamai.steamstatic.com/store_item_assets"
+API_HOSTS = frozenset({"api.steampowered.com"})
+ALLOWED_HOSTS = catalog_http.STEAM_HOSTS | API_HOSTS
 CDN_BASES = (
     "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps",
     "https://cdn.cloudflare.steamstatic.com/steam/apps",
@@ -33,11 +42,17 @@ MAX_IMAGE_BYTES = 4 * 1024 * 1024  # same bound as catalog_media.MAX_BYTES
 RATE = 1.0  # requests per second, sustained
 BURST = 4
 COOLDOWN_SECONDS = 15 * 60.0  # after a 429 or 5xx answer
+CDN_RATE = 8.0  # CDN image requests per second, sustained (static files behind Akamai / Cloudflare)
+CDN_BURST = 8
+CDN_COOLDOWN_SECONDS = 2 * 60.0
+MAX_ITEMS = 50  # app ids per GetItems request
 MAX_RESULTS = 25
 MAX_SCREENSHOTS = 6
 MAX_GENRES = 6
 MAX_DESCRIPTION = 600
 COVER = ("library_600x900.jpg", "header.jpg")
+PORTRAIT = ("library_600x900.jpg",)  # the plain 2:3 cover (older apps)
+HEADER = ("header.jpg",)  # landscape, the last fallback
 HERO = ("library_hero.jpg",)
 LOGO = ("logo.png",)
 
@@ -103,6 +118,8 @@ class _Cooldown:
 # One pace and one cooldown for every SteamStore of the process (catalog and library share Steam).
 SHARED_BUCKET = TokenBucket()
 SHARED_COOLDOWN = _Cooldown()
+SHARED_CDN_BUCKET = TokenBucket(CDN_RATE, CDN_BURST)
+SHARED_CDN_COOLDOWN = _Cooldown()
 
 
 def valid_appid(appid) -> str:
@@ -156,26 +173,34 @@ class SteamStore:
     """Bounded, paced, allowlisted Steam client. Raises GameDockError, Cancelled or SteamUnavailable."""
 
     def __init__(self, *, store_base: str = STORE_BASE, cdn_bases=CDN_BASES, allowed_hosts=None,
-                 bucket: TokenBucket | None = None, cooldown: _Cooldown | None = None):
+                 bucket: TokenBucket | None = None, cooldown: _Cooldown | None = None,
+                 api_base: str = API_BASE, asset_base: str = ASSET_BASE,
+                 cdn_bucket: TokenBucket | None = None, cdn_cooldown: _Cooldown | None = None):
         self.store_base = store_base.rstrip("/")
+        self.api_base = api_base.rstrip("/")
+        self.asset_base = asset_base.rstrip("/")
         self.cdn_bases = tuple(b.rstrip("/") for b in cdn_bases)
-        self.allowed_hosts = frozenset(allowed_hosts if allowed_hosts is not None else catalog_http.STEAM_HOSTS)
+        self.allowed_hosts = frozenset(allowed_hosts if allowed_hosts is not None else ALLOWED_HOSTS)
         self.bucket = bucket or SHARED_BUCKET
         self.cooldown = cooldown or SHARED_COOLDOWN
+        self.cdn_bucket = cdn_bucket or SHARED_CDN_BUCKET
+        self.cdn_cooldown = cdn_cooldown or SHARED_CDN_COOLDOWN
         self.requests = 0  # made by this client (the live probe reads it)
 
-    def _get(self, url: str, limit: int, cancel=None) -> bytes:
+    def _get(self, url: str, limit: int, cancel=None, *, cdn: bool = False) -> bytes:
+        """One paced request: store/API requests on the store bucket, CDN images on the CDN bucket."""
         if catalog_http.host_of(url) not in self.allowed_hosts:
             raise GameDockError("La dirección no pertenece a Steam")
-        if self.cooldown.active():
+        bucket, cooldown = (self.cdn_bucket, self.cdn_cooldown) if cdn else (self.bucket, self.cooldown)
+        if cooldown.active():
             raise SteamUnavailable("Steam pidió esperar; se reintentará más tarde")
-        self.bucket.take(cancel)
+        bucket.take(cancel)
         self.requests += 1
         try:
             data, final = catalog_http.fetch_bytes(url, limit, cancel=cancel)
         except catalog_http.HTTPStatusError as exc:
             if exc.status == 429 or exc.status >= 500:
-                self.cooldown.start(COOLDOWN_SECONDS)
+                cooldown.start(CDN_COOLDOWN_SECONDS if cdn else COOLDOWN_SECONDS)
                 raise SteamUnavailable(f"Steam respondió HTTP {exc.status}; se reintentará más tarde") from exc
             raise
         if catalog_http.host_of(final) not in self.allowed_hosts:
@@ -235,6 +260,52 @@ class SteamStore:
             "screenshots": shots,
         }
 
+    def items(self, appids, cancel=None) -> dict[str, dict]:
+        """{appid: {"cover", "hero", "header"}} image URLs from the store's batch item API (one request).
+
+        ``cover`` is the portrait library capsule (2x when named), ``hero`` the library hero and ``header``
+        the store header; newer apps keep them under hashed paths no plain CDN file name reaches. A URL
+        is "" when the app has no such asset or the URL would leave Steam. Apps the store does not know
+        are absent from the answer. At most MAX_ITEMS ids per call.
+        """
+        ids = list(dict.fromkeys(valid_appid(a) for a in appids))[:MAX_ITEMS]
+        if not ids:
+            return {}
+        request = {"ids": [{"appid": int(a)} for a in ids],
+                   "context": {"language": "english", "country_code": "US"},
+                   "data_request": {"include_assets": True}}
+        query = quote(json.dumps(request, separators=(",", ":")))
+        body = self._json(f"{self.api_base}/IStoreBrowseService/GetItems/v1/?input_json={query}", cancel)
+        response = body.get("response") if isinstance(body, dict) else None
+        found = response.get("store_items") if isinstance(response, dict) else None
+        out: dict[str, dict] = {}
+        for entry in found if isinstance(found, list) else []:
+            if not isinstance(entry, dict) or not entry.get("success"):
+                continue
+            appid = str(entry.get("appid") or entry.get("id") or "")
+            if appid not in ids:
+                continue
+            assets = entry.get("assets")
+            if not isinstance(assets, dict):
+                assets = {}
+            out[appid] = {
+                "cover": self._asset_url(assets, "library_capsule_2x", "library_capsule"),
+                "hero": self._asset_url(assets, "library_hero"),
+                "header": self._asset_url(assets, "header"),
+            }
+        return out
+
+    def _asset_url(self, assets: dict, *names: str) -> str:
+        pattern = assets.get("asset_url_format")
+        if not isinstance(pattern, str) or "${FILENAME}" not in pattern or pattern.startswith(("/", "http")):
+            return ""
+        for name in names:
+            file = assets.get(name)
+            if isinstance(file, str) and file and ".." not in file and not file.startswith("/"):
+                url = f"{self.asset_base}/{pattern.replace('${FILENAME}', file)}"
+                return url if self.usable_image_url(url) else ""
+        return ""
+
     def usable_image_url(self, url: str) -> bool:
         try:
             parts = urlsplit(url)
@@ -247,24 +318,35 @@ class SteamStore:
         )
 
     def image(self, appid: str, sources, cancel=None) -> bytes | None:
-        """The first of `sources` Steam serves: CDN file names (tried on every CDN) or full image URLs.
+        """The first of `sources` Steam serves: CDN file names or full image URLs.
 
-        None when every source answers 403/404.
+        A file name is asked of the first CDN mirror; a 403/404 there is final for that name (the
+        mirrors serve the same files), so the next source is tried. Only a transport failure (refused,
+        reset, timed out) asks the next mirror. None when every source answers 403/404.
         """
         appid = valid_appid(appid)
         for source in sources:
-            urls = [source] if "://" in source else [f"{base}/{appid}/{source}" for base in self.cdn_bases]
-            for url in urls:
-                if "://" in source and not self.usable_image_url(url):
+            if "://" in source:
+                if not self.usable_image_url(source):
                     continue
+                urls = [source]
+            else:
+                urls = [f"{base}/{appid}/{source}" for base in self.cdn_bases]
+            for index, url in enumerate(urls):
                 try:
-                    return self._get(url, MAX_IMAGE_BYTES, cancel)
+                    return self._get(url, MAX_IMAGE_BYTES, cancel, cdn=True)
                 except catalog_http.HTTPStatusError as exc:
                     if exc.status not in (403, 404):
+                        raise
+                    break  # this file is not on Steam: next source
+                except SteamUnavailable:
+                    raise
+                except GameDockError:
+                    if index == len(urls) - 1:
                         raise
         return None
 
     def image_at(self, url: str, cancel=None) -> bytes:
         if not self.usable_image_url(url):
             raise GameDockError("La URL de la imagen no está permitida")
-        return self._get(url, MAX_IMAGE_BYTES, cancel)
+        return self._get(url, MAX_IMAGE_BYTES, cancel, cdn=True)

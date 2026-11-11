@@ -94,6 +94,13 @@ CREATE TABLE IF NOT EXISTS steam_images (
     tried REAL NOT NULL,
     PRIMARY KEY (appid, stem)
 );
+CREATE TABLE IF NOT EXISTS steam_assets (
+    appid TEXT PRIMARY KEY,
+    cover TEXT NOT NULL DEFAULT '',
+    hero TEXT NOT NULL DEFAULT '',
+    header TEXT NOT NULL DEFAULT '',
+    tried REAL NOT NULL DEFAULT 0
+);
 """
 
 # Columns added after the first release. A database created by an older build lacks them; they are
