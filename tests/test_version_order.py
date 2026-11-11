@@ -121,6 +121,10 @@ def test_builds_redated_in_one_batch_never_outrank_versions_dated_after_it(tmp_p
     builds = [p for p in pages if "-build-" in p and p != UPDATED_IN_PLACE]
     assert builds == sorted(builds, key=lambda p: int(p.split("-build-")[1].split("-")[0]), reverse=True)
     assert pages[-1] == "project-zomboid-free-download-vi12"  # a page naming no release stays last
+    # v42.14.1 and v42.13.1 are only dated by the batch: they sit as low as their neighbours allow (v42.13.0 of
+    # 2025-12-12), not at v42.17.0's date, so the batch builds (at least 2025-12-20) stay above them
+    for undated in ("project-zomboid-v42-14-1-0xdeadcode-free-download", "project-zomboid-v42-13-1-0xdeadcode-free-download"):
+        assert all(pages.index(undated) > pages.index(build) for build in BATCH_BUILDS)
 
 
 def test_inside_one_scheme_the_value_order_stays_even_for_a_mislabelled_release(tmp_path):
@@ -204,11 +208,11 @@ def test_an_old_page_redated_alone_does_not_lift_the_newer_releases_of_its_schem
 
 
 def test_build_pages_redated_in_a_batch_are_dated_by_the_build_clock(tmp_path):
-    # Twelve other games' build pages, dated in no batch, put builds 22,8xx,xxx in April 2026 (the catalog's own
-    # clock). The game's three builds were re-dated together, so their lastmods say nothing; the clock still dates
-    # them after the v2.0 page of June 2025 (the versions are the majority scheme).
-    clock = [(f"clock-filler-{n}-build-228{n:05d}-free-download", f"2026-04-{10 + n:02d}T08:00:00+00:00")
-             for n in range(12)]
+    # Other games' build pages, dated in no batch, put builds 22,6xx,xxx to 22,8xx,xxx in February to April 2026
+    # (the catalog's own clock). The game's three builds were re-dated together, so their lastmods say nothing; the
+    # clock still dates them after the v2.0 page of June 2025 (the versions are the majority scheme).
+    clock = clock_pages("clock-a", 226, "2026-02") + clock_pages("clock-b", 227, "2026-03") \
+        + clock_pages("clock-c", 228, "2026-04")
     svc = seeded(tmp_path, clock + [
         ("batch-builds-v2-0-free-download", "2025-06-01T10:00:00+00:00"),
         ("batch-builds-v1-9-free-download", "2025-05-01T10:00:00+00:00"),

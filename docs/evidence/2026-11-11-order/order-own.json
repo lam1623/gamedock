@@ -3,12 +3,12 @@
  "grouping_stamp_after": "2:3",
  "grouping_stamp_before": "2:2",
  "regroup": {
-  "first_search_games_seconds": 1.68,
+  "first_search_games_seconds": 1.5,
   "games": 27618,
-  "second_search_games_seconds": 0.002,
-  "evidence_seconds": 0.087,
-  "rank_all_games_seconds": 0.43,
-  "one_reparse_seconds": 0.094
+  "second_search_games_seconds": 0.003,
+  "evidence_seconds": 0.078,
+  "rank_all_games_seconds": 0.41,
+  "one_reparse_seconds": 0.09
  },
  "evidence": {
   "site_batch_minutes": 28,

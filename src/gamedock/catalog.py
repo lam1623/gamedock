@@ -284,9 +284,10 @@ def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
         for index in range(len(releases) - 1, -1, -1):
             above = ceiling[index + 1] if index + 1 < len(releases) else None
             ceiling[index] = min((d for d in (dates[index], above) if d is not None), default=None)
-        floor = 0  # the latest evidence of the lower releases: the date of releases above every dated one
+        floor = 0  # the latest evidence of the lower releases
         for (value, group), date, cap in zip(releases, dates, ceiling, strict=True):
-            when = cap if cap is not None else floor
+            # an undated release sits as low as the releases around it allow, above every dated one at the floor
+            when = floor if cap is None else cap if date is not None else min(floor, cap)
             floor = max(floor, date or 0)
             for row in group:
                 # ' ' sorts below '.', '0'-'9' and 'a'-'z': a shorter value ("1") is older than its extension
