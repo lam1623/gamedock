@@ -178,3 +178,28 @@ def test_window_icon_carries_every_size(monkeypatch):
     image = icon.pixmap(16, 16).toImage()
     centre = image.pixelColor(11, 11)
     assert abs(centre.red() - VIOLET[0]) < 24 and abs(centre.blue() - VIOLET[2]) < 24
+
+
+def test_the_window_mark_is_the_app_icon(monkeypatch):
+    """The sidebar (28 px) and empty-library (72 px) mark is the app icon drawn from its SVG, at 2x."""
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import QRectF, Qt
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+    from PySide6.QtWidgets import QApplication
+
+    from gamedock.ui import art
+
+    QApplication.instance() or QApplication(["gamedock-test"])
+    for size in (28, 72):
+        mark = art.brand_mark(size)
+        assert mark.devicePixelRatio() == 2
+        expected = QImage(size * 2, size * 2, QImage.Format.Format_ARGB32_Premultiplied)
+        expected.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(expected)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        QSvgRenderer(str(desktop.app_icon_source(size))).render(painter, QRectF(0, 0, size * 2, size * 2))
+        painter.end()
+        got = mark.toImage().convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+        got.setDevicePixelRatio(1)
+        assert got == expected, f"{size} px mark is not the app icon"

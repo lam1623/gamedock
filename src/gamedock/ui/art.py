@@ -19,7 +19,9 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
 )
+from PySide6.QtSvg import QSvgRenderer
 
+from gamedock import desktop
 from gamedock.ui import styles
 
 
@@ -106,18 +108,17 @@ def controller_mark(width: int, height: int) -> QPixmap:
 
 
 def brand_mark(size: int) -> QPixmap:
-    """The sidebar mark: the accent controller outline on a raised rounded tile."""
+    """The window's mark (sidebar, empty library): the app icon from its SVG, at 2x.
+
+    The tuned small mark is drawn at 32 px and below, the full mark above, so the window matches the dock.
+    """
     scale = 2
-    pixmap = QPixmap(size * scale, size * scale)
+    full = size * scale
+    pixmap = QPixmap(full, full)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    tile = QPainterPath()
-    full = size * scale
-    tile.addRoundedRect(QRectF(0, 0, full, full), full * 0.26, full * 0.26)
-    painter.fillPath(tile, QColor(styles.RAISED))
-    painter.translate(full * 0.14, full * 0.30)
-    _draw_controller(painter, round(full * 0.72), round(full * 0.5), scale=1.0, top_ratio=0.0)
+    QSvgRenderer(str(desktop.app_icon_source(size))).render(painter, QRectF(0, 0, full, full))
     painter.end()
     pixmap.setDevicePixelRatio(scale)
     return pixmap
