@@ -62,12 +62,14 @@ def dump(source: str, scratch: str, out: str, *flags: str) -> None:
     from gamedock.catalog import CatalogService
 
     data = copy(source, Path(scratch))
+    if "--reparse" in flags:  # what a PARSER_VERSION bump would cost: every stored page parsed again
+        catalog_titles.PARSER_VERSION += 1
     db = data / "catalog" / "catalog.sqlite3"
     with sqlite3.connect(db) as conn:
         before = conn.execute("SELECT value FROM meta WHERE key='games_parser'").fetchone()[0]
-        if "--regrouped" in flags:  # his copy as the #16 build leaves it after one catalog open: stamp 2:3
-            conn.execute("UPDATE meta SET value=? WHERE key='games_parser'", (f"2:{catalog.GROUPING_VERSION}",))
-            before = f"2:{catalog.GROUPING_VERSION}"
+        if "--regrouped" in flags:  # his copy as the #16 build (main 07c80b6) leaves it after one catalog open
+            conn.execute("UPDATE meta SET value='2:3' WHERE key='games_parser'")
+            before = "2:3"
         stale = conn.execute("SELECT COUNT(*) FROM entries WHERE parsed != ?",
                              (catalog_titles.PARSER_VERSION,)).fetchone()[0]
     result: dict = {"tree": catalog.__file__, "stamp_before": before, "stamp_after": catalog._grouping_stamp(),

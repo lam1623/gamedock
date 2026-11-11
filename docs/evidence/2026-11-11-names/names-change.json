@@ -1,0 +1,980 @@
+{
+ "base_dump": {
+  "tree": "/home/lino/AI/personal/games/.tmp/gamedock-names/base/src/gamedock/catalog.py",
+  "stamp_before": "2:2",
+  "stamp_after": "2:3",
+  "pages_to_reparse": 0,
+  "first_search_games_seconds": 1.6,
+  "games": 27618,
+  "second_search_games_seconds": 0.003,
+  "pages": 96171,
+  "day_builds_dated_by_the_clock": {
+   "pages": 470,
+   "examples": [
+    [
+     "absolum-build-09102025-0xdeadcode-free-download",
+     "2024-03-25"
+    ],
+    [
+     "a-few-quick-matches-build-26112025-0xdeadcode-free-download",
+     "2026-08-27"
+    ],
+    [
+     "a-few-quick-matches-build-11082025-0xdeadcode-free-download",
+     "2024-03-25"
+    ],
+    [
+     "a-gentlemens-dispute-build-23092025-0xdeadcode-free-download",
+     "2026-05-02"
+    ],
+    [
+     "alchemist-journey-of-the-soul-build-22052026-0xdeadcode-free-download",
+     "2026-02-24"
+    ],
+    [
+     "aooni-the-horror-of-blueberry-onsen-build-18112020-free-download",
+     "2025-04-19"
+    ],
+    [
+     "arcane-blast-build-19092024-0xdeadcode-free-download",
+     "2025-06-30"
+    ],
+    [
+     "arizona-sunshine-2-build-26032024-0xdeadc0de-free-download",
+     "2026-08-27"
+    ],
+    [
+     "arizona-sunshine-remake-build-11112024-0xdeadcode-free-download",
+     "2024-03-25"
+    ],
+    [
+     "ark-survival-ascended-build-29112024-0xdeadcode-free-download",
+     "2026-08-27"
+    ],
+    [
+     "ark-survival-ascended-build-25042024-0xdeadcode-free-download",
+     "2026-08-27"
+    ],
+    [
+     "ark-survival-ascended-build-24072024-0xdeadcode-free-download",
+     "2026-06-14"
+    ]
+   ]
+  },
+  "ymd_builds_posted_before_their_clock_date": {
+   "pages": 3,
+   "examples": [
+    [
+     "arizona-sunshine-2-deluxe-edition-vr-build-20240430-free-download",
+     "2024-05-01",
+     "2025-10-05"
+    ],
+    [
+     "noita-build-20240812-dinobytes-free-download",
+     "2024-08-19",
+     "2025-10-05"
+    ],
+    [
+     "the-troop-build-20241125-repack-free-download",
+     "2024-12-04",
+     "2025-10-05"
+    ]
+   ]
+  }
+ },
+ "branch_dump": {
+  "tree": "/home/lino/AI/personal/games/apps/worktrees/gamedock/fix-17-misread-release-names/src/gamedock/catalog.py",
+  "stamp_before": "2:2",
+  "stamp_after": "2:4",
+  "pages_to_reparse": 0,
+  "first_search_games_seconds": 2.0,
+  "games": 27618,
+  "second_search_games_seconds": 0.001,
+  "pages": 96171,
+  "day_builds_dated_by_the_clock": {
+   "pages": 312,
+   "examples": [
+    [
+     "a-few-quick-matches-build-26112025-0xdeadcode-free-download",
+     "2026-10-26"
+    ],
+    [
+     "a-few-quick-matches-build-11082025-0xdeadcode-free-download",
+     "2024-03-13"
+    ],
+    [
+     "a-gentlemens-dispute-build-23092025-0xdeadcode-free-download",
+     "2026-05-02"
+    ],
+    [
+     "alchemist-journey-of-the-soul-build-22052026-0xdeadcode-free-download",
+     "2026-02-24"
+    ],
+    [
+     "aooni-the-horror-of-blueberry-onsen-build-18112020-free-download",
+     "2025-04-19"
+    ],
+    [
+     "arcane-blast-build-19092024-0xdeadcode-free-download",
+     "2025-06-30"
+    ],
+    [
+     "arizona-sunshine-2-build-26032024-0xdeadc0de-free-download",
+     "2026-10-24"
+    ],
+    [
+     "arizona-sunshine-remake-build-11112024-0xdeadcode-free-download",
+     "2024-03-13"
+    ],
+    [
+     "ark-survival-ascended-build-24072024-0xdeadcode-free-download",
+     "2026-08-12"
+    ],
+    [
+     "ark-survival-ascended-build-14052024-0xdeadcode-free-download",
+     "2024-04-17"
+    ],
+    [
+     "ark-survival-ascended-build-25042024-0xdeadcode-free-download",
+     "2026-09-02"
+    ],
+    [
+     "ark-survival-ascended-build-12012024-0xdeadc0de-free-download",
+     "2024-03-13"
+    ]
+   ]
+  },
+  "ymd_builds_posted_before_their_clock_date": {
+   "pages": 3,
+   "examples": [
+    [
+     "arizona-sunshine-2-deluxe-edition-vr-build-20240430-free-download",
+     "2024-05-01",
+     "2025-10-05"
+    ],
+    [
+     "noita-build-20240812-dinobytes-free-download",
+     "2024-08-19",
+     "2025-10-05"
+    ],
+    [
+     "the-troop-build-20241125-repack-free-download",
+     "2024-12-04",
+     "2025-10-05"
+    ]
+   ]
+  }
+ },
+ "families": {
+  "day_number": {
+   "games": 16,
+   "pages": 17,
+   "base_first_page_in_family": 5,
+   "examples": [
+    {
+     "game": "112operator",
+     "pages": [
+      "112-operator-v18082025-p2p-free-download"
+     ],
+     "base_first": "112-operator-v0-260424-p2p-free-download"
+    },
+    {
+     "game": "amongusvr",
+     "pages": [
+      "among-us-vr-free-download-v14102022-multiplayer-vi1"
+     ],
+     "base_first": "among-us-vr-free-download-v14102022-multiplayer-vi1"
+    },
+    {
+     "game": "astrolootersurvivor",
+     "pages": [
+      "astro-looter-survivor-v22112024-p2p-free-download"
+     ],
+     "base_first": "astro-looter-survivor-build-19751858-free-download"
+    },
+    {
+     "game": "bodycam",
+     "pages": [
+      "bodycam-v12122024-0xdeadcode-free-download"
+     ],
+     "base_first": "bodycam-v1-4-1a-free-download"
+    },
+    {
+     "game": "bylina",
+     "pages": [
+      "bylina-v21042026-p2p-free-download"
+     ],
+     "base_first": "bylina-v20260519-p2p-free-download"
+    },
+    {
+     "game": "flashback2",
+     "pages": [
+      "flashback-2-v27062024-repack-free-download",
+      "flashback-2-multi12-v27062024-skidrow-free-download"
+     ],
+     "base_first": "flashback-2-v27062024-repack-free-download"
+    },
+    {
+     "game": "mafia",
+     "pages": [
+      "mafia-definitive-edition-v25112024-free-download"
+     ],
+     "base_first": "mafia-definitive-edition-v25112024-free-download"
+    },
+    {
+     "game": "orebound",
+     "pages": [
+      "orebound-v09022025-free-download"
+     ],
+     "base_first": "orebound-build-22947883-free-download"
+    },
+    {
+     "game": "pacmanworld2repac",
+     "pages": [
+      "pac-man-world-2-re-pac-v23122025-p2p-free-download"
+     ],
+     "base_first": "pac-man-world-2-re-pac-v20260522-free-download"
+    },
+    {
+     "game": "phonopolis",
+     "pages": [
+      "phonopolis-v22052026-p2p-free-download"
+     ],
+     "base_first": "phonopolis-build-23364123-free-download"
+    },
+    {
+     "game": "revengeofthesavageplanet",
+     "pages": [
+      "revenge-of-the-savage-planet-v18082025-p2p-free-download"
+     ],
+     "base_first": "revenge-of-the-savage-planet-v20260113-p2p-free-download"
+    },
+    {
+     "game": "stellarwarfare",
+     "pages": [
+      "stellar-warfare-v22082024-free-download"
+     ],
+     "base_first": "stellar-warfare-v2025v2-free-download"
+    }
+   ]
+  },
+  "day_dotted": {
+   "games": 65,
+   "pages": 266,
+   "base_first_page_in_family": 24,
+   "examples": [
+    {
+     "game": "140",
+     "pages": [
+      "140-free-download-v10-10-2019-vi41"
+     ],
+     "base_first": "140-free-download-v10-10-2019-vi41"
+    },
+    {
+     "game": "ageofhistory3",
+     "pages": [
+      "age-of-history-3-v02-11-2024-free-download"
+     ],
+     "base_first": "age-of-history-3-build-23052509-free-download"
+    },
+    {
+     "game": "ancientwarfare3",
+     "pages": [
+      "ancient-warfare-3-v29-09-2024-free-download",
+      "ancient-warfare-3-v29-04-2024-free-download",
+      "ancient-warfare-3-v29-01-2024-free-download",
+      "ancient-warfare-3-v28-02-2024-free-download"
+     ],
+     "base_first": "ancient-warfare-3-build-19774097-free-download"
+    },
+    {
+     "game": "animalwell",
+     "pages": [
+      "animal-well-v13-05-2024-free-download",
+      "animal-well-v10-06-2024-free-download",
+      "animal-well-v06-06-2024-free-download",
+      "animal-well-v02-07-2024-free-download"
+     ],
+     "base_first": "animal-well-build-16245418-free-download"
+    },
+    {
+     "game": "arcticoalpha",
+     "pages": [
+      "arctico-alpha-v14-02-2024-free-download"
+     ],
+     "base_first": "arctico-alpha-v14-02-2024-free-download"
+    },
+    {
+     "game": "arizonasunshine2deluxeeditionvr",
+     "pages": [
+      "arizona-sunshine-2-deluxe-edition-vr-v03-11-2025-free-download"
+     ],
+     "base_first": "arizona-sunshine-2-deluxe-edition-vr-v03-11-2025-free-download"
+    },
+    {
+     "game": "armyofruin",
+     "pages": [
+      "army-of-ruin-v18-01-2024-free-download",
+      "army-of-ruin-v10-01-2024-free-download"
+     ],
+     "base_first": "army-of-ruin-build-20268166-free-download"
+    },
+    {
+     "game": "aska",
+     "pages": [
+      "aska-v09-08-2024-free-download"
+     ],
+     "base_first": "aska-build-22485627-free-download"
+    },
+    {
+     "game": "astrocolony",
+     "pages": [
+      "astro-colony-v27-12-2023-free-download"
+     ],
+     "base_first": "astro-colony-build-18742121-free-download"
+    },
+    {
+     "game": "autopsysimulator",
+     "pages": [
+      "autopsy-simulator-v04-10-2025-free-download"
+     ],
+     "base_first": "autopsy-simulator-build-20204575-free-download"
+    },
+    {
+     "game": "backyardbaseball01",
+     "pages": [
+      "backyard-baseball-01-v15-10-2025-free-download"
+     ],
+     "base_first": "backyard-baseball-01-v15-10-2025-free-download"
+    },
+    {
+     "game": "beerfactory",
+     "pages": [
+      "beer-factory-v03-01-2024-free-download"
+     ],
+     "base_first": "beer-factory-v03-01-2024-free-download"
+    }
+   ]
+  },
+  "ymd_shaped_build": {
+   "games": 43,
+   "pages": 46,
+   "base_first_page_in_family": 11,
+   "examples": [
+    {
+     "game": "7daystoendwithyou",
+     "pages": [
+      "7-days-to-end-with-you-build-20300611-free-download"
+     ],
+     "base_first": "7-days-to-end-with-you-build-20300611-free-download"
+    },
+    {
+     "game": "9kings",
+     "pages": [
+      "9-kings-build-20330624-free-download"
+     ],
+     "base_first": "9-kings-v0-9-2-2-free-download"
+    },
+    {
+     "game": "arizonasunshine2deluxeeditionvr",
+     "pages": [
+      "arizona-sunshine-2-deluxe-edition-vr-build-20240430-free-download"
+     ],
+     "base_first": "arizona-sunshine-2-deluxe-edition-vr-v03-11-2025-free-download"
+    },
+    {
+     "game": "broktheinvestigator",
+     "pages": [
+      "brok-the-investigator-build-20340515-free-download"
+     ],
+     "base_first": "brok-the-investigator-build-24708812-free-download"
+    },
+    {
+     "game": "celestialempire",
+     "pages": [
+      "celestial-empire-build-20370613-free-download-vi512"
+     ],
+     "base_first": "celestial-empire-build-23529791-free-download"
+    },
+    {
+     "game": "conquestdark",
+     "pages": [
+      "conquest-dark-build-20280905-free-download"
+     ],
+     "base_first": "conquest-dark-build-23894643-free-download"
+    },
+    {
+     "game": "dateeverything",
+     "pages": [
+      "date-everything-build-20240425-free-download"
+     ],
+     "base_first": "date-everything-build-23889775-free-download"
+    },
+    {
+     "game": "dawnsburydays",
+     "pages": [
+      "dawnsbury-days-build-20381126-free-download"
+     ],
+     "base_first": "dawnsbury-days-build-23169228-free-download"
+    },
+    {
+     "game": "demonquest",
+     "pages": [
+      "demon-quest-build-20340126-free-download"
+     ],
+     "base_first": "demon-quest-build-20911013-free-download"
+    },
+    {
+     "game": "envelope",
+     "pages": [
+      "envelope-build-20351203-free-download"
+     ],
+     "base_first": "envelope-v4-2316-0-free-download-2"
+    },
+    {
+     "game": "haste",
+     "pages": [
+      "haste-build-20170811-free-download"
+     ],
+     "base_first": "haste-v1-11-c-p2p-free-download"
+    },
+    {
+     "game": "heartworm",
+     "pages": [
+      "heartworm-build-20340914-free-download"
+     ],
+     "base_first": "heartworm-build-20340914-free-download"
+    }
+   ]
+  },
+  "number_beside_dotted": {
+   "games": 373,
+   "pages": 888,
+   "base_first_page_in_family": 102,
+   "examples": [
+    {
+     "game": "8thheaven",
+     "pages": [
+      "8th-heaven-v78616-free-download"
+     ],
+     "base_first": "8th-heaven-v0-60c-free-download"
+    },
+    {
+     "game": "absolum",
+     "pages": [
+      "absolum-v35080-p2p-free-download",
+      "absolum-v34927-p2p-free-download",
+      "absolum-v34294-p2p-free-download"
+     ],
+     "base_first": "absolum-build-23851193-free-download"
+    },
+    {
+     "game": "achilleslegendsuntold",
+     "pages": [
+      "achilles-legends-untold-v35420-p2p-free-download",
+      "achilles-legends-untold-v35084-p2p-free-download",
+      "achilles-legends-untold-v34805-p2p-free-download"
+     ],
+     "base_first": "achilles-legends-untold-v1-8-0-10662-p2p-free-download"
+    },
+    {
+     "game": "agathachristiemurderontheorientexpress",
+     "pages": [
+      "agatha-christie-murder-on-the-orient-express-v70333-free-download"
+     ],
+     "base_first": "agatha-christie-murder-on-the-orient-express-v1-3-16-i_know-free-download"
+    },
+    {
+     "game": "agentintercept",
+     "pages": [
+      "agent-intercept-v8037652-free-download"
+     ],
+     "base_first": "agent-intercept-build-20327880-free-download"
+    },
+    {
+     "game": "ageofempiresii",
+     "pages": [
+      "age-of-empires-ii-definitive-edition-v179158-p2p-free-download",
+      "age-of-empires-ii-definitive-edition-v169123-free-download",
+      "age-of-empires-ii-definitive-edition-v162286-p2p-free-download",
+      "age-of-empires-ii-definitive-edition-v153015-p2p-free-download"
+     ],
+     "base_first": "age-of-empires-ii-definitive-edition-v179158-p2p-free-download"
+    },
+    {
+     "game": "agoodsnowmanishardtobuild",
+     "pages": [
+      "a-good-snowman-is-hard-to-build-v3712534-free-download"
+     ],
+     "base_first": "a-good-snowman-is-hard-to-build-v1-1-1-free-download"
+    },
+    {
+     "game": "akimbot",
+     "pages": [
+      "akimbot-v16526390-free-download",
+      "akimbot-v77962-free-download"
+     ],
+     "base_first": "akimbot-v16526390-free-download"
+    },
+    {
+     "game": "alalothchampionsofthefourkingdoms",
+     "pages": [
+      "alaloth-champions-of-the-four-kingdoms-v78092-free-download",
+      "alaloth-champions-of-the-four-kingdoms-v77780-free-download"
+     ],
+     "base_first": "alaloth-champions-of-the-four-kingdoms-v2026-03-09-free-download"
+    },
+    {
+     "game": "anachronox",
+     "pages": [
+      "anachronox-v86196-free-download"
+     ],
+     "base_first": "anachronox-v1-02-free-download"
+    },
+    {
+     "game": "angelatdusk",
+     "pages": [
+      "angel-at-dusk-v0322-free-download",
+      "angel-at-dusk-v0320-free-download",
+      "angel-at-dusk-v0316-free-download",
+      "angel-at-dusk-v0313-free-download"
+     ],
+     "base_first": "angel-at-dusk-v0322-free-download"
+    },
+    {
+     "game": "angelineera",
+     "pages": [
+      "angeline-era-v44-free-download"
+     ],
+     "base_first": "angeline-era-v44-3-free-download"
+    }
+   ]
+  },
+  "day_build": {
+   "games": 265,
+   "pages": 513,
+   "base_first_page_in_family": 129,
+   "examples": [
+    {
+     "game": "absolum",
+     "pages": [
+      "absolum-build-09102025-0xdeadcode-free-download"
+     ],
+     "base_first": "absolum-build-23851193-free-download"
+    },
+    {
+     "game": "afewquickmatches",
+     "pages": [
+      "a-few-quick-matches-build-26112025-0xdeadcode-free-download",
+      "a-few-quick-matches-build-11082025-0xdeadcode-free-download"
+     ],
+     "base_first": "a-few-quick-matches-build-26112025-0xdeadcode-free-download"
+    },
+    {
+     "game": "agentlemensdispute",
+     "pages": [
+      "a-gentlemens-dispute-build-23092025-0xdeadcode-free-download"
+     ],
+     "base_first": "a-gentlemens-dispute-build-23092025-0xdeadcode-free-download"
+    },
+    {
+     "game": "alchemistjourneyofthesoul",
+     "pages": [
+      "alchemist-journey-of-the-soul-build-22052026-0xdeadcode-free-download"
+     ],
+     "base_first": "alchemist-journey-of-the-soul-build-22052026-0xdeadcode-free-download"
+    },
+    {
+     "game": "anomalycompany",
+     "pages": [
+      "anomaly-company-build-02032026-0xdeadcode-free-download"
+     ],
+     "base_first": "anomaly-company-build-02032026-0xdeadcode-free-download"
+    },
+    {
+     "game": "aoonithehorrorofblueberryonsen",
+     "pages": [
+      "aooni-the-horror-of-blueberry-onsen-build-18112020-free-download"
+     ],
+     "base_first": "aooni-the-horror-of-blueberry-onsen-build-18112020-free-download"
+    },
+    {
+     "game": "arcaneblast",
+     "pages": [
+      "arcane-blast-build-19092024-0xdeadcode-free-download"
+     ],
+     "base_first": "arcane-blast-build-19092024-0xdeadcode-free-download"
+    },
+    {
+     "game": "arizonasunshine2",
+     "pages": [
+      "arizona-sunshine-2-build-26032024-0xdeadc0de-free-download"
+     ],
+     "base_first": "arizona-sunshine-2-build-26032024-0xdeadc0de-free-download"
+    },
+    {
+     "game": "arizonasunshineremake",
+     "pages": [
+      "arizona-sunshine-remake-build-11112024-0xdeadcode-free-download"
+     ],
+     "base_first": "arizona-sunshine-remake-build-11112024-0xdeadcode-free-download"
+    },
+    {
+     "game": "arksurvivalascended",
+     "pages": [
+      "ark-survival-ascended-build-29112024-0xdeadcode-free-download",
+      "ark-survival-ascended-build-25042024-0xdeadcode-free-download",
+      "ark-survival-ascended-build-24072024-0xdeadcode-free-download",
+      "ark-survival-ascended-build-14052024-0xdeadcode-free-download"
+     ],
+     "base_first": "ark-survival-ascended-build-29112024-0xdeadcode-free-download"
+    },
+    {
+     "game": "asmithinggame",
+     "pages": [
+      "a-smithing-game-build-16052026-0xdeadcode-free-download"
+     ],
+     "base_first": "a-smithing-game-build-16052026-0xdeadcode-free-download"
+    },
+    {
+     "game": "backroomcompany",
+     "pages": [
+      "backroom-company-build-05082025-0xdeadcode-free-download"
+     ],
+     "base_first": "backroom-company-build-19937887-free-download"
+    }
+   ]
+  },
+  "counter_two_part": {
+   "games": 13,
+   "pages": 31,
+   "base_first_page_in_family": 5,
+   "examples": [
+    {
+     "game": "achillessurvivor",
+     "pages": [
+      "achilles-survivor-v1-19430-p2p-free-download"
+     ],
+     "base_first": "achilles-survivor-v1-19430-p2p-free-download"
+    },
+    {
+     "game": "diplomacyisnotanoption",
+     "pages": [
+      "diplomacy-is-not-an-option-v1-0144r-free-download"
+     ],
+     "base_first": "diplomacy-is-not-an-option-build-23436478-free-download"
+    },
+    {
+     "game": "ghostoftsushima",
+     "pages": [
+      "ghost-of-tsushima-directors-cut-v1053-0809-p2p-free-download-vi512",
+      "ghost-of-tsushima-directors-cut-v1053-0625-p2p-free-download-vi512"
+     ],
+     "base_first": "ghost-of-tsushima-directors-cut-build-29052024-0xdeadcode-free-download-vi512"
+    },
+    {
+     "game": "grandtheftauto5",
+     "pages": [
+      "grand-theft-auto-5-v1-3351-p2p-free-download-vi512",
+      "grand-theft-auto-5-v1-3337-p2p-free-download-vi512",
+      "grand-theft-auto-5-v1-3274-p2p-free-download-vi512"
+     ],
+     "base_first": "grand-theft-auto-5-v1-3351-p2p-free-download-vi512"
+    },
+    {
+     "game": "grandtheftautov",
+     "pages": [
+      "grand-theft-auto-v-v1-3411-repack-free-download-vi512"
+     ],
+     "base_first": "grand-theft-auto-v-enhanced-premium-edition-v1013-34-free-download"
+    },
+    {
+     "game": "grandtheftautovlegacy",
+     "pages": [
+      "grand-theft-auto-v-legacy-v1-3504-p2p-free-download-vi512"
+     ],
+     "base_first": "grand-theft-auto-v-legacy-v3751-0-p2p-free-download"
+    },
+    {
+     "game": "lumaisland",
+     "pages": [
+      "luma-island-v1-20139-p2p-free-download",
+      "luma-island-v1-19559-p2p-free-download"
+     ],
+     "base_first": "luma-island-build-24648414-free-download"
+    },
+    {
+     "game": "norland",
+     "pages": [
+      "norland-v0-4332-early-access-free-download",
+      "norland-v0-3896a-free-download",
+      "norland-v0-3818a-free-download",
+      "norland-v0-3808a-free-download"
+     ],
+     "base_first": "norland-build-23929562-free-download"
+    },
+    {
+     "game": "operator",
+     "pages": [
+      "operator-v0-04201-free-download"
+     ],
+     "base_first": "operator-v0-04201-free-download"
+    },
+    {
+     "game": "stalkershadowofchernobyl",
+     "pages": [
+      "s-t-a-l-k-e-r-shadow-of-chernobyl-v1-0006-free-download",
+      "s-t-a-l-k-e-r-shadow-of-chernobyl-v1-0006-gog-dinobytes-free-download"
+     ],
+     "base_first": "s-t-a-l-k-e-r-shadow-of-chernobyl-enhanced-edition-v1-10-1-27021-p2p-free-download"
+    },
+    {
+     "game": "tankhead",
+     "pages": [
+      "tankhead-v10-71039-p2p-free-download"
+     ],
+     "base_first": "tankhead-v10-71039-p2p-free-download"
+    },
+    {
+     "game": "theriftbreaker",
+     "pages": [
+      "the-riftbreaker-deluxe-edition-v1-54958-free-download",
+      "the-riftbreaker-v1-51523-free-download",
+      "the-riftbreaker-v1-50821-free-download",
+      "the-riftbreaker-v1-49179-gog-free-download"
+     ],
+     "base_first": "the-riftbreaker-v847-p2p-free-download"
+    }
+   ]
+  },
+  "counter_number": {
+   "games": 38,
+   "pages": 123,
+   "base_first_page_in_family": 9,
+   "examples": [
+    {
+     "game": "ageofwonders4",
+     "pages": [
+      "age-of-wonders-4-premium-edition-v116296-free-download",
+      "age-of-wonders-4-premium-edition-v114690-free-download",
+      "age-of-wonders-4-premium-edition-v111115-gog-free-download",
+      "age-of-wonders-4-premium-edition-v97646-p2p-free-download"
+     ],
+     "base_first": "age-of-wonders-4-v1-015-003-123307-p2p-free-download"
+    },
+    {
+     "game": "aliensfireteamelite",
+     "pages": [
+      "aliens-fireteam-elite-deluxe-edition-v114949-p2p-free-download",
+      "aliens-fireteam-elite-deluxe-edition-v114925-free-download"
+     ],
+     "base_first": "aliens-fireteam-elite-ultimate-edition-v1-0-5-114949-repack-free-download"
+    },
+    {
+     "game": "baldursgate3",
+     "pages": [
+      "baldurs-gate-3-deluxe-edition-v7209685-p2p-free-download"
+     ],
+     "base_first": "baldurs-gate-3-v4-1-1-7151330-gog-free-download"
+    },
+    {
+     "game": "cloudheim",
+     "pages": [
+      "cloudheim-v98877-free-download",
+      "cloudheim-v96541-free-download",
+      "cloudheim-v94092-free-download",
+      "cloudheim-v90662-free-download"
+     ],
+     "base_first": "cloudheim-v0-48-0-114672-free-download"
+    },
+    {
+     "game": "commandosorigins",
+     "pages": [
+      "commandos-origins-v75348-p2p-free-download"
+     ],
+     "base_first": "commandos-origins-v1-6-0-96933-repack-free-download"
+    },
+    {
+     "game": "elementalreforged",
+     "pages": [
+      "elemental-reforged-v609694-p2p-free-download",
+      "elemental-reforged-v605636-p2p-free-download"
+     ],
+     "base_first": "elemental-reforged-build-23875933-free-download"
+    },
+    {
+     "game": "enotriathelastsong",
+     "pages": [
+      "enotria-the-last-song-v28161-p2p-free-download",
+      "enotria-the-last-song-v27705-p2p-free-download",
+      "enotria-the-last-song-v26769-p2p-free-download",
+      "enotria-the-last-song-v26473-p2p-free-download"
+     ],
+     "base_first": "enotria-the-last-song-v1-008-28601-repack-free-download"
+    },
+    {
+     "game": "funkofusion",
+     "pages": [
+      "funko-fusion-v164744-p2p-free-download",
+      "funko-fusion-v149169-p2p-free-download",
+      "funko-fusion-v146628-p2p-free-download",
+      "funko-fusion-v139555-p2p-free-download"
+     ],
+     "base_first": "funko-fusion-v164744-p2p-free-download"
+    },
+    {
+     "game": "goatsimulator3",
+     "pages": [
+      "goat-simulator-3-v340157-p2p-free-download"
+     ],
+     "base_first": "goat-simulator-3-v1-2-1-1-p2p-free-download"
+    },
+    {
+     "game": "grandtheftautov",
+     "pages": [
+      "grand-theft-auto-v-v3095-razor1911-free-download-vi512"
+     ],
+     "base_first": "grand-theft-auto-v-enhanced-premium-edition-v1013-34-free-download"
+    },
+    {
+     "game": "grandtheftautovlegacy",
+     "pages": [
+      "grand-theft-auto-v-legacy-v3521-p2p-free-download-vi512"
+     ],
+     "base_first": "grand-theft-auto-v-legacy-v3751-0-p2p-free-download"
+    },
+    {
+     "game": "kathyrain2soothsayer",
+     "pages": [
+      "kathy-rain-2-soothsayer-v4025-free-download"
+     ],
+     "base_first": "kathy-rain-2-soothsayer-v1-0-3-4093-i_know-free-download"
+    }
+   ]
+  }
+ },
+ "changed_first_page": 110,
+ "changed_by_family": {
+  "day_build": 62,
+  "order of the other pages (evidence moved)": 24,
+  "counter_number": 6,
+  "day_dotted": 10,
+  "day_number": 2,
+  "counter_two_part": 2,
+  "day_number,number_beside_dotted": 1,
+  "number_beside_dotted": 2,
+  "counter_number,day_build": 1
+ },
+ "changed": [
+  {"game":"agentlemensdispute","pages":7,"families":["day_build"],"old":["a-gentlemens-dispute-build-23092025-0xdeadcode-free-download","","23092025","Build 23092025","2026-09-06T07:11:42+00:00","001777719835"],"new":["a-gentlemens-dispute-build-23079217-free-download","","23079217","Build 23079217","2026-10-28T09:37:35+00:00","001793180255"],"old_place_now":7},
+  {"game":"arcaneblast","pages":4,"families":["day_build"],"old":["arcane-blast-build-19092024-0xdeadcode-free-download","","19092024","Build 19092024","2026-09-06T07:11:42+00:00","001751299275"],"new":["arcane-blast-build-15753312-free-download","","15753312","Build 15753312","2025-09-15T11:17:21+00:00","001757935041"],"old_place_now":2},
+  {"game":"arizonasunshine2","pages":4,"families":["day_build"],"old":["arizona-sunshine-2-build-26032024-0xdeadc0de-free-download","","26032024","Build 26032024","2024-04-21T03:03:20+00:00","001713668600"],"new":["arizona-sunshine-2-build-20222109-free-download","","20222109","Build 20222109","2025-10-07T21:00:31+00:00","001759870831"],"old_place_now":2},
+  {"game":"aska","pages":39,"families":[],"old":["aska-build-22485627-free-download","","22485627","Build 22485627","2026-03-26T11:33:43+00:00","001774524823"],"new":["aska-v1-33-2304261845-free-download","1.33.2304261845","","v1.33.2304261845","2026-09-23T16:29:44+00:00","001790180984"],"old_place_now":3},
+  {"game":"astrocolony","pages":19,"families":[],"old":["astro-colony-build-18742121-free-download","","18742121","Build 18742121","2026-08-27T11:16:24+00:00","001749229218"],"new":["astro-colony-v1-7-46-free-download","1.7.46","","v1.7.46","2025-10-11T13:16:13+00:00","001760188573"],"old_place_now":3},
+  {"game":"backroomsescapetogether","pages":19,"families":["day_build"],"old":["backrooms-escape-together-build-26032026-0xdeadcode-free-download","","26032026","Build 26032026","2026-05-28T08:44:21+00:00","001779957861"],"new":["backrooms-escape-together-build-23916562-free-download","","23916562","Build 23916562","2026-09-15T01:30:20+00:00","001789435820"],"old_place_now":3},
+  {"game":"baldursgate3","pages":39,"families":["counter_number"],"old":["baldurs-gate-3-v4-1-1-7151330-gog-free-download","4.1.1.7151330","","v4.1.1.7151330","2026-10-17T03:43:14+00:00","001792208594"],"new":["baldurs-gate-3-deluxe-edition-v7209685-p2p-free-download","7209685","","v7209685 Deluxe Edition","2026-03-30T04:45:08+00:00","001774845908"],"old_place_now":2},
+  {"game":"bellwright","pages":61,"families":[],"old":["bellwright-free-download-v1-3-6","1.3.6","","v1.3.6","2026-01-09T15:35:14+00:00","001767972914"],"new":["bellwright-build-23876278-free-download","","23876278","Build 23876278","2026-06-25T22:15:15+00:00","001782425715"],"old_place_now":4},
+  {"game":"bodycam","pages":25,"families":[],"old":["bodycam-v1-4-1a-free-download","1.4.1a","","v1.4.1a","2025-05-26T16:04:21+00:00","001748275461"],"new":["bodycam-build-21150357-free-download","","21150357","Build 21150357","2026-09-28T00:25:24+00:00","001790555124"],"old_place_now":6},
+  {"game":"bokura","pages":4,"families":["day_build"],"old":["bokura-build-24012024-0xdeadc0de-free-download","","24012024","Build 24012024","2024-01-26T12:01:44+00:00","001706270504"],"new":["bokura-build-16202850-free-download","","16202850","Build 16202850","2025-08-15T14:16:28+00:00","001755267388"],"old_place_now":4},
+  {"game":"brokeprotocol","pages":4,"families":["day_dotted"],"old":["broke-protocol-v29-01-2024-free-download","29.01.2024","","v29.01.2024","2026-09-06T07:11:42+00:00","001720431049"],"new":["broke-protocol-v07-07-2024-free-download","07.07.2024","","v07.07.2024","2024-07-08T09:30:49+00:00","001720310400"],"old_place_now":3},
+  {"game":"broventurethewildcoop","pages":7,"families":["day_build"],"old":["broventure-the-wild-co-op-build-24052025-0xdeadcode-free-download","","24052025","Build 24052025","2026-01-20T12:00:46+00:00","001768910446"],"new":["broventure-the-wild-co-op-v1-4-p2p-free-download","1.4","","v1.4","2025-07-04T00:32:40+00:00","001751589160"],"old_place_now":3},
+  {"game":"callofdutyblackops","pages":3,"families":["day_dotted"],"old":["call-of-duty-black-ops-v07-05-2024-free-download-vi512","07.05.2024","","v07.05.2024","2026-08-14T07:58:34+00:00","001786694314"],"new":["call-of-duty-black-ops-v87954-free-download","87954","","v87954","2026-05-14T11:30:35+00:00","001778758235"],"old_place_now":2},
+  {"game":"callofthewildtheangler","pages":14,"families":["day_build"],"old":["call-of-the-wild-the-angler-build-28112024-0xdeadcode-free-download","","28112024","Build 28112024","2025-09-13T20:31:09+00:00","001757795469"],"new":["call-of-the-wild-the-angler-v2-1-1-2897936-free-download","2.1.1.2897936","","v2.1.1.2897936","2024-12-02T14:46:02+00:00","001733150762"],"old_place_now":2},
+  {"game":"carxdriftracingonline","pages":10,"families":["day_dotted"],"old":["carx-drift-racing-online-v15-08-2024-free-download","15.08.2024","","v15.08.2024","2026-08-27T11:16:24+00:00","001776010526"],"new":["carx-drift-racing-online-v2-28-1-free-download","2.28.1","","v2.28.1","2026-08-27T11:16:24+00:00","001776010526"],"old_place_now":9},
+  {"game":"chaosexpressdeliverysimulator","pages":6,"families":["day_build"],"old":["chaos-express-delivery-simulator-build-22022025-0xdeadcode-free-download","","22022025","Build 22022025","2025-02-26T16:17:32+00:00","001740586652"],"new":["chaos-express-delivery-simulator-build-18509422-free-download","","18509422","Build 18509422","2025-07-03T13:46:46+00:00","001751550406"],"old_place_now":5},
+  {"game":"circuitsuperstars","pages":7,"families":["day_build"],"old":["circuit-superstars-build-22092022-0xdeadcode-free-download-2","","22092022","Build 22092022","2026-08-27T11:16:24+00:00","001757421910"],"new":["circuit-superstars-build-14824651-free-download-2","","14824651","Build 14824651","2025-04-16T12:19:02+00:00","001720952187"],"old_place_now":5},
+  {"game":"crusadersquestherotown","pages":14,"families":[],"old":["crusaders-quest-hero-town-v2-0-4-free-download","2.0.4","","v2.0.4","2026-06-21T13:46:52+00:00","001782049612"],"new":["crusaders-quest-hero-town-build-23818733-free-download","","23818733","Build 23818733","2026-09-06T07:11:42+00:00","001782229558"],"old_place_now":2},
+  {"game":"cryo","pages":9,"families":["day_build"],"old":["cryo-build-23112025-0xdeadcode-free-download-2","","23112025","Build 23112025","2026-09-06T07:11:42+00:00","001764420391"],"new":["cryo-build-22379336-free-download","","22379336","Build 22379336","2026-03-23T15:15:32+00:00","001774278932"],"old_place_now":6},
+  {"game":"custommechwars","pages":3,"families":["day_build"],"old":["custom-mech-wars-build-02022024-0xdeadc0de-free-download","","02022024","Build 02022024","2024-02-21T14:44:55+00:00","001708526695"],"new":["custom-mech-wars-v20240202-p2p-free-download","20240202","","v20240202","2026-08-15T11:59:11+00:00","001706832000"],"old_place_now":2},
+  {"game":"diplomacyisnotanoption","pages":46,"families":[],"old":["diplomacy-is-not-an-option-build-23436478-free-download","","23436478","Build 23436478","2026-08-27T11:16:24+00:00","001780148161"],"new":["diplomacy-is-not-an-option-v1-0-157-p2p-free-download","1.0.157","","v1.0.157","2026-10-17T03:41:20+00:00","001792208480"],"old_place_now":3},
+  {"game":"drivebeyondhorizons","pages":35,"families":["day_build"],"old":["drive-beyond-horizons-build-31102025-0xdeadcode-free-download","","31102025","Build 31102025","2025-12-13T20:10:03+00:00","001765656603"],"new":["drive-beyond-horizons-build-23936254-free-download","","23936254","Build 23936254","2026-10-26T04:33:57+00:00","001792989237"],"old_place_now":8},
+  {"game":"duneimperium","pages":43,"families":["day_build"],"old":["dune-imperium-build-29022024-0xdeadc0de-free-download","","29022024","Build 29022024","2026-08-27T11:16:24+00:00","001787856251"],"new":["dune-imperium-build-23938492-free-download","","23938492","Build 23938492","2026-08-27T11:16:24+00:00","001782600334"],"old_place_now":34},
+  {"game":"earthdefenseforce6","pages":10,"families":["day_build"],"old":["earth-defense-force-6-build-22012025-0xdeadcode-free-download","","22012025","Build 22012025","2025-05-16T21:17:09+00:00","001747430229"],"new":["earth-defense-force-6-v20250122-free-download","20250122","","v20250122","2025-05-17T23:15:30+00:00","001737504000"],"old_place_now":2},
+  {"game":"earthdefenseforceworldbrothers2","pages":4,"families":["day_build"],"old":["earth-defense-force-world-brothers-2-build-10102024-0xdeadcode-free-download","","10102024","Build 10102024","2024-10-15T18:45:14+00:00","001729017914"],"new":["earth-defense-force-world-brothers-2-v20241010-free-download","20241010","","v20241010","2025-05-17T17:31:17+00:00","001728518400"],"old_place_now":2},
+  {"game":"eggstraction","pages":3,"families":["day_build"],"old":["eggstraction-build-23052024-0xdeadcode-free-download","","23052024","Build 23052024","2024-05-25T12:18:07+00:00","001716639487"],"new":["eggstraction-build-17931384-free-download","","17931384","Build 17931384","2025-04-13T11:18:26+00:00","001744543106"],"old_place_now":3},
+  {"game":"enshrouded","pages":70,"families":["day_build"],"old":["enshrouded-build-30012024-0xdeadc0de-free-download","","30012024","Build 30012024","2026-08-15T11:59:10+00:00","001787856251"],"new":["enshrouded-build-11052026-0xdeadcode-free-download","","11052026","Build 11052026","2026-10-31T10:15:40+00:00","001778457600"],"old_place_now":56},
+  {"game":"escapethebackrooms","pages":21,"families":["day_build"],"old":["escape-the-backrooms-build-28012024-0xdeadc0de-free-download","","28012024","Build 28012024","2026-08-15T11:59:10+00:00","001787856251"],"new":["escape-the-backrooms-build-23657885-free-download","","23657885","Build 23657885","2026-11-01T05:29:05+00:00","001793510945"],"old_place_now":16},
+  {"game":"fabledom","pages":27,"families":["day_dotted"],"old":["fabledom-v09-02-2024-free-download","09.02.2024","","v09.02.2024","2026-08-15T11:59:12+00:00","001770690632"],"new":["fabledom-v1-084-repack-free-download","1.084","","v1.084","2026-02-11T11:01:33+00:00","001770690632"],"old_place_now":22},
+  {"game":"faefarm","pages":15,"families":["day_build"],"old":["fae-farm-build-22102024-0xdeadcode-free-download","","22102024","Build 22102024","2025-02-27T12:00:30+00:00","001740657630"],"new":["fae-farm-v3-2-0a-p2p-free-download","3.2.0a","","v3.2.0a","2024-11-01T00:45:30+00:00","001730421930"],"old_place_now":2},
+  {"game":"finnishcottagesimulator","pages":26,"families":["day_build"],"old":["finnish-cottage-simulator-build-28112024-0xdeadcode-free-download","","28112024","Build 28112024","2024-11-30T20:31:40+00:00","001732998700"],"new":["finnish-cottage-simulator-build-23921035-free-download","","23921035","Build 23921035","2026-08-27T11:16:24+00:00","001782600334"],"old_place_now":21},
+  {"game":"flashback2","pages":6,"families":["day_number"],"old":["flashback-2-v27062024-repack-free-download","27062024","","v27062024","2024-07-07T20:00:28+00:00","001720279853"],"new":["flashback-2-v73520-gog-free-download","73520","","v73520","2024-07-02T20:45:40+00:00","001719953140"],"old_place_now":2},
+  {"game":"flock","pages":5,"families":["day_build"],"old":["flock-build-31072024-0xdeadcode-free-download","","31072024","Build 31072024","2024-10-03T09:45:50+00:00","001727948750"],"new":["flock-build-15662943-free-download","","15662943","Build 15662943","2025-06-05T10:00:53+00:00","001749117653"],"old_place_now":2},
+  {"game":"forcedslightly","pages":2,"families":["day_build"],"old":["forced-slightly-better-edition-build-19022016-0xdeadcode-free-download","","19022016","Build 19022016 Better Edition","2025-11-08T18:35:10+00:00","001762626910"],"new":["forced-slightly-better-edition-v984488-free-download","984488","","v984488 Better Edition","2024-01-10T07:08:52+00:00","001704870532"],"old_place_now":2},
+  {"game":"forts","pages":16,"families":[],"old":["forts-build-17498279-free-download","","17498279","Build 17498279","2025-03-14T21:30:15+00:00","001741987815"],"new":["forts-v1-38-2-free-download","1.38.2","","v1.38.2","2026-10-25T04:36:04+00:00","001792902964"],"old_place_now":12},
+  {"game":"geckogods","pages":7,"families":[],"old":["gecko-gods-v20260626-p2p-free-download","20260626","","v20260626","2026-06-29T01:15:41+00:00","001782432000"],"new":["gecko-gods-build-23928423-free-download","","23928423","Build 23928423","2026-09-06T07:11:42+00:00","001782600334"],"old_place_now":2},
+  {"game":"ghostexile","pages":6,"families":["day_build"],"old":["ghost-exile-build-28122023-0xdeadc0de-free-download","","28122023","Build 28122023","2026-08-15T11:59:05+00:00","001787856251"],"new":["ghost-exile-build-21749132-free-download-2","","21749132","Build 21749132","2026-08-27T11:16:24+00:00","001770055286"],"old_place_now":4},
+  {"game":"ghostexorcisminc","pages":2,"families":["day_build"],"old":["ghost-exorcism-inc-build-28032024-0xdeadcode-free-download","","28032024","Build 28032024","2024-06-01T00:00:20+00:00","001717200020"],"new":["ghost-exorcism-inc-build-3014-r-free-download","","3014","Build 3014","2026-01-22T21:15:21+00:00","001769116521"],"old_place_now":2},
+  {"game":"ghostoftsushima","pages":45,"families":["day_build"],"old":["ghost-of-tsushima-directors-cut-build-29052024-0xdeadcode-free-download-vi512","","29052024","Build 29052024 Directors Cut","2025-12-30T10:21:14+00:00","001787856251"],"new":["ghost-of-tsushima-directors-cut-v20251216-p2p-free-download","20251216","","v20251216 Directors Cut","2026-05-14T08:39:09+00:00","001765843200"],"old_place_now":13},
+  {"game":"grandtheftauto5","pages":7,"families":["counter_two_part"],"old":["grand-theft-auto-5-v1-3351-p2p-free-download-vi512","1.3351","","v1.3351","2025-12-30T10:15:19+00:00","001788173797"],"new":["grand-theft-auto-5-v1-73free-download-v1-73","1.73free","","v1.73free","2026-09-06T07:11:42+00:00","001788173797"],"old_place_now":3},
+  {"game":"groundbranch","pages":24,"families":["day_build"],"old":["ground-branch-build-31072025-0xdeadcode-free-download","","31072025","Build 31072025","2025-09-06T20:45:19+00:00","001757191519"],"new":["ground-branch-build-22285733-free-download","","22285733","Build 22285733","2026-08-29T03:31:42+00:00","001787974302"],"old_place_now":4},
+  {"game":"gunfirereborn","pages":58,"families":["day_build"],"old":["gunfire-reborn-build-25102025-0xdeadcode-free-download","","25102025","Build 25102025","2026-08-27T11:16:24+00:00","001787856251"],"new":["gunfire-reborn-v20260617-p2p-free-download","20260617","","v20260617","2026-10-31T14:44:40+00:00","001781654400"],"old_place_now":14},
+  {"game":"hardwarestoresimulator","pages":2,"families":["day_build"],"old":["hardware-store-simulator-build-18289862-free-download","","18289862","Build 18289862","2025-05-12T11:09:44+00:00","001747048184"],"new":["hardware-store-simulator-build-16052026-0xdeadcode-free-download","","16052026","Build 16052026","2026-06-12T15:36:38+00:00","001778889600"],"old_place_now":2},
+  {"game":"hospital666","pages":3,"families":["day_build"],"old":["hospital-666-build-18032024-0xdeadc0de-free-download","","18032024","Build 18032024","2024-03-20T16:01:14+00:00","001710950474"],"new":["hospital-666-build-13926668-free-download","","13926668","Build 13926668","2024-07-29T13:30:20+00:00","001722259820"],"old_place_now":2},
+  {"game":"hotlinemiami","pages":5,"families":[],"old":["hotline-miami-v8a-repack-free-download","8a","","v8a","2025-08-30T13:04:24+00:00","001756559064"],"new":["hotline-miami-v807902-free-download-3","807902","","v807902","2025-09-23T07:47:54+00:00","001727006461"],"old_place_now":4},
+  {"game":"hotlinemiami2wrongnumber","pages":4,"families":["day_dotted"],"old":["hotline-miami-2-wrong-number-v07-12-2017-repack-free-download","07.12.2017","","v07.12.2017","2025-08-30T13:04:03+00:00","001756559043"],"new":["hotline-miami-2-wrong-number-v2341683-free-download-2","2341683","","v2341683","2026-08-27T11:16:24+00:00","001727027141"],"old_place_now":3},
+  {"game":"hytale","pages":15,"families":[],"old":["hytale-v20260326-free-download","20260326","","v20260326","2026-03-27T12:30:47+00:00","001774483200"],"new":["hytale-v0-5-2-0xdeadcode-free-download","0.5.2","","v0.5.2","2026-11-02T01:34:08+00:00","001793583248"],"old_place_now":4},
+  {"game":"intothenecrovale","pages":41,"families":["day_dotted"],"old":["into-the-necrovale-v07-07-2024-free-download","07.07.2024","","v07.07.2024","2026-08-27T11:16:24+00:00","001742717790"],"new":["into-the-necrovale-v1-0-1-free-download","1.0.1","","v1.0.1","2026-08-27T11:16:24+00:00","001742717790"],"old_place_now":8},
+  {"game":"justanothernightshift","pages":3,"families":["day_build"],"old":["just-another-night-shift-build-18022025-0xdeadcode-free-download","","18022025","Build 18022025","2025-02-26T12:30:58+00:00","001740573058"],"new":["just-another-night-shift-build-11082025-0xdeadcode-free-download","","11082025","Build 11082025","2025-09-18T08:47:33+00:00","001754870400"],"old_place_now":2},
+  {"game":"kebabchefsrestaurantsimulator","pages":30,"families":["day_build"],"old":["kebab-chefs-restaurant-simulator-build-30062024-0xdeadcode-free-download","","30062024","Build 30062024","2026-08-27T11:16:24+00:00","001787856251"],"new":["kebab-chefs-restaurant-simulator-build-19656142-free-download","","19656142","Build 19656142","2025-08-26T13:17:28+00:00","001756214248"],"old_place_now":16},
+  {"game":"kenshi","pages":10,"families":["day_dotted"],"old":["kenshi-v15-02-2024-free-download","15.02.2024","","v15.02.2024","2026-08-15T11:59:13+00:00","001714097087"],"new":["kenshi-v1-0-68f-free-download","1.0.68f","","v1.0.68f","2024-04-26T02:04:47+00:00","001714097087"],"old_place_now":7},
+  {"game":"killerbean","pages":13,"families":["counter_number"],"old":["killer-bean-v0061-early-access-free-download","0061","","v0061","2026-10-31T14:41:21+00:00","001793457681"],"new":["killer-bean-v0071h-early-access-free-download","0071h","","v0071h","2026-08-22T01:27:00+00:00","001787362020"],"old_place_now":3},
+  {"game":"legohorizonadventures","pages":9,"families":["day_build"],"old":["lego-horizon-adventures-free-download-build-16289915-v-vi512","","16289915","Build 16289915","2025-12-30T10:23:04+00:00","001730630749"],"new":["lego-horizon-adventures-build-04112024-0xdeadcode-free-download-vi512","","04112024","Build 04112024","2026-08-27T11:16:24+00:00","001730678400"],"old_place_now":2},
+  {"game":"longvinter","pages":2,"families":["day_build"],"old":["longvinter-build-27032025-0xdeadcode-free-download","","27032025","Build 27032025","2025-03-29T14:00:29+00:00","001743256829"],"new":["longvinter-build-27012026-0xdeadcode-free-download","","27012026","Build 27012026","2026-04-05T08:41:46+00:00","001769472000"],"old_place_now":2},
+  {"game":"lostrecordsbloomandrage","pages":16,"families":["counter_number"],"old":["lost-records-bloom-and-rage-v89685-free-download","89685","","v89685","2026-05-25T05:31:07+00:00","001779687067"],"new":["lost-records-bloom-and-rage-v2-04-132116-p2p-free-download","2.04.132116","","v2.04.132116","2026-09-06T07:11:43+00:00","001759785384"],"old_place_now":13},
+  {"game":"lumaisland","pages":39,"families":[],"old":["luma-island-build-24648414-free-download","","24648414","Build 24648414","2026-08-27T11:16:24+00:00","001786661924"],"new":["luma-island-v1-1-11-26948-p2p-free-download","1.1.11.26948","","v1.1.11.26948","2026-11-09T15:34:19+00:00","001794238459"],"old_place_now":2},
+  {"game":"mafia","pages":6,"families":["day_number","number_beside_dotted"],"old":["mafia-definitive-edition-v25112024-free-download","25112024","","v25112024 Definitive Edition","2026-08-24T18:29:46+00:00","001787596186"],"new":["mafia-definitive-edition-v86191-free-download","86191","","v86191 Definitive Edition","2025-11-20T16:45:38+00:00","001763657138"],"old_place_now":2},
+  {"game":"marvelultimatealliance","pages":4,"families":["day_build"],"old":["marvel-ultimate-alliance-build-30082016-repack-free-download","","30082016","Build 30082016","2024-09-21T21:15:21+00:00","001725523169"],"new":["marvel-ultimate-alliance-v1286980-free-download","1286980","","v1286980","2024-03-15T21:47:36+00:00","001710539256"],"old_place_now":2},
+  {"game":"marvelultimatealliance2","pages":4,"families":["day_build"],"old":["marvel-ultimate-alliance-2-build-30082016-repack-free-download","","30082016","Build 30082016","2024-09-21T21:15:10+00:00","001726168848"],"new":["marvel-ultimate-alliance-2-v1289251-free-download","1289251","","v1289251","2024-03-15T21:47:18+00:00","001710539238"],"old_place_now":2},
+  {"game":"misery","pages":29,"families":["day_build"],"old":["misery-build-27102025-0xdeadcode-free-download","","27102025","Build 27102025","2025-10-30T22:23:00+00:00","001761862980"],"new":["misery-build-24742209-free-download","","24742209","Build 24742209","2026-10-28T14:25:27+00:00","001793197527"],"old_place_now":26},
+  {"game":"mosalina","pages":6,"families":["day_build"],"old":["mosa-lina-build-24062025-0xdeadcode-free-download","","24062025","Build 24062025","2026-09-06T07:11:43+00:00","001781421405"],"new":["mosa-lina-build-18986068-free-download-2","","18986068","Build 18986068","2026-01-23T14:46:09+00:00","001757936149"],"old_place_now":3},
+  {"game":"motortownbehindthewheel","pages":22,"families":[],"old":["motor-town-behind-the-wheel-v1-7-14-free-download","1.7.14","","v1.7.14","2025-08-19T12:04:03+00:00","001755605043"],"new":["motor-town-behind-the-wheel-build-20298078-free-download","","20298078","Build 20298078","2025-10-15T15:48:26+00:00","001760543306"],"old_place_now":3},
+  {"game":"mysummercar","pages":19,"families":["day_build"],"old":["my-summer-car-build-29092025-0xdeadcode-free-download","","29092025","Build 29092025","2025-11-04T12:04:30+00:00","001762257870"],"new":["my-summer-car-build-20171487-free-download","","20171487","Build 20171487","2026-01-08T11:46:46+00:00","001767872806"],"old_place_now":2},
+  {"game":"mysupermarket","pages":12,"families":["day_build"],"old":["my-supermarket-build-29012024-0xdeadc0de-free-download","","29012024","Build 29012024","2026-09-06T07:11:43+00:00","001787856251"],"new":["my-supermarket-build-17592965-free-download","","17592965","Build 17592965","2025-04-21T10:16:13+00:00","001745230573"],"old_place_now":12},
+  {"game":"nuclearnightmare","pages":26,"families":[],"old":["nuclear-nightmare-v1-4-4-free-download","1.4.4","","v1.4.4","2024-12-08T18:15:35+00:00","001733681735"],"new":["nuclear-nightmare-build-22473617-free-download","","22473617","Build 22473617","2026-11-08T17:45:12+00:00","001794159912"],"old_place_now":21},
+  {"game":"operator","pages":10,"families":["counter_two_part"],"old":["operator-v0-04201-free-download","0.04201","","v0.04201","2026-08-15T11:59:08+00:00","001787315863"],"new":["operator-v0-09-0-4506-free-download","0.09.0.4506","","v0.09.0.4506","2026-08-21T12:37:43+00:00","001787315863"],"old_place_now":4},
+  {"game":"overthetopwwi","pages":8,"families":["day_build"],"old":["over-the-top-wwi-build-22387730-free-download","","22387730","Build 22387730","2026-03-19T15:31:42+00:00","001773934302"],"new":["over-the-top-wwi-build-06052026-0xdeadcode-free-download","","06052026","Build 06052026","2026-05-09T09:19:01+00:00","001778025600"],"old_place_now":2},
+  {"game":"pixark","pages":12,"families":["day_dotted"],"old":["pixark-v30-05-2024-free-download","30.05.2024","","v30.05.2024","2026-10-19T13:28:42+00:00","001793720934"],"new":["pixark-v1-212-p2p-free-download","1.212","","v1.212","2026-11-03T15:48:54+00:00","001793720934"],"old_place_now":3},
+  {"game":"railroader","pages":19,"families":["day_build"],"old":["railroader-build-18404845-free-download","","18404845","Build 18404845","2025-05-12T18:04:47+00:00","001747073087"],"new":["railroader-build-03102025-0xdeadcode-free-download","","03102025","Build 03102025","2026-10-29T18:46:54+00:00","001759449600"],"old_place_now":2},
+  {"game":"ranchsimulator","pages":14,"families":[],"old":["ranch-simulator-v1-181s-p2p-free-download","1.181s","","v1.181s","2025-12-22T04:01:50+00:00","001766376110"],"new":["ranch-simulator-build-24948524-free-download","","24948524","Build 24948524","2026-08-27T20:25:28+00:00","001787862328"],"old_place_now":3},
+  {"game":"readyornot","pages":39,"families":["day_build"],"old":["ready-or-not-v117216-p2p-free-download","117216","","v117216","2026-05-08T07:21:49+00:00","001754699772"],"new":["ready-or-not-build-05052026-0xdeadcode-free-download","","05052026","Build 05052026","2026-10-25T15:27:22+00:00","001777939200"],"old_place_now":5},
+  {"game":"remnant2","pages":10,"families":["day_build"],"old":["remnant-2-build-29022024-0xdeadc0de-free-download","","29022024","Build 29022024","2026-09-06T07:11:43+00:00","001787856251"],"new":["remnant-2-build-23042024-0xdeadcode-free-download","","23042024","Build 23042024","2024-09-25T16:46:15+00:00","001713830400"],"old_place_now":6},
+  {"game":"restareasimulator","pages":11,"families":[],"old":["rest-area-simulator-v1-0-3-p2p-free-download","1.0.3","","v1.0.3","2026-06-25T01:16:28+00:00","001782350188"],"new":["rest-area-simulator-build-24752003-free-download","","24752003","Build 24752003","2026-08-21T00:29:05+00:00","001787272145"],"old_place_now":3},
+  {"game":"revengeofthesavageplanet","pages":37,"families":[],"old":["revenge-of-the-savage-planet-v20260113-p2p-free-download","20260113","","v20260113","2026-01-14T00:15:44+00:00","001768262400"],"new":["revenge-of-the-savage-planet-v117297-repack-free-download","117297","","v117297","2026-03-04T21:19:38+00:00","001768616111"],"old_place_now":3},
+  {"game":"rosalie","pages":2,"families":["day_build"],"old":["rosalie-build-22929157-free-download","","22929157","Build 22929157","2026-04-25T13:00:41+00:00","001777122041"],"new":["rosalie-build-06052026-0xdeadcode-free-download","","06052026","Build 06052026","2026-05-09T09:18:54+00:00","001778025600"],"old_place_now":2},
+  {"game":"rounds","pages":4,"families":["day_build"],"old":["rounds-build-15032024-0xdeadcode-free-download","","15032024","Build 15032024","2024-05-03T06:35:21+00:00","001714718121"],"new":["rounds-v1-1-1-free-download","1.1.1","","v1.1.1","2024-04-06T11:07:16+00:00","001712401636"],"old_place_now":2},
+  {"game":"sandsofaura","pages":8,"families":[],"old":["sands-of-aura-build-13720405-free-download","","13720405","Build 13720405","2026-08-27T11:16:24+00:00","001711387552"],"new":["sands-of-aura-v1-01-25-repack-free-download","1.01.25","","v1.01.25","2024-03-26T04:17:44+00:00","001710981336"],"old_place_now":3},
+  {"game":"sketchyscontract","pages":26,"families":["day_build"],"old":["sketchys-contract-build-24042024-0xdeadcode-free-download","","24042024","Build 24042024","2026-08-27T11:16:24+00:00","001781421405"],"new":["sketchys-contract-build-22737053-free-download","","22737053","Build 22737053","2026-04-15T23:30:22+00:00","001776295822"],"old_place_now":25},
+  {"game":"sleepingdogs","pages":5,"families":["number_beside_dotted"],"old":["sleeping-dogs-definitive-edition-v979344-free-download","979344","","v979344 Definitive Edition","2026-06-02T07:33:44+00:00","000000000000"],"new":["sleeping-dogs-v2-1-437044-free-download","2.1.437044","","v2.1.437044","2026-06-02T07:33:53+00:00","000000000000"],"old_place_now":3},
+  {"game":"smallandsurvivethewilds","pages":41,"families":[],"old":["smalland-survive-the-wilds-v2-3-0-p2p-free-download-2","2.3.0","","v2.3.0","2026-04-05T08:45:16+00:00","001775378711"],"new":["smalland-survive-the-wilds-build-22695059-free-download","","22695059","Build 22695059","2026-04-17T23:31:05+00:00","001776468665"],"old_place_now":2},
+  {"game":"sonsoftheforest","pages":32,"families":["counter_number"],"old":["sons-of-the-forest-v53951-p2p-free-download","53951","","v53951","2025-01-22T00:16:09+00:00","001737504969"],"new":["sons-of-the-forest-build-20228174-free-download","","20228174","Build 20228174","2025-10-06T01:49:32+00:00","001759715372"],"old_place_now":3},
+  {"game":"southparksnowday","pages":25,"families":["day_build"],"old":["south-park-snow-day-build-22032024-0xdeadc0de-free-download","","22032024","Build 22032024","2026-08-27T11:16:24+00:00","001771925590"],"new":["south-park-snow-day-v1-0-7-gog-free-download","1.0.7","","v1.0.7","2026-08-27T11:16:24+00:00","001735232472"],"old_place_now":19},
+  {"game":"splitbrain","pages":2,"families":["day_build"],"old":["split-brain-build-30042025-0xdeadcode-free-download","","30042025","Build 30042025","2025-12-17T16:39:32+00:00","001765989572"],"new":["split-brain-build-18278219-free-download","","18278219","Build 18278219","2025-12-01T13:01:12+00:00","001764594072"],"old_place_now":2},
+  {"game":"spyfall","pages":2,"families":["day_build"],"old":["spyfall-build-27042025-0xdeadcode-free-download","","27042025","Build 27042025","2025-06-10T15:36:09+00:00","001749569769"],"new":["spyfall-build-21500110-free-download","","21500110","Build 21500110","2026-01-24T15:05:09+00:00","001769267109"],"old_place_now":2},
+  {"game":"squad","pages":6,"families":["day_build"],"old":["squad-build-25092025-0xdeadcode-free-download-2","","25092025","Build 25092025","2026-08-27T11:16:24+00:00","001759311015"],"new":["squad-build-23056220-free-download","","23056220","Build 23056220","2026-05-14T19:45:32+00:00","001778787932"],"old_place_now":2},
+  {"game":"squirreledaway","pages":9,"families":[],"old":["squirreled-away-v20250526-p2p-free-download","20250526","","v20250526","2025-06-15T00:30:36+00:00","001748217600"],"new":["squirreled-away-build-19413991-free-download","","19413991","Build 19413991","2025-08-19T12:01:25+00:00","001755604885"],"old_place_now":3},
+  {"game":"stellarwarfare","pages":4,"families":[],"old":["stellar-warfare-v2025v2-free-download","2025v2","","v2025v2","2025-02-21T14:45:57+00:00","001740149157"],"new":["stellar-warfare-v84708-free-download","84708","","v84708","2025-09-05T12:39:41+00:00","001757075981"],"old_place_now":2},
+  {"game":"storagehuntersimulator","pages":27,"families":[],"old":["storage-hunter-simulator-v20260107-repack-free-download","20260107","","v20260107","2026-01-21T15:46:59+00:00","001767744000"],"new":["storage-hunter-simulator-build-22160137-free-download","","22160137","Build 22160137","2026-03-06T12:30:42+00:00","001772800242"],"old_place_now":4},
+  {"game":"subnautica","pages":43,"families":["day_number"],"old":["subnautica-v11032024-repack-free-download","11032024","","v11032024","2026-09-06T07:11:43+00:00","001759576518"],"new":["subnautica-v83031-repack-free-download","83031","","v83031","2025-10-07T14:46:21+00:00","001759576518"],"old_place_now":28},
+  {"game":"subnauticabelowzero","pages":61,"families":["day_dotted"],"old":["subnautica-below-zero-v31-05-2024-free-download","31.05.2024","","v31.05.2024","2026-08-27T11:16:24+00:00","001718014513"],"new":["subnautica-below-zero-v02-07-2024-free-download","02.07.2024","","v02.07.2024","2026-08-27T11:16:24+00:00","001719878400"],"old_place_now":9},
+  {"game":"supraworld","pages":10,"families":["number_beside_dotted"],"old":["supraworld-v10958b-early-access-free-download","10958b","","v10958b","2026-05-22T02:16:12+00:00","001779416172"],"new":["supraworld-v5-6-1-free-download","5.6.1","","v5.6.1","2026-11-10T13:46:01+00:00","001794318361"],"old_place_now":2},
+  {"game":"taorasurvival","pages":3,"families":["day_build"],"old":["taora-survival-build-28052024-0xdeadcode-free-download","","28052024","Build 28052024","2024-05-30T10:45:16+00:00","001717065916"],"new":["taora-survival-build-16617889-free-download-2","","16617889","Build 16617889","2025-10-18T12:39:17+00:00","001760791157"],"old_place_now":3},
+  {"game":"terratechworlds","pages":46,"families":["day_dotted"],"old":["terratech-worlds-v28-03-2024-free-download","28.03.2024","","v28.03.2024","2024-03-29T13:19:59+00:00","001711718399"],"new":["terratech-worlds-build-22888077-free-download","","22888077","Build 22888077","2026-04-23T18:24:00+00:00","001776968640"],"old_place_now":44},
+  {"game":"theanomalyproject","pages":3,"families":["day_build"],"old":["the-anomaly-project-build-23012025-0xdeadcode-free-download","","23012025","Build 23012025","2025-01-28T10:18:24+00:00","001738059504"],"new":["the-anomaly-project-build-17910082-free-download","","17910082","Build 17910082","2026-09-16T21:27:27+00:00","001789594047"],"old_place_now":3},
+  {"game":"thejumpguys","pages":2,"families":["day_build"],"old":["the-jump-guys-build-23022024-0xdeadcode-free-download","","23022024","Build 23022024","2025-05-02T13:05:31+00:00","001746191131"],"new":["the-jump-guys-build-13546852-free-download","","13546852","Build 13546852","2024-03-22T07:00:23+00:00","001711090823"],"old_place_now":2},
+  {"game":"thelanternofthelaughlesssaint","pages":3,"families":["day_build"],"old":["the-lantern-of-the-laughless-saint-build-26082026-0xdeadcode-free-download","","26082026","Build 26082026","2026-08-27T20:41:22+00:00","001787863282"],"new":["the-lantern-of-the-laughless-saint-build-24813836-free-download","","24813836","Build 24813836","2026-09-22T22:28:03+00:00","001790116083"],"old_place_now":2},
+  {"game":"thelongdrive","pages":10,"families":["day_build"],"old":["the-long-drive-build-29092024-0xdeadcode-free-download","","29092024","Build 29092024","2024-10-01T14:47:33+00:00","001727794053"],"new":["the-long-drive-build-16539689-free-download","","16539689","Build 16539689","2024-11-27T09:47:15+00:00","001732700835"],"old_place_now":8},
+  {"game":"themosquitogang","pages":2,"families":["day_build"],"old":["the-mosquito-gang-build-27052025-0xdeadcode-free-download","","27052025","Build 27052025","2025-05-29T20:16:54+00:00","001748549814"],"new":["the-mosquito-gang-v1-0-0-0-0xdeadcode-free-download","1.0.0.0","","v1.0.0.0","2025-05-28T19:17:17+00:00","001748459837"],"old_place_now":2},
+  {"game":"thescouring","pages":45,"families":[],"old":["the-scouring-v20260614-early-access-free-download","20260614","","v20260614","2026-08-27T11:16:24+00:00","001781395200"],"new":["the-scouring-build-23905654-free-download","","23905654","Build 23905654","2026-06-26T11:30:46+00:00","001782473446"],"old_place_now":6},
+  {"game":"thislandismyland","pages":5,"families":[],"old":["this-land-is-my-land-v1-0-3-19014-p2p-free-download","1.0.3.19014","","v1.0.3.19014","2025-08-07T01:03:01+00:00","001754528581"],"new":["this-land-is-my-land-build-13454307-free-download","","13454307","Build 13454307","2024-04-21T17:22:20+00:00","001713720140"],"old_place_now":2},
+  {"game":"tintinreportercigarsofthepharaoh","pages":5,"families":[],"old":["tintin-reporter-cigars-of-the-pharaoh-v1-0-39277-free-download","1.0.39277","","v1.0.39277","2025-09-15T20:01:50+00:00","001757966510"],"new":["tintin-reporter-cigars-of-the-pharaoh-v20241009-i_know-free-download","20241009","","v20241009","2025-01-20T17:00:54+00:00","001728432000"],"old_place_now":4},
+  {"game":"towernetworkinginc","pages":18,"families":["day_build"],"old":["tower-networking-inc-build-31102025-0xdeadcode-free-download","","31102025","Build 31102025","2026-09-06T07:11:43+00:00","001793979525"],"new":["tower-networking-inc-build-23486818-free-download","","23486818","Build 23486818","2026-11-06T15:38:45+00:00","001793979525"],"old_place_now":10},
+  {"game":"trinitysurvivors","pages":2,"families":["day_build"],"old":["trinity-survivors-build-15052024-0xdeadcode-free-download","","15052024","Build 15052024","2026-09-06T07:11:43+00:00","001721403028"],"new":["trinity-survivors-build-14526467-free-download","","14526467","Build 14526467","2024-06-08T06:48:43+00:00","001717829323"],"old_place_now":2},
+  {"game":"ultrakill","pages":18,"families":["day_build"],"old":["ultrakill-build-24122023-0xdeadc0de-free-download","","24122023","Build 24122023","2026-04-21T07:09:10+00:00","001786469290"],"new":["ultrakill-build-22957324-free-download","","22957324","Build 22957324","2026-04-26T14:15:50+00:00","001777212950"],"old_place_now":16},
+  {"game":"undernightinbirthiisysceles","pages":22,"families":["day_build"],"old":["under-night-in-birth-ii-sys-celes-v1-35-p2p-free-download","1.35","","v1.35","2025-10-17T00:36:17+00:00","001760661377"],"new":["under-night-in-birth-ii-sys-celes-build-24122025-0xdeadcode-free-download","","24122025","Build 24122025","2026-09-20T16:42:42+00:00","001766534400"],"old_place_now":2},
+  {"game":"wargamereddragon","pages":4,"families":["counter_number","day_build"],"old":["wargame-red-dragon-build-20042022-0xdeadcode-free-download","","20042022","Build 20042022","2026-08-27T11:16:24+00:00","001758392119"],"new":["wargame-red-dragon-v131544-p2p-free-download","131544","","v131544","2024-11-14T00:16:26+00:00","001731543386"],"old_place_now":2},
+  {"game":"warhammer40000spacemarinemaster","pages":8,"families":["counter_number"],"old":["warhammer-40000-space-marine-master-crafted-edition-v4326-free-download","4326","","v4326 Crafted Edition","2025-08-16T21:45:47+00:00","001755380747"],"new":["warhammer-40000-space-marine-master-crafted-edition-v1-0-1041-4326-i_know-free-download","1.0.1041.4326","","v1.0.1041.4326 Crafted Edition","2026-04-20T20:16:41+00:00","001754958839"],"old_place_now":3},
+  {"game":"warhammervermintide2","pages":3,"families":["day_build"],"old":["warhammer-vermintide-2-build-20122023-0xdeadc0de-free-download","","20122023","Build 20122023","2026-08-15T11:59:10+00:00","001759075296"],"new":["warhammer-vermintide-2-build-13062024-0xdeadcode-free-download","","13062024","Build 13062024","2024-09-03T17:37:33+00:00","001718236800"],"old_place_now":2},
+  {"game":"wateryoudoing","pages":3,"families":["day_build"],"old":["water-you-doing-build-26082026-0xdeadcode-free-download","","26082026","Build 26082026","2026-08-27T20:39:10+00:00","001787863150"],"new":["water-you-doing-build-25019382-free-download","","25019382","Build 25019382","2026-09-07T14:26:06+00:00","001788791166"],"old_place_now":2},
+  {"game":"worldofgoo2","pages":13,"families":["counter_number"],"old":["world-of-goo-2-v13147w-p2p-free-download","13147w","","v13147w","2025-05-13T00:31:35+00:00","001747096295"],"new":["world-of-goo-2-v1-0-13211-free-download","1.0.13211","","v1.0.13211","2025-06-03T10:16:17+00:00","001748945777"],"old_place_now":3}
+ ]
+}

@@ -35,6 +35,17 @@ LUMA_VERSIONS = [  # newest first, as the counter says
     "1.1.3.25124", "1.1.2.24913", "1.1.0.24608", "1.20139", "1.19559",
 ]
 
+LUMA = [  # its dotted pages (real slugs and lastmods); 2026-08-27 11:16:24 is a site batch
+    ("luma-island-v1-20139-p2p-free-download", "2025-03-06T02:01:05+00:00"),
+    ("luma-island-v1-19559-p2p-free-download", "2026-08-27T11:16:24+00:00"),
+    ("luma-island-v1-1-11-26948-p2p-free-download", "2026-11-09T15:34:19+00:00"),
+    ("luma-island-v1-1-7-p2p-free-download", "2026-02-08T01:30:50+00:00"),
+    ("luma-island-v1-1-6-25996-p2p-free-download", "2026-02-17T01:45:48+00:00"),
+    ("luma-island-v1-1-5-25810-p2p-free-download", "2025-12-16T01:17:19+00:00"),
+    ("luma-island-v1-1-4-25459-p2p-free-download", "2025-10-01T09:15:22+00:00"),
+    ("luma-island-v1-1-0-24608-p2p-free-download", "2025-06-23T00:30:37+00:00"),
+]
+
 KILLER_BEAN = [
     ("killer-bean-v0071h-early-access-free-download", "2026-08-22T01:27:00+00:00"),
     ("killer-bean-v0070f-early-access-free-download", "2026-08-19T02:28:39+00:00"),
@@ -154,15 +165,22 @@ def test_day_shaped_builds_do_not_feed_the_build_clock(tmp_path):
 # ---- counters inside dotted versions -------------------------------------------------------------------------------
 
 def test_luma_island_counter_versions_rank_by_their_counter():
-    values = [identity(v) for v in LUMA_VERSIONS]
+    values = catalog_titles.release_identities([(v, "") for v in LUMA_VERSIONS])
     assert {scheme for scheme, _value in values} == {"dotted"}
     assert [v for _s, v in values] == sorted((v for _s, v in values), reverse=True)
 
 
-def test_luma_island_v1_20139_of_2025_is_not_above_v1_1_11_26948_of_2026():
-    assert identity("1.20139") < identity("1.1.11.26948")
-    assert identity("1.20139") < identity("1.1.0.24608")
-    assert identity("1.19559") < identity("1.20139")
+def test_luma_island_v1_20139_of_2025_is_not_above_v1_1_11_26948_of_2026(tmp_path):
+    svc = seeded(tmp_path, LUMA + site_batch("2026-08-27T11:16:24+00:00", 40))
+    versions = [p for p in order(svc, "lumaisland") if "-v1-" in p]
+    assert versions[0] == "luma-island-v1-1-11-26948-p2p-free-download"
+    assert versions[-2:] == ["luma-island-v1-20139-p2p-free-download", "luma-island-v1-19559-p2p-free-download"]
+
+
+def test_a_two_part_version_without_a_counter_family_keeps_the_dotted_reading():
+    # Wildermyth's "1.16551" is 1.16+551 beside 1.16.539: 551 is no counter of 3+ digits that 16551 could continue
+    values = catalog_titles.release_identities([("1.16551", ""), ("1.16.539", ""), ("1.16.543", "")])
+    assert values == [identity("1.16551"), identity("1.16.539"), identity("1.16.543")]
 
 
 # ---- one family split between the number and dotted schemes --------------------------------------------------------
@@ -186,3 +204,23 @@ def test_a_compact_version_and_its_letter_hotfix_share_one_scheme():
     assert identity("0061")[0] == identity("0071h")[0]
     assert identity("0061") < identity("0070f") < identity("0071h")
     assert identity("0071") < identity("0071h")
+
+
+def test_a_day_after_the_page_was_posted_is_a_steam_build(tmp_path):
+    # Back to the Dawn's "Build 15012039" (page of 2024-07-14) would be 15 Jan 2039: it is Steam build 15,012,039
+    assert catalog_titles.release_identity("", "15012039", "2024-07-14T10:02:36+00:00")[0] == "build"
+    assert catalog_titles.release_identity("", "29022024", "2026-09-06T07:11:43+00:00")[0] == "date"
+    svc = seeded(tmp_path, [
+        ("back-to-the-dawn-v2-0-0-32-free-download", "2026-10-22T11:42:15+00:00"),
+        ("back-to-the-dawn-build-15012039-free-download", "2024-07-14T10:02:36+00:00"),
+        ("back-to-the-dawn-v2-0-0-31-p2p-free-download", "2026-03-06T00:45:41+00:00"),
+        ("back-to-the-dawn-v1-3-81-8-free-download", "2026-08-15T11:59:13+00:00"),
+    ] + site_batch("2026-08-15T11:59:13+00:00", 40))
+    assert order(svc, "backtothedawn")[0] == "back-to-the-dawn-v2-0-0-32-free-download"
+
+
+def test_a_number_far_from_every_counter_of_the_family_keeps_its_scheme():
+    # Skyrim Anniversary Edition: the GOG "v70738" beside v1.6.1170 and the GOG v0.1.3905696
+    versions = ["1.6.1170", "1.6.1179.0.8", "0.1.3905696", "1.6.640.0.8", "70738"]
+    values = catalog_titles.release_identities([(v, "", "") for v in versions])
+    assert values[-1] == identity("70738") and values[-1][0] == "number"
