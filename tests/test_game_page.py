@@ -385,7 +385,9 @@ def test_keyboard_detalles_tab_through_the_page_and_escape_back(harness, qtbot):
                           ("libraryMoreButton", "libraryShot0"),
                           ("libraryShot2", "libraryOpenFolderButton")):
         assert order.index(first) < order.index(second), order
-    last = child(page, QPushButton, order[-1])
+    # the software section (#13) is reached by Tab too, after the page's own controls
+    assert order.index("libraryOpenFolderButton") < order.index("gameRunnerCombo"), order
+    last = child(page, QWidget, order[-1])  # the last stop may be a section combo, not a button
     last.setFocus(Qt.FocusReason.TabFocusReason)
     QTest.keyClick(last, Qt.Key.Key_Escape)
     assert win.views.currentWidget() is win.pages and grid.hasFocus()
