@@ -338,13 +338,14 @@ class SettingsDialog(QDialog):
         combo.addItem(tr("runtime.loading"), None)
         combo.activated.connect(self._default_chosen)
         self.default_combo = combo
-        row = self._row(rows, tr("settings.default_runtime"), combo, tr("settings.default_runtime.note"))
+        self._row(rows, tr("settings.default_runtime"), combo, tr("settings.default_runtime.note"))
         note = QLabel("")
         note.setObjectName("settingsDefaultRuntimeNote")
         note.setProperty("role", "secondary")
         note.setWordWrap(True)
+        note.setContentsMargins(0, 0, 0, 12)
         note.hide()
-        row.layout().itemAt(0).layout().addWidget(note)
+        rows.addWidget(note)  # the card's whole width, so the fallback reads in one line
         self.default_note = note
         self.system_error = self._status_line(box, "settingsSystemError")
 

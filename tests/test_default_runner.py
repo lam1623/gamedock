@@ -499,4 +499,7 @@ def test_everything_fits(real, tmp_path, window, qtbot, size, language):
     note = dialog.default_note
     if note.mapTo(dialog, note.rect().bottomRight()).x() > dialog.width():
         problems.append("fallback line leaves the dialog")
+    lines = (note.heightForWidth(note.width()) - 12) / note.fontMetrics().lineSpacing()
+    if lines > 1.5:  # «Settings says so in one line»: no wrapped runner name
+        problems.append(f"fallback line wraps into {lines:.1f} lines")
     assert not problems, problems
