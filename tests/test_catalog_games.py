@@ -109,15 +109,15 @@ def test_get_game_lists_every_version_newest_first_without_network(tmp_path):
                   "release_date", "versions"):
         assert field in game
     labels = [v["label"] for v in game["versions"]]
-    # builds and versions tie 2-2 and the newest dated page is a build: builds first, then versions, then
-    # the page naming no release (steer 1 ordering)
-    assert labels == ["Build 23685521", "Build 23531465", "v1.1.1 Deluxe Edition", "v1.0.1", ""]
+    # across schemes the dated evidence decides (#16): v1.1.1 (2026-08-31) is newer than Build 23531465
+    # (2026-06-06); inside each scheme the value order holds; the page naming no release comes last
+    assert labels == ["Build 23685521", "v1.1.1 Deluxe Edition", "Build 23531465", "v1.0.1", ""]
     first = game["versions"][0]
     assert set(first) == {"entry_id", "url", "label", "version", "edition", "group", "date", "details_loaded",
                           "links", "recommended_link"}
     assert first["group"] == "HYPERVISOR-P2P" and first["date"] == "2026-10-30"
     assert first["details_loaded"] is False and first["links"] == [] and first["recommended_link"] == ""
-    assert game["versions"][2]["edition"] == "Deluxe Edition" and game["versions"][2]["version"] == "1.1.1"
+    assert game["versions"][1]["edition"] == "Deluxe Edition" and game["versions"][1]["version"] == "1.1.1"
     with pytest.raises(GameDockError):
         svc.get_game("nope")
     for bad in ("", None, "Not A Key", "x" * 400, "a\nb"):
@@ -534,6 +534,10 @@ def test_a_retouched_older_build_is_never_the_latest_cyber_knights_flashpoint(tm
         ("cyber-knights-flashpoint-v1-9-81-free-download", "2026-09-06T07:11:42+00:00"),
         ("cyber-knights-flashpoint-build-24971131-free-download", "2026-08-28T12:25:34+00:00"),
         ("cyber-knights-flashpoint-build-20625807-free-download", "2026-08-27T11:16:24+00:00"),
+        # #16: in his catalog 2026-09-06 07:11:42 and 2026-08-27 11:16:24 are site-wide re-date batches (12,758 and
+        # 9,668 pages on that minute), so those two lastmods date nothing
+        *[(f"other-game-{n}-{day}-free-download", stamp) for n in range(40)
+          for day, stamp in enumerate(("2026-09-06T07:11:42+00:00", "2026-08-27T11:16:24+00:00"))],
     ])
     card = svc.search_games("cyber knights")["items"][0]
     assert card["latest_label"] == "Build 24971131" and card["latest_date"] == "2026-08-28"

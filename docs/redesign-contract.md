@@ -344,3 +344,22 @@ enrich_recommendations(*, progress=None, cancel=None) -> {"requests": int, "item
   a reason the score order stays, and with one marked game nothing changes. Measured: with Satisfactory "Me encanta"
   and Stardew Valley "Me gusta" on a copy of his catalog, the first game like Stardew Valley was 28th by score.
 
+
+## Release order inside a game (#16, order child)
+
+One order, `catalog._rank_keys`, stored as `entries.rank_key` and read by the card (`latest_label`, `latest_date`),
+`get_game()["versions"]` (newest first, so "Recomendada"), `recommend_version` and `check_game_updates`. No API shape
+changes.
+
+- Inside one naming scheme (Steam build, dotted version, plain number, date-named) the release value decides (#4).
+- Across schemes, dated evidence decides: a date-named release's own day; else the sitemap lastmod when it is in no
+  re-date batch (a minute with 30+ pages catalog-wide, or 3+ pages of the game each within 10 minutes of the
+  previous); a build page whose read heading names its slug's own build counts at most 60 days after its build's date
+  on the build clock; a batch-dated build page takes its clock date. The clock maps Steam build numbers to dates from
+  the catalog's own build pages (25th percentile per 100,000 builds, monotone fit; numbers outside it get no date).
+- A release is placed at the earliest evidence of itself and the higher releases of its scheme; undated releases as
+  low as their neighbours allow; ties fall back to the scheme most pages use. Pages naming no release come last.
+- `check_game_updates`: a page is an update when it ranks above the installed one and is not the same release; a page
+  naming no release compares by lastmod.
+- `GROUPING_VERSION` = 3: stored games regroup once on the first grouped call (1.5 to 1.7 s on the owner's 27,618
+  games); evidence: `docs/evidence/2026-11-11-order/`.

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import bisect
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -143,24 +145,126 @@ def _game_columns(title: str, url: str, verified: bool) -> dict:
 
 
 # Bump when the ordering of pages inside a game changes: stored games regroup on the next grouped call.
-GROUPING_VERSION = 2
+# 3: dated evidence orders the schemes (#16): a v42.22.2 page no longer drops below builds re-dated in a batch.
+GROUPING_VERSION = 3
+
+# Evidence a re-date cannot fake (#16, measured on the owner's catalog of 2026-11-11). The site re-dates pages in
+# batches: whole-site ones put thousands of pages on one sitemap-lastmod minute (12,758 on 2026-09-06 07:11; an
+# ordinary minute holds 2, the 99.9th percentile 21), and per-game ones walk one game's pages a few seconds apart
+# (Project Zomboid: 13 pages from 10:48:40 to 10:49:18). A lastmod in either is not a release date.
+SITE_BATCH_PAGES = 30  # pages on one lastmod minute, catalog-wide, that make it a site batch
+GAME_BATCH_PAGES = 3  # pages of one game, each within GAME_BATCH_SECONDS of the previous, that make a game batch
+GAME_BATCH_SECONDS = 600
+# Steam build numbers are one clock for every game: the catalog's own build pages with a trustworthy lastmod date
+# each 100,000-build bucket (its 25th percentile, buckets of 10+ pages, fitted monotone). Median error 5 days.
+CLOCK_BUCKET = 100_000
+CLOCK_PAGES = 10
+# A build page posted more than this after its build's clock date is a re-date or an in-place update; measured on
+# ten such pages (headings read): six still held the old build, four had been updated in place.
+CLOCK_LATE = 60 * 86400
 
 
 def _grouping_stamp() -> str:
     return f"{catalog_titles.PARSER_VERSION}:{GROUPING_VERSION}"
 
 
-def _rank_keys(rows) -> dict[str, str]:
+def _stamp(lastmod: str) -> int | None:
+    """Seconds since the epoch of a sitemap lastmod (naive: UTC), or None when it is not a date."""
+    try:
+        moment = datetime.fromisoformat(lastmod or "")
+    except ValueError:
+        return None
+    return int((moment if moment.tzinfo else moment.replace(tzinfo=UTC)).timestamp())
+
+
+def _order_evidence(conn) -> tuple[frozenset, tuple[list[int], list[float]]]:
+    """(site-batch minutes, build clock) of the whole catalog, for _rank_keys."""
+    batches = frozenset(row[0] for row in conn.execute(
+        "SELECT substr(lastmod, 1, 16) AS minute FROM entries GROUP BY minute HAVING COUNT(*) >= ?",
+        (SITE_BATCH_PAGES,)))
+    buckets: dict[int, list[int]] = {}
+    for build, lastmod in conn.execute("SELECT build, lastmod FROM entries WHERE length(build) >= 7"):
+        stamp = _stamp(lastmod)
+        if build.isdigit() and stamp is not None and lastmod[:16] not in batches:
+            buckets.setdefault(int(build) // CLOCK_BUCKET, []).append(stamp)
+    blocks: list[list] = []  # pool adjacent violators: [stamp sum, pages, buckets]
+    points = sorted((bucket, sorted(v)[len(v) // 4], len(v)) for bucket, v in buckets.items() if len(v) >= CLOCK_PAGES)
+    for _bucket, stamp, pages in points:
+        blocks.append([stamp * pages, pages, 1])
+        while len(blocks) > 1 and blocks[-2][0] * blocks[-1][1] > blocks[-1][0] * blocks[-2][1]:
+            total, pages, count = blocks.pop()
+            blocks[-1] = [blocks[-1][0] + total, blocks[-1][1] + pages, blocks[-1][2] + count]
+    return batches, ([p[0] for p in points], [total / pages for total, pages, count in blocks for _ in range(count)])
+
+
+def _clock_date(clock, build: str) -> int | None:
+    """The build clock's date for a Steam build number, or None outside the numbers the catalog dates (a 'build'
+    that is really a date, 29022024, or another store's number)."""
+    numbers, dates = clock
+    if not numbers or not build.isdigit() or len(build) < 7:
+        return None
+    bucket = int(build) // CLOCK_BUCKET
+    if not numbers[0] <= bucket <= numbers[-1]:
+        return None
+    return int(dates[bisect.bisect_left(numbers, bucket)])
+
+
+def _version_date(version: str) -> int | None:
+    """The day a date-named release (v20250503) carries in its own name."""
+    try:
+        return int(datetime.strptime(version, "%Y%m%d").replace(tzinfo=UTC).timestamp())
+    except ValueError:
+        return None
+
+
+def _stale(row) -> bool:
+    """True when the page's real heading was read and names the same build as its URL slug: the page still holds
+    that old build. (The site also updates pages in place under the old slug, Project Zomboid's v42.22.2: their
+    heading names the new release, so a late lastmod there is the update's own date.)"""
+    if not row["title_verified"]:
+        return False
+    return catalog_titles.parse_title(catalog_titles.slug_text(row["url"]), from_slug=True)["build"] == row["build"]
+
+
+def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
     """Newest-first sort text for every page of ONE game (descending string order = newest first).
 
-    Release identity decides before the sitemap lastmod (the site re-dates old pages). Pages of the same
-    scheme compare by their build or version. Pairwise comparison across schemes is not transitive, so
-    the total order ranks whole schemes: the scheme most of the game's pages use comes first, a tie goes
-    to the scheme of the most recently dated page, and pages naming no release come last. Inside a
-    scheme: value, then lastmod, then page id. With one page per scheme (a build page and a version
-    page) this is exactly "the later lastmod decides".
+    Inside one scheme (builds, dotted versions...) release identity decides, never the lastmod: the site re-dates
+    old pages. Across schemes, dated evidence decides: a date-named release's own day (v20250503); else a page's
+    lastmod when it is in no re-date batch (site-wide minute or game run, see SITE_BATCH_PAGES), capped near its
+    build's clock date once its heading proved it an old build page (_stale); else for a build page its date on the
+    build clock. A release is
+    placed at the earliest evidence of itself and every higher release of its scheme (a late date on an old page,
+    a re-date no batch revealed, cannot lift it), and releases above every dated one at the latest evidence below
+    them. That keeps the value order inside the scheme and makes the order total. Ties (no evidence at all) fall
+    back to ranking whole schemes: the one most pages use first, then the scheme of the most recently dated page.
+    Pages naming no release come last.
     """
     identity = {r["id"]: catalog_titles.release_identity(r["version"], r["build"]) for r in rows}
+    stamps = {r["id"]: _stamp(r["lastmod"]) for r in rows}
+    dated = sorted((s, i) for i, s in stamps.items() if s is not None)
+    in_batch: set[str] = set()
+    run: list[str] = []
+    for index, (stamp, entry) in enumerate(dated):
+        if run and stamp - dated[index - 1][0] > GAME_BATCH_SECONDS:
+            in_batch.update(run if len(run) >= GAME_BATCH_PAGES else ())
+            run = []
+        run.append(entry)
+    in_batch.update(run if len(run) >= GAME_BATCH_PAGES else ())
+    evidence: dict[str, int] = {}
+    for row in rows:
+        entry, stamp = row["id"], stamps[row["id"]]
+        scheme = identity[entry][0]
+        date = (_version_date(row["version"]) if scheme == "date"
+                else _clock_date(clock, row["build"]) if scheme == "build" else None)
+        trusted = stamp is not None and row["lastmod"][:16] not in batches and entry not in in_batch
+        if scheme == "date" and date is not None:  # the release's own day, in its name
+            evidence[entry] = date
+        elif trusted and stamp is not None:
+            # a heading that names the slug's own build proves an old page: its late lastmod is a re-date
+            evidence[entry] = min(stamp, date + CLOCK_LATE) if date is not None and _stale(row) else stamp
+        elif date is not None:
+            evidence[entry] = date
     stats: dict[str, list] = {}
     for row in rows:
         scheme = identity[row["id"]][0]
@@ -169,23 +273,41 @@ def _rank_keys(rows) -> dict[str, str]:
             stats[scheme] = (count + 1, max(newest, row["lastmod"]))
     order = sorted(stats, key=lambda scheme: (stats[scheme][0], stats[scheme][1], scheme), reverse=True)
     rank = {scheme: len(order) - index for index, scheme in enumerate(order)}
-    # ' ' sorts below '.', '0'-'9' and 'a'-'z': a shorter value ("1") is older than its extension ("1.2")
-    return {
-        r["id"]: f"{rank.get(identity[r['id']][0], 0)} {identity[r['id']][1]} {r['lastmod']} {r['id']}"
-        for r in rows
-    }
+    keys: dict[str, str] = {}
+    for scheme in order:
+        pages = sorted((r for r in rows if identity[r["id"]][0] == scheme), key=lambda r: identity[r["id"]][1])
+        releases = [(value, list(group)) for value, group in
+                    itertools.groupby(pages, key=lambda r: identity[r["id"]][1])]  # one release, maybe several pages
+        dates = [min((evidence[r["id"]] for r in group if r["id"] in evidence), default=None)
+                 for _value, group in releases]
+        ceiling: list[int | None] = [None] * len(releases)  # the earliest evidence of this or any higher release
+        for index in range(len(releases) - 1, -1, -1):
+            above = ceiling[index + 1] if index + 1 < len(releases) else None
+            ceiling[index] = min((d for d in (dates[index], above) if d is not None), default=None)
+        floor = 0  # the latest evidence of the lower releases
+        for (value, group), date, cap in zip(releases, dates, ceiling, strict=True):
+            # an undated release sits as low as the releases around it allow, above every dated one at the floor
+            when = floor if cap is None else cap if date is not None else min(floor, cap)
+            floor = max(floor, date or 0)
+            for row in group:
+                # ' ' sorts below '.', '0'-'9' and 'a'-'z': a shorter value ("1") is older than its extension
+                keys[row["id"]] = f"1 {when:012d} {rank[scheme]} {value} {row['lastmod']} {row['id']}"
+    for row in rows:
+        keys.setdefault(row["id"], f"0 {row['lastmod']} {row['id']}")
+    return keys
 
 
 def _newer(a, b) -> bool:
-    """True when page `a` is a strictly newer release than page `b` of the same game.
+    """True when page `a` is a strictly newer release than page `b` of the same game (rows with rank_key).
 
-    Same scheme: strictly higher build or version. No comparable identity: strictly later lastmod.
+    The same release twice (a re-dated copy) is never newer. Two releases follow the game's own order
+    (_rank_keys); a page naming no release compares by lastmod alone.
     """
-    scheme_a, value_a = catalog_titles.release_identity(a["version"], a["build"])
-    scheme_b, value_b = catalog_titles.release_identity(b["version"], b["build"])
-    if scheme_a and scheme_a == scheme_b:
-        return value_a > value_b
-    return a["lastmod"] > b["lastmod"]
+    release_a = catalog_titles.release_identity(a["version"], a["build"])
+    release_b = catalog_titles.release_identity(b["version"], b["build"])
+    if not release_a[0] or not release_b[0]:
+        return a["lastmod"] > b["lastmod"]
+    return release_a != release_b and a["rank_key"] > b["rank_key"]
 
 
 def _iso_date(lastmod: str) -> str:
@@ -883,7 +1005,7 @@ class CatalogService:
 
     def _regroup(self, conn, keys) -> None:
         """Recompute the games rows of `keys` (None: every key) from their pages; artwork is kept."""
-        select = "SELECT id, game_key, game_title, title_verified, lastmod, version, build, label FROM entries"
+        select = "SELECT id, url, game_key, game_title, title_verified, lastmod, version, build, label FROM entries"
         if keys is None:
             rows = conn.execute(select).fetchall()
         else:
@@ -895,10 +1017,11 @@ class CatalogService:
         groups: dict[str, list] = {}
         for row in rows:
             groups.setdefault(row["game_key"], []).append(row)
+        batches, clock = _order_evidence(conn)
         values = []
         ranks: list[tuple[str, str]] = []
         for key, items in groups.items():
-            rank = _rank_keys(items)
+            rank = _rank_keys(items, batches, clock)
             ranks.extend((value, entry) for entry, value in rank.items())
             latest = max(items, key=lambda r: rank[r["id"]])
             verified = [r for r in items if r["title_verified"]]
@@ -964,7 +1087,8 @@ class CatalogService:
             for start in range(0, len(ids), _CHUNK):
                 part = ids[start:start + _CHUNK]
                 for row in conn.execute(
-                    f"SELECT id, lastmod, version, build, label FROM entries WHERE id IN ({','.join('?' * len(part))})",
+                    f"SELECT id, lastmod, version, build, label, rank_key FROM entries "
+                    f"WHERE id IN ({','.join('?' * len(part))})",
                     part,
                 ):
                     pages[row["id"]] = row

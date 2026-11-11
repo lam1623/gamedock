@@ -1,0 +1,1504 @@
+{
+ "sample": "random.seed(16); random.sample(order-own.json changed, 20)",
+ "checks": [
+  {
+   "game": "mortalglory",
+   "pages": 3,
+   "appid": "1097530",
+   "old": {
+    "slug": "mortal-glory-build-15102799-free-download",
+    "label": "Build 15102799",
+    "scheme": "build",
+    "lastmod": "2026-08-27T11:16:24+00:00",
+    "site_batch": true,
+    "clock_date": "2024-07-27",
+    "evidence_date": "2024-07-27",
+    "heading": ""
+   },
+   "new": {
+    "slug": "mortal-glory-v1-8-1-free-download",
+    "label": "v1.8.1",
+    "scheme": "dotted",
+    "lastmod": "2025-08-13T09:07:47+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2025-08-13",
+    "heading": "Mortal Glory v1.8.1 Free Online Steam Games for PC"
+   },
+   "news_items": 44,
+   "news_newest": [
+    [
+     "2025-09-22",
+     "Mortal Glory & No Time To Loot 2025"
+    ],
+    [
+     "2024-12-07",
+     "Announcing ROGUEBOUND PIRATES"
+    ],
+    [
+     "2024-08-07",
+     "Mortal Glory 2 DLC released"
+    ]
+   ],
+   "news_mentions": [
+    [
+     "2024-07-21",
+     "Update 1.8.1"
+    ]
+   ]
+  },
+  {
+   "game": "rootsofyggdrasil",
+   "pages": 8,
+   "appid": "2071430",
+   "old": {
+    "slug": "roots-of-yggdrasil-build-15878562-free-download",
+    "label": "Build 15878562",
+    "scheme": "build",
+    "lastmod": "2026-09-06T07:11:43+00:00",
+    "site_batch": true,
+    "clock_date": "2024-10-01",
+    "evidence_date": "2024-10-01",
+    "heading": ""
+   },
+   "new": {
+    "slug": "roots-of-yggdrasil-v1-2-p2p-free-download",
+    "label": "v1.2",
+    "scheme": "dotted",
+    "lastmod": "2025-01-09T00:16:02+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2025-01-09",
+    "heading": "Roots of Yggdrasil v1.2-P2P Free Online Steam Games for PC"
+   },
+   "news_items": 58,
+   "news_newest": [
+    [
+     "2026-02-19",
+     "A New Manavoid Game Has Been Revealed"
+    ],
+    [
+     "2025-06-02",
+     "Turn Based Thursday Fest - Selection + Discount!"
+    ],
+    [
+     "2025-02-17",
+     "The Quebec Games Celebration festival is here!❄️"
+    ]
+   ],
+   "news_mentions": [
+    [
+     "2024-09-30",
+     "Update 1.2 - Hotfix 2"
+    ],
+    [
+     "2024-09-23",
+     "Update 1.2 - Hotfix 1"
+    ],
+    [
+     "2024-09-20",
+     "Update 1.2 - Community Improvements"
+    ]
+   ]
+  },
+  {
+   "game": "saleblazers",
+   "pages": 40,
+   "appid": "1419850",
+   "old": {
+    "slug": "saleblazers-v0-21-0-5-free-download",
+    "label": "v0.21.0.5",
+    "scheme": "dotted",
+    "lastmod": "2026-09-06T07:11:43+00:00",
+    "site_batch": true,
+    "clock_date": "",
+    "evidence_date": "2026-05-24",
+    "heading": ""
+   },
+   "new": {
+    "slug": "saleblazers-build-23919265-free-download",
+    "label": "Build 23919265",
+    "scheme": "build",
+    "lastmod": "2026-09-26T14:39:38+00:00",
+    "site_batch": false,
+    "clock_date": "2026-06-14",
+    "evidence_date": "2026-09-26",
+    "heading": "Saleblazers Free Download (v0.21.3.4)"
+   },
+   "news_items": 200,
+   "news_newest": [
+    [
+     "2026-10-31",
+     "EXPERIMENTAL UPDATE #1"
+    ],
+    [
+     "2026-10-13",
+     "Hotfix v0.21.3.6"
+    ],
+    [
+     "2026-10-06",
+     "Chef Origin Developer Stream + Bug Fixes: Hotfix v0.21.3.5"
+    ]
+   ],
+   "news_mentions": []
+  },
+  {
+   "game": "ittakestwo",
+   "pages": 4,
+   "appid": "1426210",
+   "old": {
+    "slug": "it-takes-two-v1-0-04-repack-free-download-vi129",
+    "label": "v1.0.04",
+    "scheme": "dotted",
+    "lastmod": "2026-08-27T11:16:24+00:00",
+    "site_batch": true,
+    "clock_date": "",
+    "evidence_date": "",
+    "heading": ""
+   },
+   "new": {
+    "slug": "it-takes-two-v20241213-p2p-free-download-vi501",
+    "label": "v20241213",
+    "scheme": "date",
+    "lastmod": "2025-10-15T15:33:59+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2024-12-13",
+    "heading": ""
+   },
+   "news_items": 152,
+   "news_newest": [
+    [
+     "2026-10-15",
+     "It Takes Two, одна из лучших кооперативных игр, добралась до Switch 2 - владельцы Switch могут бесплатно обновиться"
+    ],
+    [
+     "2026-10-15",
+     "It Takes Two now has cross-platform play!"
+    ],
+    [
+     "2026-10-15",
+     "Hazelight Collection Out Now"
+    ]
+   ],
+   "news_mentions": []
+  },
+  {
+   "game": "perennialorder",
+   "pages": 7,
+   "appid": "1411020",
+   "old": {
+    "slug": "perennial-order-v1-0-3-0xdeadcode-free-download",
+    "label": "v1.0.3",
+    "scheme": "dotted",
+    "lastmod": "2026-09-06T07:11:43+00:00",
+    "site_batch": true,
+    "clock_date": "",
+    "evidence_date": "2025-01-23",
+    "heading": ""
+   },
+   "new": {
+    "slug": "perennial-order-build-16825804-free-download-2",
+    "label": "Build 16825804",
+    "scheme": "build",
+    "lastmod": "2025-12-26T09:51:40+00:00",
+    "site_batch": false,
+    "clock_date": "2024-12-26",
+    "evidence_date": "2025-12-26",
+    "heading": ""
+   },
+   "news_items": 25,
+   "news_newest": [
+    [
+     "2026-07-19",
+     "Thank you for 600+ reviews 93% positive!"
+    ],
+    [
+     "2025-09-05",
+     "Perennial Order Celebrates One-year Anniversary!"
+    ],
+    [
+     "2025-08-29",
+     "Perennial Order - Patch 1.0.4"
+    ]
+   ],
+   "news_mentions": [
+    [
+     "2024-09-19",
+     "Patch notes for Version 1.0.3"
+    ]
+   ]
+  },
+  {
+   "game": "gift",
+   "pages": 5,
+   "appid": "",
+   "old": {
+    "slug": "gift-free-download-v2024-05-08",
+    "label": "v2024.05.08",
+    "scheme": "dotted",
+    "lastmod": "2024-05-09T21:15:38+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2024-05-09",
+    "heading": ""
+   },
+   "new": {
+    "slug": "gift-build-14579595-free-download",
+    "label": "Build 14579595",
+    "scheme": "build",
+    "lastmod": "2026-08-27T11:16:24+00:00",
+    "site_batch": true,
+    "clock_date": "2024-06-04",
+    "evidence_date": "2024-06-04",
+    "heading": ""
+   }
+  },
+  {
+   "game": "reentryanorbitalsimulator",
+   "pages": 12,
+   "appid": "",
+   "old": {
+    "slug": "reentry-an-orbital-simulator-build-22317438-free-download",
+    "label": "Build 22317438",
+    "scheme": "build",
+    "lastmod": "2026-03-13T17:06:37+00:00",
+    "site_batch": false,
+    "clock_date": "2026-03-15",
+    "evidence_date": "2026-03-13",
+    "heading": ""
+   },
+   "new": {
+    "slug": "reentry-an-orbital-simulator-v1-0-84-free-download",
+    "label": "v1.0.84",
+    "scheme": "dotted",
+    "lastmod": "2026-08-23T16:35:30+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2026-08-23",
+    "heading": ""
+   }
+  },
+  {
+   "game": "academylovesagatennisangelsex",
+   "pages": 4,
+   "appid": "3099640",
+   "old": {
+    "slug": "academy-love-saga-tennis-angels-ex-build-18385933-free-download",
+    "label": "Build 18385933",
+    "scheme": "build",
+    "lastmod": "2025-05-10T13:47:43+00:00",
+    "site_batch": false,
+    "clock_date": "2025-05-06",
+    "evidence_date": "2025-05-10",
+    "heading": ""
+   },
+   "new": {
+    "slug": "academy-love-saga-tennis-angels-ex-v1-10-free-download",
+    "label": "v1.10",
+    "scheme": "dotted",
+    "lastmod": "2025-08-25T11:13:06+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2025-08-25",
+    "heading": ""
+   },
+   "news_items": 16,
+   "news_newest": [
+    [
+     "2026-07-31",
+     "Double the Passion: Tennis Angels EX x Hotel Tales Exclusive Bundle Release!"
+    ],
+    [
+     "2026-06-12",
+     "Hot Bundle: Aerisetta x Tora Creatives"
+    ],
+    [
+     "2026-01-23",
+     "🎁 NEW BUNDLE IS LIVE! 🎁"
+    ]
+   ],
+   "news_mentions": []
+  },
+  {
+   "game": "paradiselust",
+   "pages": 7,
+   "appid": "1427860",
+   "old": {
+    "slug": "paradise-lust-v1-1-5n-free-download",
+    "label": "v1.1.5n",
+    "scheme": "dotted",
+    "lastmod": "2025-09-12T12:39:39+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2025-09-12",
+    "heading": ""
+   },
+   "new": {
+    "slug": "paradise-lust-build-23247944-free-download",
+    "label": "Build 23247944",
+    "scheme": "build",
+    "lastmod": "2026-08-27T11:16:24+00:00",
+    "site_batch": true,
+    "clock_date": "2026-05-17",
+    "evidence_date": "2026-05-17",
+    "heading": ""
+   },
+   "news_items": 56,
+   "news_newest": [
+    [
+     "2026-05-15",
+     "Hotfix 1.1.5t"
+    ],
+    [
+     "2026-05-14",
+     "Sinners Landing: Bane of Passion Is Now Available in Early Access"
+    ],
+    [
+     "2025-09-11",
+     "Hotfix 1.1.5n"
+    ]
+   ],
+   "news_mentions": [
+    [
+     "2025-09-11",
+     "Hotfix 1.1.5n"
+    ]
+   ]
+  },
+  {
+   "game": "wanderstop",
+   "pages": 8,
+   "appid": "1299460",
+   "old": {
+    "slug": "wanderstop-build-18352510-free-download",
+    "label": "Build 18352510",
+    "scheme": "build",
+    "lastmod": "2025-06-14T14:30:24+00:00",
+    "site_batch": false,
+    "clock_date": "2025-05-06",
+    "evidence_date": "2025-06-14",
+    "heading": ""
+   },
+   "new": {
+    "slug": "wanderstop-v15559-free-download",
+    "label": "v15559",
+    "scheme": "number",
+    "lastmod": "2026-02-09T14:00:48+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2026-02-09",
+    "heading": "Wanderstop v15559 Free Online Steam Games for PC"
+   },
+   "news_items": 16,
+   "news_newest": [
+    [
+     "2026-03-28",
+     "A year on from launching Wanderstop, Ivy Road are closing their doors after struggling to fund their next game"
+    ],
+    [
+     "2025-11-26",
+     "Nominate Wanderstop for The Steam Awards!"
+    ],
+    [
+     "2025-05-12",
+     "Steam Verification, Fanart, and an Award!"
+    ]
+   ],
+   "news_mentions": []
+  },
+  {
+   "game": "hookahhaze",
+   "pages": 4,
+   "appid": "2470300",
+   "old": {
+    "slug": "hookah-haze-build-14939645-free-download",
+    "label": "Build 14939645",
+    "scheme": "build",
+    "lastmod": "2026-09-06T07:11:42+00:00",
+    "site_batch": true,
+    "clock_date": "2024-07-07",
+    "evidence_date": "2024-07-07",
+    "heading": ""
+   },
+   "new": {
+    "slug": "hookah-haze-v1-0-3-p2p-free-download",
+    "label": "v1.0.3",
+    "scheme": "dotted",
+    "lastmod": "2024-08-30T05:58:34+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2024-08-30",
+    "heading": ""
+   },
+   "news_items": 21,
+   "news_newest": [
+    [
+     "2026-07-24",
+     "\"Hookah Haze\" × \"Yani Neko\" Cross-Promotion Video Out Now!"
+    ],
+    [
+     "2026-03-19",
+     "Chill with You : Lo-Fi Story × Hookah Haze Bundle Now Available!"
+    ],
+    [
+     "2025-10-03",
+     "Participating in the \"Indie Girls Story Bundle\"!"
+    ]
+   ],
+   "news_mentions": [
+    [
+     "2024-08-28",
+     "1.0.3 Update Notice"
+    ]
+   ]
+  },
+  {
+   "game": "gravitycircuit",
+   "pages": 14,
+   "appid": "858710",
+   "old": {
+    "slug": "gravity-circuit-build-15650081-free-download-2",
+    "label": "Build 15650081",
+    "scheme": "build",
+    "lastmod": "2026-10-25T16:40:47+00:00",
+    "site_batch": false,
+    "clock_date": "2024-09-11",
+    "evidence_date": "2024-09-11",
+    "heading": ""
+   },
+   "new": {
+    "slug": "gravity-circuit-v1-2-1-free-download",
+    "label": "v1.2.1",
+    "scheme": "dotted",
+    "lastmod": "2024-10-02T07:01:31+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2024-10-02",
+    "heading": ""
+   },
+   "news_items": 73,
+   "news_newest": [
+    [
+     "2026-10-17",
+     "New Preview of the GC2 Soundtrack"
+    ],
+    [
+     "2026-10-15",
+     "Gravity Circuit SEQUEL gets a DEMO!"
+    ],
+    [
+     "2026-07-13",
+     "Gravity Circuit's 3rd Anniversary + New GC2 Music Preview!"
+    ]
+   ],
+   "news_mentions": [
+    [
+     "2024-09-10",
+     "Gravity Circuit - Patch 1.2.1"
+    ]
+   ]
+  },
+  {
+   "game": "twopointhospital",
+   "pages": 5,
+   "appid": "535930",
+   "old": {
+    "slug": "two-point-hospital-v1-30-0-p2p-free-download-vi512",
+    "label": "v1.30.0",
+    "scheme": "dotted",
+    "lastmod": "2025-12-30T09:59:24+00:00",
+    "site_batch": true,
+    "clock_date": "",
+    "evidence_date": "2024-09-25",
+    "heading": ""
+   },
+   "new": {
+    "slug": "two-point-hospital-build-17363660-free-download-vi512",
+    "label": "Build 17363660",
+    "scheme": "build",
+    "lastmod": "2025-12-30T09:59:13+00:00",
+    "site_batch": true,
+    "clock_date": "2025-02-14",
+    "evidence_date": "2025-02-14",
+    "heading": ""
+   },
+   "news_items": 199,
+   "news_newest": [
+    [
+     "2026-11-06",
+     "Two Point Hospital: Full Health Collection вышла со всеми дополнениями"
+    ],
+    [
+     "2026-10-02",
+     "Two Point Franchise Sale 🍂"
+    ],
+    [
+     "2026-08-13",
+     "Bundle Discounts! | SEGA Publisher Sale"
+    ]
+   ],
+   "news_mentions": []
+  },
+  {
+   "game": "geodepths",
+   "pages": 6,
+   "appid": "2206140",
+   "old": {
+    "slug": "geodepths-build-14105769-free-download-2",
+    "label": "Build 14105769",
+    "scheme": "build",
+    "lastmod": "2026-09-06T07:11:42+00:00",
+    "site_batch": true,
+    "clock_date": "2024-04-28",
+    "evidence_date": "2024-04-21",
+    "heading": ""
+   },
+   "new": {
+    "slug": "geodepths-v1-2-152-free-download",
+    "label": "v1.2.152",
+    "scheme": "dotted",
+    "lastmod": "2024-04-25T12:05:15+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2024-04-25",
+    "heading": ""
+   },
+   "news_items": 26,
+   "news_newest": [
+    [
+     "2026-10-19",
+     "Ancient Depths Update - Celebrating 3 Years of GeoDepths"
+    ],
+    [
+     "2026-10-11",
+     "Ancient Depths Arrives October 20th - Try It Now on the Experimental Branch"
+    ],
+    [
+     "2025-03-03",
+     "Fossil Keeper: Dig, assemble, & display dinosaur fossils."
+    ]
+   ],
+   "news_mentions": [
+    [
+     "2024-04-24",
+     "Patch #1 - 1.2.152"
+    ]
+   ]
+  },
+  {
+   "game": "agameaboutfeedingablackhole",
+   "pages": 4,
+   "appid": "3694480",
+   "old": {
+    "slug": "a-game-about-feeding-a-black-hole-build-21305563-free-download-2",
+    "label": "Build 21305563",
+    "scheme": "build",
+    "lastmod": "2026-01-01T12:01:07+00:00",
+    "site_batch": false,
+    "clock_date": "2025-12-30",
+    "evidence_date": "2025-12-27",
+    "heading": ""
+   },
+   "new": {
+    "slug": "a-game-about-feeding-a-black-hole-v1-4-1-free-download",
+    "label": "v1.4.1",
+    "scheme": "dotted",
+    "lastmod": "2026-03-21T12:46:47+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2026-03-21",
+    "heading": ""
+   },
+   "news_items": 31,
+   "news_newest": [
+    [
+     "2026-09-03",
+     "A New Game Mode - Patch 1.8.0"
+    ],
+    [
+     "2026-08-27",
+     "Steam Daily Deal!"
+    ],
+    [
+     "2026-08-26",
+     "The Googly Eye Supporter DLC"
+    ]
+   ],
+   "news_mentions": [
+    [
+     "2026-03-24",
+     "Hotfix #1 - Patch 1.4.1"
+    ]
+   ]
+  },
+  {
+   "game": "kiborg",
+   "pages": 28,
+   "appid": "2405060",
+   "old": {
+    "slug": "kiborg-v20260623-p2p-free-download",
+    "label": "v20260623",
+    "scheme": "date",
+    "lastmod": "2026-09-06T07:11:42+00:00",
+    "site_batch": true,
+    "clock_date": "",
+    "evidence_date": "2026-06-23",
+    "heading": ""
+   },
+   "new": {
+    "slug": "kiborg-build-24655420-free-download",
+    "label": "Build 24655420",
+    "scheme": "build",
+    "lastmod": "2026-09-15T01:28:44+00:00",
+    "site_batch": false,
+    "clock_date": "2026-08-13",
+    "evidence_date": "2026-09-15",
+    "heading": ""
+   },
+   "news_items": 60,
+   "news_newest": [
+    [
+     "2026-10-30",
+     "Kiborg получила BodySplit с женской версией Морган Ли и обновлённой графикой"
+    ],
+    [
+     "2026-10-30",
+     "Body Split update"
+    ],
+    [
+     "2026-10-13",
+     "Создатели экшена Kiborg рассказали о тяжелом финансовом положении и борьбе за выживание"
+    ]
+   ],
+   "news_mentions": []
+  },
+  {
+   "game": "knightsofthechalice2",
+   "pages": 30,
+   "appid": "1233530",
+   "old": {
+    "slug": "knights-of-the-chalice-2-v1-98-free-download",
+    "label": "v1.98",
+    "scheme": "dotted",
+    "lastmod": "2026-03-05T17:01:43+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2026-03-05",
+    "heading": ""
+   },
+   "new": {
+    "slug": "knights-of-the-chalice-2-build-23436539-free-download",
+    "label": "Build 23436539",
+    "scheme": "build",
+    "lastmod": "2026-05-29T20:32:41+00:00",
+    "site_batch": false,
+    "clock_date": "2026-05-30",
+    "evidence_date": "2026-05-29",
+    "heading": ""
+   },
+   "news_items": 75,
+   "news_newest": [
+    [
+     "2026-09-25",
+     "Knights of the Chalice 2 Version 2.02"
+    ],
+    [
+     "2026-07-29",
+     "Knights of the Chalice 2 Version 2.01"
+    ],
+    [
+     "2026-05-27",
+     "Knights of the Chalice 2 Version 2.00"
+    ]
+   ],
+   "news_mentions": [
+    [
+     "2026-02-23",
+     "Knights of the Chalice 2 Version 1.98"
+    ]
+   ]
+  },
+  {
+   "game": "manorlords",
+   "pages": 35,
+   "appid": "1363080",
+   "old": {
+    "slug": "manor-lords-v0-8-065-early-access-free-download",
+    "label": "v0.8.065",
+    "scheme": "dotted",
+    "lastmod": "2026-04-30T03:00:13+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2026-03-31",
+    "heading": ""
+   },
+   "new": {
+    "slug": "manor-lords-build-23801833-free-download",
+    "label": "Build 23801833",
+    "scheme": "build",
+    "lastmod": "2026-11-01T16:31:27+00:00",
+    "site_batch": false,
+    "clock_date": "2026-06-14",
+    "evidence_date": "2026-11-01",
+    "heading": "Manor Lords Free Download (v0.8.109)"
+   },
+   "news_items": 200,
+   "news_newest": [
+    [
+     "2026-11-02",
+     "Manor Lords получила крупное обновление: теперь урожай зависит от сезона, удобрений и севооборота"
+    ],
+    [
+     "2026-11-01",
+     "Manor Lords becomes \"Manure Lords\" in a stinky new update for the medieval city builder"
+    ],
+    [
+     "2026-10-31",
+     "Version 0.8.117 gets promoted to the default branch"
+    ]
+   ],
+   "news_mentions": [
+    [
+     "2026-03-17",
+     "New BETA version is available for testing (0.8.065)"
+    ]
+   ]
+  },
+  {
+   "game": "wildmender",
+   "pages": 10,
+   "appid": "1599330",
+   "old": {
+    "slug": "wildmender-build-14349984-free-download",
+    "label": "Build 14349984",
+    "scheme": "build",
+    "lastmod": "2026-08-27T11:16:24+00:00",
+    "site_batch": true,
+    "clock_date": "2024-05-14",
+    "evidence_date": "2024-05-14",
+    "heading": ""
+   },
+   "new": {
+    "slug": "wildmender-v210d-free-download",
+    "label": "v210d",
+    "scheme": "dotted",
+    "lastmod": "2025-09-17T12:51:11+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2025-09-17",
+    "heading": "Wildmender v210d Free Online Steam Games for PC"
+   },
+   "news_items": 88,
+   "news_newest": [
+    [
+     "2026-08-06",
+     "Wildmender X Talespinner Bundle"
+    ],
+    [
+     "2024-06-27",
+     "Leap into Wildmender with 30% off in the Summer Sale!"
+    ],
+    [
+     "2024-06-20",
+     "Wildmender Giveaway for World Refugee Day 🌏"
+    ]
+   ],
+   "news_mentions": []
+  },
+  {
+   "game": "desvelado",
+   "pages": 3,
+   "appid": "2878710",
+   "old": {
+    "slug": "desvelado-v1-1-1-free-download",
+    "label": "v1.1.1",
+    "scheme": "dotted",
+    "lastmod": "2024-12-27T10:45:53+00:00",
+    "site_batch": false,
+    "clock_date": "",
+    "evidence_date": "2024-12-27",
+    "heading": ""
+   },
+   "new": {
+    "slug": "desvelado-build-18819722-free-download",
+    "label": "Build 18819722",
+    "scheme": "build",
+    "lastmod": "2025-09-15T11:34:19+00:00",
+    "site_batch": false,
+    "clock_date": "2025-06-15",
+    "evidence_date": "2025-09-15",
+    "heading": ""
+   },
+   "news_items": 4,
+   "news_newest": [
+    [
+     "2024-10-21",
+     "v1.1.1"
+    ],
+    [
+     "2024-10-14",
+     "Achivevement Unlock Update v1.1.0!"
+    ],
+    [
+     "2024-08-20",
+     "v1.0.86"
+    ]
+   ],
+   "news_mentions": [
+    [
+     "2024-10-21",
+     "v1.1.1"
+    ]
+   ]
+  }
+ ],
+ "zomboid_asparent": [
+  {
+   "new": "v43.15.3",
+   "new_slug": "project-zomboid-v43-15-3-0xdeadcode-free-download",
+   "new_evidence": "2026-11-10",
+   "old": "Build 22869276",
+   "old_slug": "project-zomboid-build-22869276-free-download"
+  },
+  {
+   "new": "v42.22.2",
+   "new_slug": "project-zomboid-build-23177452-free-download",
+   "new_evidence": "2026-11-10",
+   "old": "Build 22695648",
+   "old_slug": "project-zomboid-build-22695648-free-download"
+  },
+  {
+   "new": "v42.20.4",
+   "new_slug": "project-zomboid-v42-20-4-free-download",
+   "new_evidence": "2026-08-28",
+   "old": "Build 22583186",
+   "old_slug": "project-zomboid-build-22583186-free-download"
+  },
+  {
+   "new": "v42.17.0",
+   "new_slug": "project-zomboid-v42-17-0-0xdeadcode-free-download",
+   "new_evidence": "2026-04-29",
+   "old": "Build 22430415",
+   "old_slug": "project-zomboid-build-22430415-free-download"
+  },
+  {
+   "new": "Build 22869276",
+   "new_slug": "project-zomboid-build-22869276-free-download",
+   "new_evidence": "2026-04-19",
+   "old": "Build 22398652",
+   "old_slug": "project-zomboid-build-22398652-free-download"
+  },
+  {
+   "new": "Build 22695648",
+   "new_slug": "project-zomboid-build-22695648-free-download",
+   "new_evidence": "2026-04-08",
+   "old": "Build 22296185",
+   "old_slug": "project-zomboid-build-22296185-free-download"
+  },
+  {
+   "new": "Build 22583186",
+   "new_slug": "project-zomboid-build-22583186-free-download",
+   "new_evidence": "2026-03-29",
+   "old": "Build 22278617",
+   "old_slug": "project-zomboid-build-22278617-free-download"
+  },
+  {
+   "new": "Build 22430415",
+   "new_slug": "project-zomboid-build-22430415-free-download",
+   "new_evidence": "2026-03-22",
+   "old": "Build 22262693",
+   "old_slug": "project-zomboid-build-22262693-free-download"
+  },
+  {
+   "new": "Build 22398652",
+   "new_slug": "project-zomboid-build-22398652-free-download",
+   "new_evidence": "2026-03-15",
+   "old": "Build 21984260",
+   "old_slug": "project-zomboid-build-21984260-free-download"
+  },
+  {
+   "new": "Build 22296185",
+   "new_slug": "project-zomboid-build-22296185-free-download",
+   "new_evidence": "2026-03-08",
+   "old": "Build 21952923",
+   "old_slug": "project-zomboid-build-21952923-free-download"
+  },
+  {
+   "new": "Build 22278617",
+   "new_slug": "project-zomboid-build-22278617-free-download",
+   "new_evidence": "2026-03-08",
+   "old": "Build 21554219",
+   "old_slug": "project-zomboid-build-21554219-free-download"
+  },
+  {
+   "new": "Build 22262693",
+   "new_slug": "project-zomboid-build-22262693-free-download",
+   "new_evidence": "2026-03-08",
+   "old": "Build 21238897",
+   "old_slug": "project-zomboid-build-21238897-free-download"
+  },
+  {
+   "new": "Build 21984260",
+   "new_slug": "project-zomboid-build-21984260-free-download",
+   "new_evidence": "2026-02-16",
+   "old": "Build 21143674",
+   "old_slug": "project-zomboid-build-21143674-free-download"
+  },
+  {
+   "new": "Build 21952923",
+   "new_slug": "project-zomboid-build-21952923-free-download",
+   "new_evidence": "2026-02-16",
+   "old": "Build 20494977",
+   "old_slug": "project-zomboid-build-20494977-free-download"
+  },
+  {
+   "new": "Build 21554219",
+   "new_slug": "project-zomboid-build-21554219-free-download",
+   "new_evidence": "2026-01-19",
+   "old": "Build 20469204",
+   "old_slug": "project-zomboid-build-20469204-free-download"
+  },
+  {
+   "new": "Build 21238897",
+   "new_slug": "project-zomboid-build-21238897-free-download",
+   "new_evidence": "2025-12-20",
+   "old": "Build 20438278",
+   "old_slug": "project-zomboid-build-20438278-free-download"
+  },
+  {
+   "new": "Build 21143674",
+   "new_slug": "project-zomboid-build-21143674-free-download",
+   "new_evidence": "2025-12-12",
+   "old": "Build 20214914",
+   "old_slug": "project-zomboid-build-20214914-free-download"
+  },
+  {
+   "new": "v42.14.1",
+   "new_slug": "project-zomboid-v42-14-1-0xdeadcode-free-download",
+   "new_evidence": "2025-12-12",
+   "old": "Build 20125209",
+   "old_slug": "project-zomboid-build-20125209-free-download"
+  },
+  {
+   "new": "v42.13.1",
+   "new_slug": "project-zomboid-v42-13-1-0xdeadcode-free-download",
+   "new_evidence": "2025-12-12",
+   "old": "Build 19473706",
+   "old_slug": "project-zomboid-build-19473706-free-download"
+  },
+  {
+   "new": "v42.13.0",
+   "new_slug": "project-zomboid-v42-13-0-0xdeadcode-free-download",
+   "new_evidence": "2025-12-12",
+   "old": "Build 19046763",
+   "old_slug": "project-zomboid-build-19046763-free-download"
+  },
+  {
+   "new": "Build 20494977",
+   "new_slug": "project-zomboid-build-20494977-free-download",
+   "new_evidence": "2025-11-01",
+   "old": "Build 18810648",
+   "old_slug": "project-zomboid-build-18810648-free-download"
+  },
+  {
+   "new": "Build 20469204",
+   "new_slug": "project-zomboid-build-20469204-free-download",
+   "new_evidence": "2025-10-22",
+   "old": "Build 18548069",
+   "old_slug": "project-zomboid-build-18548069-free-download"
+  },
+  {
+   "new": "Build 20438278",
+   "new_slug": "project-zomboid-build-20438278-free-download",
+   "new_evidence": "2025-10-21",
+   "old": "Build 18007835",
+   "old_slug": "project-zomboid-build-18007835-free-download"
+  },
+  {
+   "new": "Build 20214914",
+   "new_slug": "project-zomboid-build-20214914-free-download",
+   "new_evidence": "2025-10-03",
+   "old": "Build 17812295",
+   "old_slug": "project-zomboid-build-17812295-free-download"
+  },
+  {
+   "new": "Build 20125209",
+   "new_slug": "project-zomboid-build-20125209-free-download",
+   "new_evidence": "2025-09-26",
+   "old": "Build 17693727",
+   "old_slug": "project-zomboid-build-17693727-free-download"
+  },
+  {
+   "new": "v42.11",
+   "new_slug": "project-zomboid-v42-11-free-download",
+   "new_evidence": "2025-09-02",
+   "old": "Build 17669940",
+   "old_slug": "project-zomboid-build-17669940-free-download"
+  },
+  {
+   "new": "Build 19473706",
+   "new_slug": "project-zomboid-build-19473706-free-download",
+   "new_evidence": "2025-08-06",
+   "old": "Build 17594242",
+   "old_slug": "project-zomboid-build-17594242-free-download"
+  },
+  {
+   "new": "Build 19046763",
+   "new_slug": "project-zomboid-build-19046763-free-download",
+   "new_evidence": "2025-07-01",
+   "old": "Build 17587608",
+   "old_slug": "project-zomboid-build-17587608-free-download"
+  },
+  {
+   "new": "Build 18810648",
+   "new_slug": "project-zomboid-build-18810648-free-download",
+   "new_evidence": "2025-06-11",
+   "old": "Build 17342164",
+   "old_slug": "project-zomboid-build-17342164-free-download"
+  },
+  {
+   "new": "Build 18548069",
+   "new_slug": "project-zomboid-build-18548069-free-download",
+   "new_evidence": "2025-05-23",
+   "old": "Build 17323477",
+   "old_slug": "project-zomboid-build-17323477-free-download"
+  },
+  {
+   "new": "Build 18007835",
+   "new_slug": "project-zomboid-build-18007835-free-download",
+   "new_evidence": "2025-04-08",
+   "old": "Build 17147957",
+   "old_slug": "project-zomboid-build-17147957-free-download"
+  },
+  {
+   "new": "Build 17812295",
+   "new_slug": "project-zomboid-build-17812295-free-download",
+   "new_evidence": "2025-03-25",
+   "old": "Build 17099783",
+   "old_slug": "project-zomboid-build-17099783-free-download"
+  },
+  {
+   "new": "Build 17693727",
+   "new_slug": "project-zomboid-build-17693727-free-download",
+   "new_evidence": "2025-03-14",
+   "old": "Build 17077174",
+   "old_slug": "project-zomboid-build-17077174-free-download"
+  },
+  {
+   "new": "Build 17669940",
+   "new_slug": "project-zomboid-build-17669940-free-download",
+   "new_evidence": "2025-03-12",
+   "old": "Build 16819420",
+   "old_slug": "project-zomboid-build-16819420-free-download"
+  },
+  {
+   "new": "Build 17594242",
+   "new_slug": "project-zomboid-build-17594242-free-download",
+   "new_evidence": "2025-03-06",
+   "old": "Build 16526698",
+   "old_slug": "project-zomboid-build-16526698-free-download"
+  },
+  {
+   "new": "Build 17587608",
+   "new_slug": "project-zomboid-build-17587608-free-download",
+   "new_evidence": "2025-03-05",
+   "old": "v43.15.3",
+   "old_slug": "project-zomboid-v43-15-3-0xdeadcode-free-download"
+  },
+  {
+   "new": "Build 17342164",
+   "new_slug": "project-zomboid-build-17342164-free-download",
+   "new_evidence": "2025-02-15",
+   "old": "v42.22.2",
+   "old_slug": "project-zomboid-build-23177452-free-download"
+  },
+  {
+   "new": "Build 17323477",
+   "new_slug": "project-zomboid-build-17323477-free-download",
+   "new_evidence": "2025-02-13",
+   "old": "v42.20.4",
+   "old_slug": "project-zomboid-v42-20-4-free-download"
+  },
+  {
+   "new": "v42.2.0",
+   "new_slug": "project-zomboid-v42-2-0-free-download",
+   "new_evidence": "2025-02-12",
+   "old": "v42.17.0",
+   "old_slug": "project-zomboid-v42-17-0-0xdeadcode-free-download"
+  },
+  {
+   "new": "Build 17147957",
+   "new_slug": "project-zomboid-build-17147957-free-download",
+   "new_evidence": "2025-01-28",
+   "old": "v42.14.1",
+   "old_slug": "project-zomboid-v42-14-1-0xdeadcode-free-download"
+  },
+  {
+   "new": "Build 17099783",
+   "new_slug": "project-zomboid-build-17099783-free-download",
+   "new_evidence": "2025-01-24",
+   "old": "v42.13.1",
+   "old_slug": "project-zomboid-v42-13-1-0xdeadcode-free-download"
+  },
+  {
+   "new": "Build 17077174",
+   "new_slug": "project-zomboid-build-17077174-free-download",
+   "new_evidence": "2025-01-23",
+   "old": "v42.13.0",
+   "old_slug": "project-zomboid-v42-13-0-0xdeadcode-free-download"
+  },
+  {
+   "new": "v42.0.2",
+   "new_slug": "project-zomboid-v42-0-2-free-download",
+   "new_evidence": "2024-12-28",
+   "old": "v42.11",
+   "old_slug": "project-zomboid-v42-11-free-download"
+  },
+  {
+   "new": "Build 16819420",
+   "new_slug": "project-zomboid-build-16819420-free-download",
+   "new_evidence": "2024-12-22",
+   "old": "v42.2.0",
+   "old_slug": "project-zomboid-v42-2-0-free-download"
+  },
+  {
+   "new": "Build 16526698",
+   "new_slug": "project-zomboid-build-16526698-free-download",
+   "new_evidence": "2024-12-18",
+   "old": "v42.0.2",
+   "old_slug": "project-zomboid-v42-0-2-free-download"
+  },
+  {
+   "new": "(none)",
+   "new_slug": "project-zomboid-free-download-vi12",
+   "new_evidence": "",
+   "old": "(none)",
+   "old_slug": "project-zomboid-free-download-vi12"
+  }
+ ],
+ "zomboid_own": [
+  {
+   "new": "Build 23177452",
+   "new_slug": "project-zomboid-build-23177452-free-download",
+   "new_evidence": "2026-11-10",
+   "old": "Build 23177452",
+   "old_slug": "project-zomboid-build-23177452-free-download"
+  },
+  {
+   "new": "v43.15.3",
+   "new_slug": "project-zomboid-v43-15-3-0xdeadcode-free-download",
+   "new_evidence": "2026-08-28",
+   "old": "Build 22869276",
+   "old_slug": "project-zomboid-build-22869276-free-download"
+  },
+  {
+   "new": "v42.20.4",
+   "new_slug": "project-zomboid-v42-20-4-free-download",
+   "new_evidence": "2026-08-28",
+   "old": "Build 22695648",
+   "old_slug": "project-zomboid-build-22695648-free-download"
+  },
+  {
+   "new": "v42.17.0",
+   "new_slug": "project-zomboid-v42-17-0-0xdeadcode-free-download",
+   "new_evidence": "2026-04-29",
+   "old": "Build 22583186",
+   "old_slug": "project-zomboid-build-22583186-free-download"
+  },
+  {
+   "new": "Build 22869276",
+   "new_slug": "project-zomboid-build-22869276-free-download",
+   "new_evidence": "2026-04-19",
+   "old": "Build 22430415",
+   "old_slug": "project-zomboid-build-22430415-free-download"
+  },
+  {
+   "new": "Build 22695648",
+   "new_slug": "project-zomboid-build-22695648-free-download",
+   "new_evidence": "2026-04-08",
+   "old": "Build 22398652",
+   "old_slug": "project-zomboid-build-22398652-free-download"
+  },
+  {
+   "new": "Build 22583186",
+   "new_slug": "project-zomboid-build-22583186-free-download",
+   "new_evidence": "2026-03-29",
+   "old": "Build 22296185",
+   "old_slug": "project-zomboid-build-22296185-free-download"
+  },
+  {
+   "new": "Build 22430415",
+   "new_slug": "project-zomboid-build-22430415-free-download",
+   "new_evidence": "2026-03-22",
+   "old": "Build 22278617",
+   "old_slug": "project-zomboid-build-22278617-free-download"
+  },
+  {
+   "new": "Build 22398652",
+   "new_slug": "project-zomboid-build-22398652-free-download",
+   "new_evidence": "2026-03-15",
+   "old": "Build 22262693",
+   "old_slug": "project-zomboid-build-22262693-free-download"
+  },
+  {
+   "new": "Build 22296185",
+   "new_slug": "project-zomboid-build-22296185-free-download",
+   "new_evidence": "2026-03-08",
+   "old": "Build 21984260",
+   "old_slug": "project-zomboid-build-21984260-free-download"
+  },
+  {
+   "new": "Build 22278617",
+   "new_slug": "project-zomboid-build-22278617-free-download",
+   "new_evidence": "2026-03-08",
+   "old": "Build 21952923",
+   "old_slug": "project-zomboid-build-21952923-free-download"
+  },
+  {
+   "new": "Build 22262693",
+   "new_slug": "project-zomboid-build-22262693-free-download",
+   "new_evidence": "2026-03-08",
+   "old": "Build 21554219",
+   "old_slug": "project-zomboid-build-21554219-free-download"
+  },
+  {
+   "new": "Build 21984260",
+   "new_slug": "project-zomboid-build-21984260-free-download",
+   "new_evidence": "2026-02-16",
+   "old": "Build 21238897",
+   "old_slug": "project-zomboid-build-21238897-free-download"
+  },
+  {
+   "new": "Build 21952923",
+   "new_slug": "project-zomboid-build-21952923-free-download",
+   "new_evidence": "2026-02-16",
+   "old": "Build 21143674",
+   "old_slug": "project-zomboid-build-21143674-free-download"
+  },
+  {
+   "new": "Build 21554219",
+   "new_slug": "project-zomboid-build-21554219-free-download",
+   "new_evidence": "2026-01-19",
+   "old": "Build 20494977",
+   "old_slug": "project-zomboid-build-20494977-free-download"
+  },
+  {
+   "new": "Build 21238897",
+   "new_slug": "project-zomboid-build-21238897-free-download",
+   "new_evidence": "2025-12-20",
+   "old": "Build 20469204",
+   "old_slug": "project-zomboid-build-20469204-free-download"
+  },
+  {
+   "new": "Build 21143674",
+   "new_slug": "project-zomboid-build-21143674-free-download",
+   "new_evidence": "2025-12-12",
+   "old": "Build 20438278",
+   "old_slug": "project-zomboid-build-20438278-free-download"
+  },
+  {
+   "new": "v42.14.1",
+   "new_slug": "project-zomboid-v42-14-1-0xdeadcode-free-download",
+   "new_evidence": "2025-12-12",
+   "old": "Build 20214914",
+   "old_slug": "project-zomboid-build-20214914-free-download"
+  },
+  {
+   "new": "v42.13.1",
+   "new_slug": "project-zomboid-v42-13-1-0xdeadcode-free-download",
+   "new_evidence": "2025-12-12",
+   "old": "Build 20125209",
+   "old_slug": "project-zomboid-build-20125209-free-download"
+  },
+  {
+   "new": "v42.13.0",
+   "new_slug": "project-zomboid-v42-13-0-0xdeadcode-free-download",
+   "new_evidence": "2025-12-12",
+   "old": "Build 19473706",
+   "old_slug": "project-zomboid-build-19473706-free-download"
+  },
+  {
+   "new": "Build 20494977",
+   "new_slug": "project-zomboid-build-20494977-free-download",
+   "new_evidence": "2025-11-01",
+   "old": "Build 19046763",
+   "old_slug": "project-zomboid-build-19046763-free-download"
+  },
+  {
+   "new": "Build 20469204",
+   "new_slug": "project-zomboid-build-20469204-free-download",
+   "new_evidence": "2025-10-22",
+   "old": "Build 18810648",
+   "old_slug": "project-zomboid-build-18810648-free-download"
+  },
+  {
+   "new": "Build 20438278",
+   "new_slug": "project-zomboid-build-20438278-free-download",
+   "new_evidence": "2025-10-21",
+   "old": "Build 18548069",
+   "old_slug": "project-zomboid-build-18548069-free-download"
+  },
+  {
+   "new": "Build 20214914",
+   "new_slug": "project-zomboid-build-20214914-free-download",
+   "new_evidence": "2025-10-03",
+   "old": "Build 18007835",
+   "old_slug": "project-zomboid-build-18007835-free-download"
+  },
+  {
+   "new": "Build 20125209",
+   "new_slug": "project-zomboid-build-20125209-free-download",
+   "new_evidence": "2025-09-26",
+   "old": "Build 17812295",
+   "old_slug": "project-zomboid-build-17812295-free-download"
+  },
+  {
+   "new": "v42.11",
+   "new_slug": "project-zomboid-v42-11-free-download",
+   "new_evidence": "2025-09-02",
+   "old": "Build 17693727",
+   "old_slug": "project-zomboid-build-17693727-free-download"
+  },
+  {
+   "new": "Build 19473706",
+   "new_slug": "project-zomboid-build-19473706-free-download",
+   "new_evidence": "2025-08-06",
+   "old": "Build 17669940",
+   "old_slug": "project-zomboid-build-17669940-free-download"
+  },
+  {
+   "new": "Build 19046763",
+   "new_slug": "project-zomboid-build-19046763-free-download",
+   "new_evidence": "2025-07-01",
+   "old": "Build 17594242",
+   "old_slug": "project-zomboid-build-17594242-free-download"
+  },
+  {
+   "new": "Build 18810648",
+   "new_slug": "project-zomboid-build-18810648-free-download",
+   "new_evidence": "2025-06-11",
+   "old": "Build 17587608",
+   "old_slug": "project-zomboid-build-17587608-free-download"
+  },
+  {
+   "new": "Build 18548069",
+   "new_slug": "project-zomboid-build-18548069-free-download",
+   "new_evidence": "2025-05-23",
+   "old": "Build 17342164",
+   "old_slug": "project-zomboid-build-17342164-free-download"
+  },
+  {
+   "new": "Build 18007835",
+   "new_slug": "project-zomboid-build-18007835-free-download",
+   "new_evidence": "2025-04-08",
+   "old": "Build 17323477",
+   "old_slug": "project-zomboid-build-17323477-free-download"
+  },
+  {
+   "new": "Build 17812295",
+   "new_slug": "project-zomboid-build-17812295-free-download",
+   "new_evidence": "2025-03-25",
+   "old": "Build 17147957",
+   "old_slug": "project-zomboid-build-17147957-free-download"
+  },
+  {
+   "new": "Build 17693727",
+   "new_slug": "project-zomboid-build-17693727-free-download",
+   "new_evidence": "2025-03-14",
+   "old": "Build 17099783",
+   "old_slug": "project-zomboid-build-17099783-free-download"
+  },
+  {
+   "new": "Build 17669940",
+   "new_slug": "project-zomboid-build-17669940-free-download",
+   "new_evidence": "2025-03-12",
+   "old": "Build 17077174",
+   "old_slug": "project-zomboid-build-17077174-free-download"
+  },
+  {
+   "new": "Build 17594242",
+   "new_slug": "project-zomboid-build-17594242-free-download",
+   "new_evidence": "2025-03-06",
+   "old": "Build 16819420",
+   "old_slug": "project-zomboid-build-16819420-free-download"
+  },
+  {
+   "new": "Build 17587608",
+   "new_slug": "project-zomboid-build-17587608-free-download",
+   "new_evidence": "2025-03-05",
+   "old": "Build 16526698",
+   "old_slug": "project-zomboid-build-16526698-free-download"
+  },
+  {
+   "new": "Build 17342164",
+   "new_slug": "project-zomboid-build-17342164-free-download",
+   "new_evidence": "2025-02-15",
+   "old": "v43.15.3",
+   "old_slug": "project-zomboid-v43-15-3-0xdeadcode-free-download"
+  },
+  {
+   "new": "Build 17323477",
+   "new_slug": "project-zomboid-build-17323477-free-download",
+   "new_evidence": "2025-02-13",
+   "old": "v42.20.4",
+   "old_slug": "project-zomboid-v42-20-4-free-download"
+  },
+  {
+   "new": "v42.2.0",
+   "new_slug": "project-zomboid-v42-2-0-free-download",
+   "new_evidence": "2025-02-12",
+   "old": "v42.17.0",
+   "old_slug": "project-zomboid-v42-17-0-0xdeadcode-free-download"
+  },
+  {
+   "new": "Build 17147957",
+   "new_slug": "project-zomboid-build-17147957-free-download",
+   "new_evidence": "2025-01-28",
+   "old": "v42.14.1",
+   "old_slug": "project-zomboid-v42-14-1-0xdeadcode-free-download"
+  },
+  {
+   "new": "Build 17099783",
+   "new_slug": "project-zomboid-build-17099783-free-download",
+   "new_evidence": "2025-01-24",
+   "old": "v42.13.1",
+   "old_slug": "project-zomboid-v42-13-1-0xdeadcode-free-download"
+  },
+  {
+   "new": "Build 17077174",
+   "new_slug": "project-zomboid-build-17077174-free-download",
+   "new_evidence": "2025-01-23",
+   "old": "v42.13.0",
+   "old_slug": "project-zomboid-v42-13-0-0xdeadcode-free-download"
+  },
+  {
+   "new": "v42.0.2",
+   "new_slug": "project-zomboid-v42-0-2-free-download",
+   "new_evidence": "2024-12-28",
+   "old": "v42.11",
+   "old_slug": "project-zomboid-v42-11-free-download"
+  },
+  {
+   "new": "Build 16819420",
+   "new_slug": "project-zomboid-build-16819420-free-download",
+   "new_evidence": "2024-12-22",
+   "old": "v42.2.0",
+   "old_slug": "project-zomboid-v42-2-0-free-download"
+  },
+  {
+   "new": "Build 16526698",
+   "new_slug": "project-zomboid-build-16526698-free-download",
+   "new_evidence": "2024-12-18",
+   "old": "v42.0.2",
+   "old_slug": "project-zomboid-v42-0-2-free-download"
+  },
+  {
+   "new": "(none)",
+   "new_slug": "project-zomboid-free-download-vi12",
+   "new_evidence": "",
+   "old": "(none)",
+   "old_slug": "project-zomboid-free-download-vi12"
+  }
+ ]
+}
