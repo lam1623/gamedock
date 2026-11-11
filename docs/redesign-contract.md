@@ -414,3 +414,31 @@ shape changes; labels keep the page's own text. `_regroup` now also selects `grp
 - `GROUPING_VERSION` = 5: stored games regroup once on the first grouped call, 1.9 s on the owner's 27,618 games
   (1.6 s before), off the UI thread. 42 games reorder, 19 change their first page. Evidence:
   `docs/evidence/2026-11-11-names2/`.
+
+## Default runner in Settings (#13, default child)
+
+Lino, 2026-11-11: the Proton chosen in Settings applies to every game; a game made individual on its page keeps
+its own. No new runtime dependency; every shape above stays, with these additions:
+
+- Settings key `default_runtime_id`: `""` (default: the first usable runner, as before) or `"<backend>:<folder>"`
+  (the `runtime_id` records store; `backend` is `flatpak` or `native`, the folder has no `/`). Other values are
+  refused; a stored invalid one reads as `""`. `GameService.update_settings` also refuses a NEW default that is
+  not usable now; a saved one Steam removed since is kept (it applies again once Steam installs it).
+- `runtimes.pick(found, runtime_id, default="")`: a game's own runner; for `"auto"`/`""`, the default when it is
+  usable, else the first usable runner. `runtimes.resolve_default(found, default) -> {"setting", "id", "name",
+  "missing": bool}` (`missing`: a non-empty default that is not usable, so "auto" fell back).
+- `GameService.default_runtime() -> {"setting", "id", "name", "missing"}`.
+- `list_runtimes()` entries gain `"default": bool` (the runner "auto" resolves to); a usable chosen default comes
+  first, so a reader taking the first usable runner names it (the window's facts line and runtime row do).
+- `Runner` (software_inventory) gains `"default": bool`; `GameSoftware` gains `"default"` (the
+  `resolve_default` dict); `runner` already follows the default.
+- Every resolution follows it: launch, Preparar and diagnosis (`_runtime_for`), the software info and inventory,
+  the GE-Proton install target, and `installers.ProtonRunner.runtime_for`, which reads the setting of
+  `settings.default_data_dir(home)` (XDG_DATA_HOME or ~/.local/share, then `gamedock`; `home/.local/share/gamedock`
+  for an explicit `home`) unless the new `default_runtime` seam (a callable returning the id) is given.
+- UI: Settings > Sistema > «Proton» card, row «Proton por defecto» (`setting_default_runtime_id`, the usable
+  runners; the runner in use is selected) with the one-line fallback note `settingsDefaultRuntimeNote`. After a
+  save the dialog calls `MainWindow.settings_saved(key, values)`, which re-reads the runners and redraws the library
+  facts line, the open game page and the Software page. The game section's first runner choice reads «Por
+  defecto» («Default»); the Software page captions the default runner «Por defecto» and lists games on it as
+  «<name> (por defecto)».
