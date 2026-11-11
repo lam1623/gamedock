@@ -306,8 +306,8 @@ class SoftwarePage(QWidget):
             self.grid.addWidget(cell, row, self.COLUMNS.index(key))
 
         games = runner.get("games") or []
-        names = [text("games.auto", name=g.get("name", "")) if g.get("auto") else g.get("name", "")
-                 for g in games]
+        # #13: games that follow the default carry no mark (its row says «Por defecto»); a game's own runner does
+        names = [g.get("name", "") if g.get("auto") else text("games.own", name=g.get("name", "")) for g in games]
         games_cell = ElideLabel(", ".join(names) if names else text("games.none"))
         games_cell.setProperty("role", "secondary" if names else "muted")
         games_cell.setObjectName("runnerCell:games")

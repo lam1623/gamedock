@@ -419,7 +419,7 @@ def test_changing_settings_updates_the_page_facts_and_software(real, tmp_path, w
     exp_row = sw.findChild(QWidget, f"runnerRow:{EXPERIMENTAL}")
     assert not any("Por defecto" in w.text() for w in exp_row.findChildren(QLabel))
     games = [w.text() for w in sw.findChildren(QLabel, "runnerCell:games")]
-    assert "Factory (por defecto)" in games
+    assert "Factory" in games  # follows the default: no mark (the row says «Por defecto»)
 
 
 def test_an_open_software_page_follows_a_settings_change(real, tmp_path, window, qtbot):
@@ -517,4 +517,20 @@ def test_the_edit_dialog_and_the_help_say_por_defecto(qtbot):
         assert dialog.runtime_input.itemData(0) == "auto"
         body = tr("help.proton.body")
         assert settings_word in body and "Autom" not in body
+
+
+def test_the_software_page_marks_only_games_with_their_own_runner(real, tmp_path, window, qtbot):
+    """Parent's review of #13: «Satisfactory (local) (por defecto)» was cut at 1440 px. The default runner's row
+    already says «Por defecto», so games that follow it carry no mark and a game's own runner reads «(propio)»."""
+    _game(real, tmp_path, "Factory")
+    tower = _game(real, tmp_path, "Tower")
+    real.set_game_software(tower["id"], runtime_id=BETA)
+    win = window()
+    win.show_software()
+    sw = win.software_page
+    qtbot.waitUntil(lambda: sw.inventory is not None and not sw.tasks.is_busy("inventory"), timeout=8000)
+    settle()
+    games = [w.text() for w in sw.findChildren(QLabel, "runnerCell:games")]
+    assert "Factory" in games and "Tower (propio)" in games, games
+    assert not any("por defecto" in g for g in games), games
 

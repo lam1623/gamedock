@@ -433,12 +433,15 @@ its own. No new runtime dependency; every shape above stays, with these addition
 - `Runner` (software_inventory) gains `"default": bool`; `GameSoftware` gains `"default"` (the
   `resolve_default` dict); `runner` already follows the default.
 - Every resolution follows it: launch, Preparar and diagnosis (`_runtime_for`), the software info and inventory,
-  the GE-Proton install target, and `installers.ProtonRunner.runtime_for`, which reads the setting of
-  `settings.default_data_dir(home)` (XDG_DATA_HOME or ~/.local/share, then `gamedock`; `home/.local/share/gamedock`
-  for an explicit `home`) unless the new `default_runtime` seam (a callable returning the id) is given.
+  the GE-Proton install target, and `installers.ProtonRunner.runtime_for` through its `default_runtime` seam (a
+  callable returning the id; `""` without it): `InstallService` passes its GameService's setting, read at each
+  install from the app's own data dir (parent, #13 review: a default data dir read the wrong settings.json under
+  `--data-dir`).
 - UI: Settings > Sistema > «Proton» card, row «Proton por defecto» (`setting_default_runtime_id`, the usable
   runners; the runner in use is selected) with the one-line fallback note `settingsDefaultRuntimeNote`. After a
   save the dialog calls `MainWindow.settings_saved(key, values)`, which re-reads the runners and redraws the library
   facts line, the open game page and the Software page. The game section's first runner choice reads «Por
-  defecto» («Default»); the Software page captions the default runner «Por defecto» and lists games on it as
-  «<name> (por defecto)».
+  defecto» («Default»); the Software page captions the default runner «Por defecto», lists games that follow it
+  with no mark and a game with its own runner as «<name> (propio)» («(own)»; parent, #13 review: «Satisfactory
+  (local) (por defecto)» was cut at 1440 px). The edit dialog's first runtime choice and the help text say «Por
+  defecto» too.

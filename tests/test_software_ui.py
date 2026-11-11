@@ -82,7 +82,7 @@ def test_the_page_lists_every_runner_with_versions_games_and_state(qtbot, tmp_pa
     states = _texts(page.table, "runnerCell:state")
     assert states == ["Listo", "No instalado"]
     games = _texts(page.table, "runnerCell:games")
-    assert games == ["Northwind Foundry (por defecto), Cinder Valley (por defecto)", "Ninguno"]
+    assert games == ["Northwind Foundry, Cinder Valley", "Ninguno"]  # they follow the default runner
 
 
 def test_details_stay_behind_the_info_button(qtbot, tmp_path):
