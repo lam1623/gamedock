@@ -344,3 +344,12 @@ def test_unreadable_or_foreign_files_never_raise(tmp_path):
         found = components.pe_imports(path)
         assert found["imports"] == [] and found["error"]
     assert components.exe_direct3d(tmp_path / "missing.exe", engine="generic")["error"]
+
+
+def test_launch_paths_can_skip_the_version_reads(home):
+    quick = {r["id"]: r for r in components.runners(home, flatpak_available=True, versions=False)}
+    full = {r["id"]: r for r in components.runners(home, flatpak_available=True)}
+    assert set(quick) == set(full)
+    exp = quick["flatpak:Proton - Experimental"]
+    assert exp["available"] and exp["wine"] == "" and exp["dxvk"] == "" and exp["version"]
+    assert {k: r["available"] for k, r in quick.items()} == {k: r["available"] for k, r in full.items()}

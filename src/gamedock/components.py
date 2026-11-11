@@ -220,7 +220,8 @@ def _runtime_entry(libs: list[Path], appid: str) -> tuple[str, Path | None]:
     return "", None
 
 
-def _describe(tool: Path, backend: str, source: str, libs: list[Path], root: Path) -> dict[str, Any]:
+def _describe(tool: Path, backend: str, source: str, libs: list[Path], root: Path,
+              versions: bool = True) -> dict[str, Any]:
     script = tool / "proton"
     detected: dict[str, str] = {}
     runner: dict[str, Any] = {
@@ -238,7 +239,7 @@ def _describe(tool: Path, backend: str, source: str, libs: list[Path], root: Pat
     if version := _version_file(tool):
         runner["version"] = version
         detected["version"] = "version file"
-    wine_dir = _wine_dir(tool)
+    wine_dir = _wine_dir(tool) if versions else None
     if wine_dir is not None:
         for arch in ("x86_64-unix", "i386-unix"):
             found = _scan_for(wine_dir / arch / "ntdll.so", _WINE_RE, NTDLL_MAX_BYTES)
@@ -270,11 +271,13 @@ def _compat_dirs(home: Path, backend: str, root: Path) -> list[Path]:
     return dirs
 
 
-def runners(home: Path | None = None, *, flatpak_available: bool = True) -> list[dict[str, Any]]:
+def runners(home: Path | None = None, *, flatpak_available: bool = True,
+            versions: bool = True) -> list[dict[str, Any]]:
     """Every runner found: Steam's own Proton builds in each library, then compatibilitytools.d.
 
     Unusable folders are listed too (``available`` false, ``reason`` ``incomplete`` or
-    ``runtime_missing``) so the user sees why a build is not offered.
+    ``runtime_missing``) so the user sees why a build is not offered. ``versions=False`` skips the
+    Wine and translation layer reads (launch paths only need what can run).
     """
     home = Path(home) if home else Path.home()
     found: list[dict[str, Any]] = []
@@ -295,7 +298,7 @@ def runners(home: Path | None = None, *, flatpak_available: bool = True) -> list
                 if key in seen:
                     continue
                 seen.add(key)
-                found.append(_describe(tool, backend, source, libs, root))
+                found.append(_describe(tool, backend, source, libs, root, versions))
     return found
 
 

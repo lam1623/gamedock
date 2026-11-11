@@ -344,7 +344,7 @@ class GameService:
         found = runtimes.discover(home=Path.home(), flatpak_available=flatpak)
         # #13: runners only the software inventory sees (the Flatpak's data/Steam/compatibilitytools.d)
         known = {r["id"] for r in found}
-        for extra in components.runners(Path.home(), flatpak_available=flatpak):
+        for extra in components.runners(Path.home(), flatpak_available=flatpak, versions=False):
             if extra["available"] and extra["id"] not in known:
                 known.add(extra["id"])
                 found.append({key: extra[key] for key in (
