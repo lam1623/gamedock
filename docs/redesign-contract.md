@@ -370,3 +370,22 @@ changes.
   Steam news has no 43.x) sits below v42.22.2 (posted in place on 2026-11-10) instead of first. Measured: it changes
   that one game on a copy where its heading was read and none on the owner's own catalog (26 headings read); the
   regroup time is unchanged.
+
+## Release names read for what they are (#17, names child)
+
+`catalog_titles.release_identity(version, build, posted="")` and the new per-game
+`catalog_titles.release_identities([(version, build, posted), ...])`, which `catalog._rank_keys` uses. No API shape
+changes; labels keep the page's own text ("Build 29022024").
+
+- A day written DDMMYYYY (as a build or a plain number) or DD.MM.YYYY is the "date" scheme with value YYYYMMDD,
+  unless its year is before 2014 or the day is after `posted` (the page's lastmod): Remnant 2's "Build 29022024" is
+  29 Feb 2024, Back to the Dawn's "Build 15012039" (page of 2024) stays a Steam build. Its day is its evidence; it is
+  never dated by the build clock and never feeds it (`_order_evidence`). A date name may carry a letter (20260415a).
+- A plain number with a letter hotfix ("0071h") is the "number" scheme (it was "dotted").
+- Inside one game, a bare counter (a 3+ digit number, or major.counter with 4+ digits) within a factor two of a
+  counter that ends one of the game's dotted versions (3+ numeric parts, last part 3+ digits) reads as that family's
+  version with its counter: Killer Bean's "v0061" is 0.100.0061, Luma Island's "v1.20139" is 1.1.0.20139, The
+  Universim's "v46191" is the release 1.0.0.46191.
+- `GROUPING_VERSION` = 4 (no parsed column changes, so pages are not re-parsed): stored games regroup once on the
+  first grouped call, 1.7 s on the owner's 27,618 games (1.5 s before), off the UI thread. 110 games change their first
+  page. Evidence: `docs/evidence/2026-11-11-names/`.

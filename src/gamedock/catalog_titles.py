@@ -13,10 +13,11 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from datetime import date
 from urllib.parse import unquote, urlsplit
 
-__all__ = ["PARSER_VERSION", "game_key", "label_of", "parse_entry", "parse_title", "release_identity",
-           "slug_text", "version_sort"]
+__all__ = ["PARSER_VERSION", "game_key", "label_of", "parse_entry", "parse_title", "release_identities",
+           "release_identity", "slug_text", "version_sort"]
 
 # Bump when the parsing rules change: stored pages are re-parsed lazily on the next grouped query.
 # 2: letters sort below numbers in version_sort (steer 1 measurement: 1.0.hf4 ranked over 1.0.2.0).
@@ -101,22 +102,91 @@ def version_sort(version: str, build: str = "") -> str:
     return text
 
 
-def release_identity(version: str, build: str) -> tuple[str, str]:
+def _day(text: str, posted: str = "") -> str:
+    """'YYYYMMDD' when a name is a day written DDMMYYYY or DD.MM.YYYY (Remnant 2's "Build 29022024"), else ''.
+
+    Measured on the owner's catalog (#17): 502 of the 507 "builds" of the 0xdeadcode group are such days, and no page
+    reads only as MMDDYYYY. Not a day: a year before 2014 (the three seen, Dyson Sphere Program's "13102004", are Steam
+    builds of games that did not exist then), or a day after `posted`, the page's lastmod (a page cannot name a day it
+    was posted before: Back to the Dawn's "Build 15012039" of 2024 is a Steam build).
+    """
+    match = re.fullmatch(r"(\d\d)\.?(\d\d)\.?(20[1-3]\d)", text)
+    if not match or (len(text) != 8 and text.count(".") != 2):
+        return ""
+    day, month, year = (int(part) for part in match.groups())
+    try:
+        moment = date(year, month, day)
+    except ValueError:
+        return ""
+    if moment.year < 2014 or (posted[:10] and moment.isoformat() > posted[:10]):
+        return ""
+    return moment.strftime("%Y%m%d")
+
+
+def release_identity(version: str, build: str, posted: str = "") -> tuple[str, str]:
     """(scheme, sortable value) of one release: two pages compare by value only within one scheme.
 
-    Schemes: "build" (a store build number), "date" (v20250317), "number" (one integer, v162837),
-    "dotted" (v1.3.2, v0.9.3p1, 1.0.8.hf1), or "" when the page names no release at all.
+    Schemes: "build" (a store build number), "date" (v20250317, and days written DDMMYYYY or DD.MM.YYYY, even as a
+    "build"), "number" (one integer, v162837, maybe with a letter hotfix: v0071h), "dotted" (v1.3.2, v0.9.3p1,
+    1.0.8.hf1), or "" when the page names no release at all. `posted` (the page's lastmod) rules out days after it.
+    release_identities reads a game's pages together.
     """
     if build and build.isdigit():
-        return "build", build.zfill(12)
+        day = _day(build, posted)
+        return ("date", day) if day else ("build", build.zfill(12))
     text = (version or "").casefold()
     if not text or not text[0].isdigit():
         return "", ""
-    if re.fullmatch(r"(?:19|20)\d{6}", text):
+    if re.fullmatch(r"(?:19|20)\d{6}[a-z]*", text):
         return "date", text
-    if text.isdigit():
-        return "number", text.zfill(12)
+    day = _day(text, posted)
+    if day:
+        return "date", day
+    number = re.fullmatch(r"(\d+)([a-z]*)", text)
+    if number:
+        return "number", number.group(1).zfill(12) + number.group(2)
     return "dotted", version_sort(text)
+
+
+def release_identities(releases: list[tuple[str, str, str]]) -> list[tuple[str, str]]:
+    """release_identity of every (version, build, posted) of ONE game, with bare counters read into their dotted family.
+
+    A game whose dotted versions end in a counter (v1.1.0.24608 ... v1.1.11.26948; v0.100.055) sometimes names a
+    release by that counter alone: Killer Bean's "v0059" ... "v0071h" continue v0.100.058 (Steam news: v0.100.055,
+    then v0056), Luma Island's "v1.20139" is counter 20139 (2025), older than v1.1.0.24608. Such a name (a plain
+    number with 3+ digits, or major.counter with 4+ digits) whose counter is within half to twice one of the family's
+    counters takes the version of the family member with the highest counter not above it (else the lowest), its
+    counter replaced: "0061" reads 0.100.0061, "1.20139" reads 1.1.0.20139, "46191" beside 1.0.0.46191 is that
+    release.
+    """
+    identities = [release_identity(*release) for release in releases]
+    family = []
+    for (version, *_rest), (scheme, _value) in zip(releases, identities, strict=True):
+        parts = re.fullmatch(r"(.*?)(\d+)(\D*)", version.casefold()) if scheme == "dotted" else None
+        # a counter has 3+ digits (v0.100.055, v1.1.0.24608); v1.1.7's "7" is a patch number
+        if parts and len(parts.group(2)) >= 3 and len(re.findall(r"\d+", version)) >= 3:
+            family.append((int(parts.group(2)), parts.group(1)))
+    if not family:
+        return identities
+    family.sort()
+    majors = {prefix.split(".")[0] for _counter, prefix in family}
+    for index, ((version, *_rest), (scheme, _value)) in enumerate(zip(releases, identities, strict=True)):
+        text = version.casefold()
+        bare = re.fullmatch(r"(\d{3,})([a-z]*)", text) if scheme == "number" else None
+        two = re.fullmatch(r"(\d+)\.(\d{4,})([a-z]*)", text) if scheme == "dotted" else None
+        if two and two.group(1) not in majors:
+            two = None
+        found = bare or two
+        if not found:
+            continue
+        counter, suffix = found.groups()[-2:]
+        # one series: Skyrim's GOG "v70738" is no counter of v1.6.1170 nor of v0.1.3905696
+        if not any(value / 2 <= int(counter) <= value * 2 for value, _prefix in family):
+            continue
+        below = [prefix for value, prefix in family if value <= int(counter)]
+        prefix = below[-1] if below else family[0][1]
+        identities[index] = ("dotted", version_sort(f"{prefix}{counter}{suffix}"))
+    return identities
 
 
 def label_of(parsed: dict) -> str:

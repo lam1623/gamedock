@@ -146,7 +146,9 @@ def _game_columns(title: str, url: str, verified: bool) -> dict:
 
 # Bump when the ordering of pages inside a game changes: stored games regroup on the next grouped call.
 # 3: dated evidence orders the schemes (#16): a v42.22.2 page no longer drops below builds re-dated in a batch.
-GROUPING_VERSION = 3
+# 4: release names read for what they are (#17, catalog_titles.release_identities): days written as builds are dates,
+#    bare counters join their dotted family. No parsed column changes, so the pages are not re-parsed.
+GROUPING_VERSION = 4
 
 # Evidence a re-date cannot fake (#16, measured on the owner's catalog of 2026-11-11). The site re-dates pages in
 # batches: whole-site ones put thousands of pages on one sitemap-lastmod minute (12,758 on 2026-09-06 07:11; an
@@ -185,7 +187,9 @@ def _order_evidence(conn) -> tuple[frozenset, tuple[list[int], list[float]]]:
     buckets: dict[int, list[int]] = {}
     for build, lastmod in conn.execute("SELECT build, lastmod FROM entries WHERE length(build) >= 7"):
         stamp = _stamp(lastmod)
-        if build.isdigit() and stamp is not None and lastmod[:16] not in batches:
+        # a "build" that is a day (Remnant 2's 23042024) is no Steam build number: it never feeds the clock
+        if build.isdigit() and stamp is not None and lastmod[:16] not in batches \
+                and catalog_titles.release_identity("", build, lastmod)[0] == "build":
             buckets.setdefault(int(build) // CLOCK_BUCKET, []).append(stamp)
     blocks: list[list] = []  # pool adjacent violators: [stamp sum, pages, buckets]
     points = sorted((bucket, sorted(v)[len(v) // 4], len(v)) for bucket, v in buckets.items() if len(v) >= CLOCK_PAGES)
@@ -209,10 +213,10 @@ def _clock_date(clock, build: str) -> int | None:
     return int(dates[bisect.bisect_left(numbers, bucket)])
 
 
-def _version_date(version: str) -> int | None:
-    """The day a date-named release (v20250503) carries in its own name."""
+def _version_date(value: str) -> int | None:
+    """The day a date-named release carries in its own name (its "date" identity: 20250503, 20260415a)."""
     try:
-        return int(datetime.strptime(version, "%Y%m%d").replace(tzinfo=UTC).timestamp())
+        return int(datetime.strptime(value[:8], "%Y%m%d").replace(tzinfo=UTC).timestamp())
     except ValueError:
         return None
 
@@ -255,7 +259,9 @@ def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
     group mislabelled it). Ties (no evidence at all) fall back to ranking whole schemes: the one most pages use
     first, then the scheme of the most recently dated page. Pages naming no release come last.
     """
-    identity = {r["id"]: catalog_titles.release_identity(r["version"], r["build"]) for r in rows}
+    identity = dict(zip((r["id"] for r in rows),
+                        catalog_titles.release_identities([(r["version"], r["build"], r["lastmod"]) for r in rows]),
+                        strict=True))
     stamps = {r["id"]: _stamp(r["lastmod"]) for r in rows}
     dated = sorted((s, i) for i, s in stamps.items() if s is not None)
     in_batch: set[str] = set()
@@ -271,7 +277,7 @@ def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
     for row in rows:
         entry, stamp = row["id"], stamps[row["id"]]
         scheme = identity[entry][0]
-        date = (_version_date(row["version"]) if scheme == "date"
+        date = (_version_date(identity[entry][1]) if scheme == "date"
                 else _clock_date(clock, row["build"]) if scheme == "build" else None)
         trusted = stamp is not None and row["lastmod"][:16] not in batches and entry not in in_batch
         if scheme == "date" and date is not None:  # the release's own day, in its name

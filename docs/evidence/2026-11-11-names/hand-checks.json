@@ -1,0 +1,4333 @@
+{
+ "remnant2": {
+  "appid": 1282100,
+  "old": [
+   "remnant-2-build-29022024-0xdeadc0de-free-download",
+   "",
+   "29022024",
+   "Build 29022024",
+   "2026-09-06T07:11:43+00:00",
+   "001787856251"
+  ],
+  "new": [
+   "remnant-2-build-23042024-0xdeadcode-free-download",
+   "",
+   "23042024",
+   "Build 23042024",
+   "2024-09-25T16:46:15+00:00",
+   "001713830400"
+  ],
+  "families": [
+   "day_build"
+  ],
+  "old_place_now": 6,
+  "news": [
+   [
+    "2025-11-25",
+    "Remnant Franchise Sale",
+    "The hit survival shooter franchise, Remnant, is on sale now with the highest discounts ever! You can grab a Steam key for the Standard, Deluxe and Ultimate Edit"
+   ],
+   [
+    "2024-12-04",
+    "Nominate Us for the 'Labor of Love' Steam Award!",
+    "Calling all Wanderers! To you who have braved the perils of the Warden, or celebrated hard-fought triumphs after numerous attempts, we need your help! 🌌 We woul"
+   ],
+   [
+    "2024-11-27",
+    "Remnant Franchise Autumn Sale",
+    "The hit survival shooter franchise, Remnant, is on sale now as part of the Steam Autumn Sale! You can grab a Steam key for the Standard, Deluxe and Ultimate Edi"
+   ],
+   [
+    "2024-11-12",
+    "Remnant II Hotfix Notes: 453,438- 11/12/2024",
+    "Fix for Frame Generation on FSR 3.1. For a full list of fixes, visit: https://gunfiregames.com/blog-five/2024/11/12/remnant-ii-hotfix-notes-453438-11122024 or h"
+   ],
+   [
+    "2024-11-12",
+    "Remnant II Hotfix Notes: 453,438- 11/12/2024",
+    "Remnant II Hotfix Notes: 453,438- 11/12/2024 --|Performance and Crashes|-- - Reverted FSR 3.1.1 to FSR 3.1 as it wasn’t working with Frame Generation. --|Gear /"
+   ],
+   [
+    "2024-11-05",
+    "Remnant II Patch Notes: 451,008- 11/05/2024",
+    "Misc Bug Fixes and updates. For a full list visit: https://gunfiregames.com/blog-five/2024/11/5/remnant-ii-patch-notes-451008-11052024 https://images.squarespac"
+   ],
+   [
+    "2024-11-05",
+    "Remnant II Patch Notes: 451,008- 11/5/2024",
+    "Remnant II Patch Notes: 451,008- 11/5/2024 --|Performance and Crashes|-- - We have updated to support FSR 3.1.1. - We have updated to support DLSS 3.7.20. --|Pl"
+   ],
+   [
+    "2024-10-17",
+    "Remnant II Patch Notes: 448,817 - 10/17/24",
+    "Various Bug Fixes and Quality of life improvements. The Full list of changes can be found here: https://gunfiregames.com/blog-five/2024/10/17/remnant-ii-patch-n"
+   ],
+   [
+    "2024-10-17",
+    "Remnant II Patch Notes: 448,817 - 10/17/24",
+    "--|Quality of Life|-- --|General|-- - Enabled Prism Legendary Reroll. - Increased EXP gain required to go from 50 to 51. DEV NOTE: Players can now reroll ONLY t"
+   ],
+   [
+    "2024-10-10",
+    "“Spire of the Hellspawn\" by Matt Heafy",
+    "Trivium vocalist and guitarist Matt Heafy has written and recorded a brand-new song, “Spire of the Hellspawn\", in support of Remnant 2's third and final DLC, Th"
+   ],
+   [
+    "2024-10-03",
+    "Remnant II Patch Notes: 446,618 - 10/03/2024",
+    "--|Performance and Crashes|-- - Fixed an issue where using Bulwark and a shield could potentially crash the game. - Fixed an issue where players could crash whi"
+   ],
+   [
+    "2024-09-24",
+    "Remnant II Patch Notes: 444,163 - 9/24/2024",
+    "--|The Dark Horizon DLC Launch|-- The wait is over, The Dark Horizon DLC is available September 24th! Discover hidden secrets, explore new dungeons, collect pow"
+   ],
+   [
+    "2024-09-24",
+    "The Dark Horizon DLC – Now Live!",
+    "Return to N’Erud and uncover a mysterious place preserved in time, where alien farmlands are tended by robots for inhabitants who have long since perished. But "
+   ],
+   [
+    "2024-09-24",
+    "The Dark Horizon DLC & Free Major Update - Patch Notes",
+    "--|The Dark Horizon DLC Launch|-- The wait is over, The Dark Horizon DLC is available September 24th! Discover hidden secrets, explore new dungeons, collect pow"
+   ],
+   [
+    "2024-09-23",
+    "The Prism System",
+    "When setting out to create our “end game” system, our primary goal was to ensure players would be able to convert time spent (i.e. “the grind”) into meaningful "
+   ],
+   [
+    "2024-09-17",
+    "Warden Archetype Reveal Trailer",
+    "One of the biggest new additions in Remnant 2’s final DLC, The Dark Horizon, is a brand-new Archetype called The Warden. When it comes to enhancing any playstyl"
+   ],
+   [
+    "2024-09-10",
+    "The Dark Horizon DLC launches September 24",
+    "We’re excited to announce that our third and final DLC for Remnant 2, The Dark Horizon, will be available September 24 for $9.99. Those who own the Ultimate Edi"
+   ],
+   [
+    "2024-08-13",
+    "Remnant II Patch Notes 434,869 – 08/13/24",
+    "--|Performance and Crashes|-- - Fixed an issue that was causing some players to crash when loading into their character. If you are still experiencing Out Of Me"
+   ],
+   [
+    "2024-08-13",
+    "Remnant II Patch Notes: 08/13/24",
+    "--|Performance and Crashes|-- - Fixed an issue that was causing some players to crash when loading into their character. If you are still experiencing Out Of Me"
+   ],
+   [
+    "2024-07-25",
+    "Remnant II Anniversary & DLC #3 Announcement",
+    "The 1-year anniversary of Remnant II is here, and we’re excited to announce that our third and final DLC, The Dark Horizon, is coming in September 2024! Players"
+   ],
+   [
+    "2024-07-19",
+    "Remnant 2 x Youtooz – Now Available",
+    "We're excited to announce that our friends at Youtooz have launched their brand-new Remnant 2 plush collection, featuring the Root Hollow and the Handler's Dog!"
+   ],
+   [
+    "2024-07-18",
+    "Remnant II Patch Notes 432,022– 07/18/24",
+    "--|Performance and Crashes|-- - Fixed an issue where the game would sometimes crash when a weapon was reloaded at the same time it was unequipped. - Fixed vario"
+   ],
+   [
+    "2024-06-27",
+    "Remnant Franchise Summer Sale",
+    "The hit survival shooter franchise, Remnant, is on sale now as part of the Steam Summer Sale! Grab both the 2023 Steam Awards & The Game Awards nominee Remnant "
+   ],
+   [
+    "2024-05-09",
+    "Remnant II Patch Notes 420,332 – 05/09/24",
+    "Additional bug fixes and updates. For more information, visit: https://gunfiregames.com/blog-five/2024/5/9/remnant-ii-patch-notes-420332nbsp-050924 or https://s"
+   ],
+   [
+    "2024-05-01",
+    "Remnant II Patch Notes: 05/01/24 – 419,098",
+    "Various performance and bug fixes. For more information visit: https://gunfiregames.com/blog-five/2024/5/1/remnant-ii-patch-notes-050124-419098 or https://steam"
+   ],
+   [
+    "2024-05-01",
+    "Remnant II Patch Notes: 05/01/24",
+    "- Fixed an issue where DLSS was no longer showing up for Microsoft Store and PC GamePass versions of the game. - Fixed an issue where sometimes unlocking a new "
+   ],
+   [
+    "2024-04-23",
+    "Remnant II Patch Notes April 23rd, 2024",
+    "\"The Forgotten Kingdom DLC\" Launch. Also includes bug fixes and game updates. For more information, visit: https://gunfiregames.com/blog-five/2024/4/22/remnant-"
+   ],
+   [
+    "2024-04-18",
+    "Invoker Archetype Reveal Trailer",
+    "One of the biggest new additions to REMNANT II’s upcoming second premium DLC, The Forgotten Kingdom, is a brand-new Archetype called the Invoker. Drawing streng"
+   ],
+   [
+    "2024-04-11",
+    "The Forgotten Kingdom - DLC Announcement Trailer",
+    "This second DLC for Remnant II, The Forgotten Kingdom, will launch on April 23 for $9.99. You can purchase the DLC Bundle for $24.99 on April 23 to get The Awak"
+   ],
+   [
+    "2024-04-08",
+    "We are now Arc Games",
+    "We're very excited to announce that we are now Arc Games! We're the same team of passionate gamers that brought you many beloved franchises including the Remnan"
+   ],
+   [
+    "2024-03-14",
+    "Remnant II , Patch 410790",
+    "Misc performance, crash, and item fixes. For a full list of changes: https://gunfiregames.com/blog-five/2024/3/14/remnant-ii-patch-410790-notes or https://steam"
+   ],
+   [
+    "2024-03-14",
+    "REMNANT 2 | HOTFIX NOTES - 3.14.24",
+    "--Performance and Crashes-- - Fixed an issue where frame rate would potentially stutter in multiplayer when certain weapons were used by clients. - Fixed an iss"
+   ],
+   [
+    "2024-03-05",
+    "Remnant II Patch 409,464 Notes:",
+    "-- Performance and Crashes -- - Fixed an issue where Soul Binder would potentially crash the game. -- Bug Fixes -- ]-- Gear / Items ---- UI ---- Misc Fixes --"
+   ],
+   [
+    "2024-02-29",
+    "Remnant II Crossplay Update",
+    "Remnant II Patch 408,516 Notes: -- Crossplay -- We're thrilled to announce the addition of Crossplay, a highly anticipated feature in Remnant II! Now, players c"
+   ],
+   [
+    "2024-01-17",
+    "CL 402459",
+    "Minor update. Updates build number to match across other platforms."
+   ],
+   [
+    "2024-01-11",
+    "Crash Fix",
+    "This update fixes a random crash on some PC configurations."
+   ],
+   [
+    "2024-01-09",
+    "Potential Crash fix.",
+    "This small update potentially fixes random crashes on some PC configurations."
+   ],
+   [
+    "2023-12-21",
+    "Steam Awards: Vote for Remnant II",
+    "We're incredibly grateful for your support and loyalty towards Remnant 2 this year, and on top of that you have nomintaed us for Most Innovative Gameplay at the"
+   ],
+   [
+    "2023-12-21",
+    "Remnant Franchise On Sale Now",
+    "The hit survival shooter franchise, Remnant, is on sale now as part of the Steam Winter Sale! You can grab a Steam key for the Standard, Deluxe and Ultimate Edi"
+   ],
+   [
+    "2023-12-13",
+    "Remnant 2 | Hotfix Notes - 12.13.23",
+    "We just released a hotfix on all platforms that addresses a variety of issues. Read more to see what was fixed! --Performance and Crashes-- - Fixed an issue whe"
+   ],
+   [
+    "2023-12-12",
+    "Remnant II Hot Fix Notes: 400,313",
+    "--Performance and Crashes-- - Fixed an issue where players would become unjoinable in multiplayer. --Bug Fixes-- ] --Archetypes-- --Gear / Items--"
+   ],
+   [
+    "2023-12-07",
+    "Remnant II, Patch 12.07.2023, 399597",
+    "Multiple bug fixes. For full patch list: https://gunfiregames.com/blog-five/2023/12/7/remnant-ii-patch-399597-notes-120723"
+   ],
+   [
+    "2023-11-21",
+    "Steam Game of the Year Nominations Open!",
+    "Our deepest thanks to everyone who has played and supported Remnant II this year! The Steam Awards are starting soon, and we appreciate every fan who nominates "
+   ],
+   [
+    "2023-11-17",
+    "Remnant II Hotfix 11.17.2023 : 397428",
+    "Various bug fixes. For more information: https://gunfiregames.com/blog-five/2023/11/17/remnant-ii-hotfix-notes-pc-amp-playstation-5-397428"
+   ],
+   [
+    "2023-11-15",
+    "Remnant II Hot Fix Notes: 396,960",
+    "Includes various bug fixes. The full bug list can be found here: --Performance and Crashes-- - Fixed an issue where the Cube Gun projectile could cause a crash "
+   ],
+   [
+    "2023-11-14",
+    "The Awakened King DLC - Patch Notes",
+    "== The Awakened King DLC Launched == --Quality of Life-- - Added matchmaking regions. You will be prompted for your region on first startup and can change it la"
+   ],
+   [
+    "2023-11-13",
+    "Remnant 2 - TGA 2023 Best Action Game Nominee",
+    "What an honor! Remnant was nominated for BEST ACTION GAME at this year's The Game Awards thanks to your support! 🙌 Vote for us now and tune in to the show on De"
+   ],
+   [
+    "2023-11-09",
+    "Ritualist Archetype Reveal Trailer",
+    "When we announced the first DLC for REMNANT II, The Awakened King, we mentioned the DLC will bring a new Archetype, the Ritualist, and haven’t shared too many d"
+   ],
+   [
+    "2023-11-01",
+    "Remnant II - PC Hotfix 11.1.23",
+    "—Bug Fixes— - Fixed an issue where some Steam players were incorrectly notified that they needed to link their Steam account to an Epic account to play online. "
+   ],
+   [
+    "2023-11-01",
+    "The Awakened King - DLC Announcement Trailer",
+    "The first DLC for Remnant 2, The Awakened King, launches November 14th!"
+   ],
+   [
+    "2023-10-28",
+    "Remnant II Hot Fix Notes: 10/28/23",
+    "--Bug Fixes-- - Fixed an issue where Mods, Mutators, and Relic Shards were not saving as part of a load out. - Fixed an issue where Corrupted Meridian’s mod, De"
+   ],
+   [
+    "2023-10-26",
+    "Major quality of life improvements update - 10.26.23",
+    "-- Aberration Domination Event -- Embrace the eerie atmosphere as the veil between realms grows thin, granting the Root an opportunity to unleash a horde of men"
+   ],
+   [
+    "2023-09-14",
+    "Remnant 2 Hot Fix Notes: 387,526",
+    "--Bug Fixes-- Progression Blocker: Fixed an issue where the game would not progress past the Remnant II logo screen from some players."
+   ],
+   [
+    "2023-09-11",
+    "Remnant 2 Hot Fix Notes: 386,954",
+    "--Bug Fixes-- Progression Blocker: Fixed an issue where a white box was present in a doorway on N’Erud. Fixed an issue where Aphelion and Nightfall were dealing"
+   ],
+   [
+    "2023-09-07",
+    "Major quality of life improvements update - 09.07.23",
+    "First and foremost, thanks so much everyone for your continued feedback and support! After gathering your all’s feedback, we’re excited to release this major qu"
+   ],
+   [
+    "2023-08-17",
+    "Remnant II Patch Notes: 8.17.23",
+    "Fixed various crash and performance issue as well as retroactively fixing missing difficulty rewards and achievements. For more details, please read the full pa"
+   ],
+   [
+    "2023-08-11",
+    "Remnant 2 Hot Fix Notes: 384,354",
+    "--Bug Fixes— Progression Blocker: Fixed an issue with players losing their Dragon Heart and Flashlight."
+   ],
+   [
+    "2023-08-11",
+    "Remnant 2 Hot Fix Notes: 384,309",
+    "--Bug Fixes— Progression Blocker: Fix for some players getting stuck in Tutorial and causing saves not to work. Fixed issue with Brabus forgetting who you are. "
+   ],
+   [
+    "2023-08-10",
+    "Remnant 2 Patch Notes: 08.10.23",
+    "Patch Version: 384,210 --Performance and Crashes-- Ongoing optimizations to improve overall performance. Fixed multiple reported crash bugs. Potential fix for ."
+   ],
+   [
+    "2023-08-04",
+    "Patch Notes: 08.04.23",
+    "Travelers, Thank you so much for your support since we launched Remnant II last week! The response to the game has been amazing to see and we are honored and hu"
+   ]
+  ]
+ },
+ "enshrouded": {
+  "appid": 1203620,
+  "old": [
+   "enshrouded-build-30012024-0xdeadc0de-free-download",
+   "",
+   "30012024",
+   "Build 30012024",
+   "2026-08-15T11:59:10+00:00",
+   "001787856251"
+  ],
+  "new": [
+   "enshrouded-build-11052026-0xdeadcode-free-download",
+   "",
+   "11052026",
+   "Build 11052026",
+   "2026-10-31T10:15:40+00:00",
+   "001778457600"
+  ],
+  "families": [
+   "day_build"
+  ],
+  "old_place_now": 56,
+  "news": [
+   [
+    "2026-11-10",
+    "Enshrouded: 1.0 Livestream",
+    "We have a new livestream on our Steam page to show off the game! Thank you to for providing the footage, we hope you enjoy the release of 1.0 as much he did!"
+   ],
+   [
+    "2026-11-04",
+    "Changelog for Hotfix #5: v1.0.1.2",
+    "Changelog for Hotfix #5 1.0.1.2Version is: 1287369 ChangelogRecipes that are pinned stay pinned. It wasn't a big thing but it annoyed a lot of people. Thank you"
+   ],
+   [
+    "2026-11-03",
+    "New Drops - Through Adversity, to the Stars",
+    "Greetings, Flameborn!As is the tradition, with every update comes a new vanity outfit! As the nights get longer (if you're on the correct side of the planet, so"
+   ],
+   [
+    "2026-11-03",
+    "Changelog for Hotfix #4: v1.0.1.1",
+    "Changelog for Hotfix #4 v1.0.1.1Version is: 1285601 ChangelogFixed an issue that was introduced in patch 1.0.1 that caused the voice-over to play quieter than i"
+   ],
+   [
+    "2026-11-02",
+    "Changelog for Patch #1",
+    "Changelog for Patch #1, aka Patch 1.0.1.0Version is: 1283531 ChangelogBosses now stay engaged in combat longer after having been attacked and even when player.."
+   ],
+   [
+    "2026-10-23",
+    "Enshrouded is Steam Deck verified!",
+    "Greetings Flameborn! Just a brief message in case you haven't noticed: we got news from Valve that Enshrouded 1.0 was Steam Deck Verified! If you were waiting f"
+   ],
+   [
+    "2026-10-21",
+    "Changelog for Hotfix 1.0.0.3",
+    "Changelog for Hotfix 1.0.0.3Version is: 1273043ChangelogSome users who were missing Early Access rewards now correctly have them redeemable in the game’s pause."
+   ],
+   [
+    "2026-10-16",
+    "Changelog for Hotfix 1.0.0.2",
+    "Changelog for Hotfix 1.0.0.2Version is: 1269579ChangelogFixed an issue that prevented configuring world settings. It was introduced accidentally in the previou."
+   ],
+   [
+    "2026-10-15",
+    "Changelog for Hotfix 1.0.0.1",
+    "Changelog for Hotfix 1.0.0.1Version number is: 1267041ChangelogFixed several issues that could cause random crashes.Fixed a dynamic lighting issue that caused i"
+   ],
+   [
+    "2026-10-15",
+    "Enshrouded 1.0 is LIVE! Check out our Highlights video!",
+    "Greetings Flameborn! So obviously we released the changelog yesterday, but we've also made the traditional Highlights video for those of you who only believe it"
+   ],
+   [
+    "2026-10-14",
+    "Release trailer, changelog... everything you need to wait for tomorrow!",
+    "Greetings, Flameborn! We'll keep this brief: Enshrouded releases tomorrow! We'll help you wait for the last day or so with an early release of our release trail"
+   ],
+   [
+    "2026-10-13",
+    "Enshrouded Launch FAQ: Early Access reward, world",
+    "Greetings Flameborn! The finish line is in sight for us and there's a rush of activity from new and returning players, so we've put together this little FAQ for"
+   ],
+   [
+    "2026-10-08",
+    "Turn your build into an adventure with Sparkworks!",
+    "Greetings, Flameborn! We're very proud to be introducing Sparkworks, Enshrouded's brand new logic system, coming to the game with 1.0! What's a logic system? It"
+   ],
+   [
+    "2026-10-02",
+    "The Enshrouded x Youtooz collab is here!",
+    "Greetings, Flameborn! We are collaborating with our friends over at Youtooz, makers of some of our favorite plushies, to bring some iconic Embervale denizens to"
+   ],
+   [
+    "2026-09-23",
+    "1.0 Combat: changes and additions",
+    "Greetings Flameborn! Let’s cut right to the chase: mages in Enshrouded could do with a little bit of love. When we shipped combat changes in our last update, .."
+   ],
+   [
+    "2026-08-31",
+    "Now's the best time to get Enshrouded!",
+    "Hi Flameborn!Two important piece of news for you today:The price of Enshrouded is increasing by €10, to €39.99 (or the equivalent in your denomination of choice"
+   ],
+   [
+    "2026-08-27",
+    "We're still cooking for 1.0. Here's some news you may have missed!",
+    "Hi Flameborn!Our October 15th release date is almost close enough to touch, being a little over 6 weeks away, so we've started sharing some of the changes we're"
+   ],
+   [
+    "2026-06-29",
+    "Changelog for Hotfix #42 v.0.9.1.2",
+    "Changelog for Hotfix #42 v.0.9.1.2The revision of Hotfix #42 is 1076226Changelog:Updated links for bug reports, feedback and community spaces for Chinese (Simpl"
+   ],
+   [
+    "2026-06-25",
+    "Enshrouded - 1.0 Release Date Reveal",
+    "Hey Flameborn!Today is a big day for us as we are finally able to reveal the release date for Enshrouded 1.0! No padding to the announcement, there's one video "
+   ],
+   [
+    "2026-05-22",
+    "Enshrouded: Forging the Path Livestream",
+    "Early Access is available for purchase now! Thank you to for the footage, we hope you enjoy the new update as much he did! You are Flameborn, last ember of hope"
+   ],
+   [
+    "2026-05-11",
+    "Changelog for Hotfix #41 v.0.9.1.2",
+    "Changelog for Hotfix #41 v.0.9.1.2The revision of Hotfix #41 is 1024233 Changelog:Fixed a VFX issue that might lead to a crashImproved crash detection even more"
+   ],
+   [
+    "2026-05-06",
+    "Changelog for Hotfix #40 v.0.9.1.1",
+    "Changelog for Hotfix #40 v.0.9.1.1The revision of Hotfix #40 is 1018982 Changelog:The mining sync and got mining out of easily sync, which is now fixed. Sorry, "
+   ],
+   [
+    "2026-04-29",
+    "Changelog for Patch #14 v.0.9.1.1",
+    "Changelog for Patch #14 v.0.9.1.1The revision of Patch #14 is 1013216 Added a fix for an endless world loading issue that has been reported by players.Fixed a p"
+   ],
+   [
+    "2026-04-23",
+    "Changelog for Hotfix #39 v.0.9.1.0",
+    "Changelog for Hotfix #39 v.0.9.1.0The revision of Hotfix #39 is 1004637Fixed a rare issue with lost equipment items when updating to update 8. Previously, in ve"
+   ],
+   [
+    "2026-04-22",
+    "Changelog for Hotfix #38 v.0.9.1.0",
+    "Changelog for Hotfix #38 v.0.9.1.0The revision of Hotfix #38 is 1002673Added internal support for better information collection for crashes.Fixed several random"
+   ],
+   [
+    "2026-04-21",
+    "Changelog for Hotfix #37 v.0.9.1.0",
+    "Changelog for Hotfix #37 v.0.9.1.0The revision of Hotfix #37 is 999467 (no change)Fixed an issue that prevented dismissing an error message when trying to view "
+   ],
+   [
+    "2026-04-21",
+    "Enshrouded: Forging the Path is live!",
+    "Greetings, Flameborn! We're back with Forging the Path, our brand new update, which includes the first version of Adventure Sharing, a new feature we're buildin"
+   ],
+   [
+    "2026-04-21",
+    "New Drops - Hopeful Beginnings",
+    "Greetings, Flameborn! You know the drill: new update, new vanity outfit! The world is blooming all around us, and we've got an appropriate set to celebrate! Exc"
+   ],
+   [
+    "2026-04-17",
+    "Update 8: Forging the Path - Adventure Sharing",
+    "Hi Flameborn!Our next major update, Forging the Path, is releasing next week on April 21st! As we mentioned in our last post, this update will be a stepping sto"
+   ],
+   [
+    "2026-04-14",
+    "Update 8: Forging the Path - Gear and Progression",
+    "Hi Flameborn!As we mentioned in our last announcement, Update 8, Forging the Path, is releasing on April 21st! This update will be a stepping stone towards the "
+   ],
+   [
+    "2026-04-09",
+    "Update 8: Forging the Path - Combat Changes",
+    "Hi Flameborn!We recently announced that Update 8, Forging the Path, is releasing on April 21st! As we mentioned during our Road to Release dev blog back in Janu"
+   ],
+   [
+    "2026-03-24",
+    "Changelog for Hotfix #36 v.0.9.0.4",
+    "The revision of Hotfix #36 is still 893400ChangelogFixed an issue with Nvidia RTX50 series GPUs and using the driver version 595.79 causing graphical glitches i"
+   ],
+   [
+    "2026-01-26",
+    "Changelog for Hotfix #35 v.0.9.0.4",
+    "The revision of Hotfix #35 is 893400 ChangelogFixed graphical glitches in cloth with physics simulation that caused flickering shapes. Fixed an issue that cause"
+   ],
+   [
+    "2026-01-22",
+    "Changelog for Patch #13 v.0.9.0.4",
+    "The revision of Patch #13 is 890625Hey Flameborn!Hopefully our very last patch for update 7 so we can carry on the work started for Update 8! This patch include"
+   ],
+   [
+    "2026-01-22",
+    "New Twitch Drops - From Enshrouded With Love",
+    "Greetings, Flameborn! Starting today, at 2pm CET, Twitch drops are coming back to Enshrouded! Want to strut through the Shroud in style? Tune in and fast-track "
+   ],
+   [
+    "2026-01-21",
+    "Enshrouded's Road to Release & 2nd Year Anniversary Celebration!",
+    "Greetings, Flameborn!This is a pretty massive blog post so strap all the way in, or just scroll and find a headline you wanna read: it's all good stuff. Better "
+   ],
+   [
+    "2025-12-16",
+    "Changelog for Hotfix #34 v.0.9.0.3",
+    "The revision of Hotfix #34 is 852257ChangelogFixed a crash which occurred when placing and removing large numbers of Water Barriers in a small area of water. We"
+   ],
+   [
+    "2025-12-16",
+    "Changelog for Patch #12 v.0.9.0.3",
+    "The revision of Patch #12 is 873620Hey Flameborn!Our last patch of the year, promise (really hope we're not jinxing it by saying that). It contains a bunch of q"
+   ],
+   [
+    "2025-12-05",
+    "Changelog for Hotfix #33 v.0.9.0.2",
+    "The revision of Hotfix #33 is still 855142.ChangelogFixed a crash in the dynamic global illumination on the latest Nvidia driver.Note: an update is only require"
+   ],
+   [
+    "2025-12-01",
+    "Enshrouded: Wake of the Water Livestream",
+    "Early Access is available for purchase now! Thank you to for the footage, we hope you enjoy the new update as much he did! You are Flameborn, last ember of hope"
+   ],
+   [
+    "2025-11-25",
+    "Changelog for Patch #11 v.0.9.0.2",
+    "The revision of Patch #11 is 855142ChangelogWater Simulation and VisualsIncreased fluidity of flowing water. You’ll know what we mean by that when you see it. F"
+   ],
+   [
+    "2025-11-19",
+    "Changelog for Hotfix #32 v.0.9.0.1",
+    "The revision of Hotfix #32 is 852257ChangelogFixed an issue that could lead to black flickering artifacts or a void filling out the screen. Fixed an issue that "
+   ],
+   [
+    "2025-11-14",
+    "Changelog for Hotfix #31 v.0.9.0.1",
+    "The revision of Hotfix #31 is 848844ChangelogFixed a crash that could happen when exiting the game.Fixed a crash that could happen specifically on 13th and 14th"
+   ],
+   [
+    "2025-11-13",
+    "Changelog for Patch #10 v.0.9.0.1",
+    "The revision of Patch #10 is 848023.ChangelogFixed a potential crash when playing in multiplayer near water areas.Fixed a crash that could occur when closing th"
+   ],
+   [
+    "2025-11-11",
+    "Changelog for Hotfix #30 v.09.0.0",
+    "The revision of Hotfix #30 is 845905 ChangelogFixed a randomly occurring crash in the animation system. Fixed a randomly occurring CPU crash. It could get trigg"
+   ],
+   [
+    "2025-11-10",
+    "Enshrouded: Wake of the Water Update",
+    "Greetings, Flameborn! We're very excited to finally release Wake of the Water, our brand new update, which adds dynamically simulated water to Enshrouded, as we"
+   ],
+   [
+    "2025-11-10",
+    "New Enshrouded Twitch Drops",
+    "Greetings, Flameborn! Starting today, at 3pm CET, Twitch drops are coming back to Enshrouded! Fast-track your way into the full Siren Seeker outfit and the Priz"
+   ],
+   [
+    "2025-10-23",
+    "Enshrouded Dev Update 2025",
+    "Greetings Flameborn, We know you're all waiting with bated breath to hear more about our upcoming update to Enshrouded, Wake of the Water. You want to know when"
+   ],
+   [
+    "2025-08-25",
+    "Changelog for Hotfix #29 v.0.8.1.2",
+    "The revision of Hotfix #29 is STILL 729115 This hotfix should not trigger shader recompiling. Dedicated servers do not need to be updated. Changelog ⦁ Fixed the"
+   ],
+   [
+    "2025-08-19",
+    "Enshrouded Update 7 gamescom Teaser",
+    "Greetings, Flameborn! Enshrouded was just part of the gamescom Opening Night Live showcase, and we teased what's coming next for Embervale! If an image is a tho"
+   ],
+   [
+    "2025-08-14",
+    "Join The Enshrouded Summer Games Contest!",
+    "Greetings, Flameborn!We've created an official contest for players to flex their creative muscles! This contest is all about fun, and builders are tasked with u"
+   ],
+   [
+    "2025-07-15",
+    "Changelog for Hotfix #28",
+    "The revision of Hotfix #28 is 729115 Changelog Fixed an issue that could lead to an unloadable world when there were too many objects (we’re talking thousands, "
+   ],
+   [
+    "2025-06-25",
+    "Changelog for Hotfix #27",
+    "The revision of Hotfix #27 is 716889Greetings Flameborn!Today’s hotfix comes with a batch of new fixes, most of which are aimed at reducing some of the more com"
+   ],
+   [
+    "2025-06-06",
+    "Changelog for Hotfix #26",
+    "The revision of Hotfix #26 is 710574 Greetings Flameborn! This one's a quickie: a change we made in patch #9 introduced a crash. Thanks to your reports, we were"
+   ],
+   [
+    "2025-06-05",
+    "Changelog for Patch #9 v.08.1.2",
+    "The revision of Patch #9 is 709870 Changelog Gameplay Improved the visuals for the surface of the Shroud. This also fixes the issue that the transition from reg"
+   ],
+   [
+    "2025-05-23",
+    "Enshrouded: Thralls of Twilight Update Livestream",
+    "Early Access is available for purchase now! Thank you to https://www.youtube.com/@PratfallYT for the footage, we hope you enjoy Enshrouded as much they he did! "
+   ],
+   [
+    "2025-05-22",
+    "Changelog for Patch #8 v.0.8.1.1",
+    "The revision of Patch #8 is 703471 Changelog Crashes Fixed several rare crashes reported by players. Further improved stability when playing Enshrouded on old C"
+   ],
+   [
+    "2025-05-15",
+    "Changelog for Hotfix #25",
+    "The revision of Hotfix #25 is 698915 Greetings Flameborn! Here's the latest set of fixes, fresh off the oven. We will keep working on the next batch of fixes an"
+   ],
+   [
+    "2025-05-13",
+    "Changelog for Hotfix #24",
+    "The revision of Hotfix #24 is 697669 Greetings Flameborn! We're investing reports of crashes in various circumstances, affecting a variety of players on differe"
+   ],
+   [
+    "2025-05-13",
+    "Enshrouded: Thralls of Twilight Update",
+    "Greetings, Flameborn! We’re thrilled to bring you Thralls of Twilight, a new update filled with darkness, despair, and a bunch of cool new stuff (not all of it "
+   ]
+  ]
+ },
+ "readyornot": {
+  "appid": 1144200,
+  "old": [
+   "ready-or-not-v117216-p2p-free-download",
+   "117216",
+   "",
+   "v117216",
+   "2026-05-08T07:21:49+00:00",
+   "001754699772"
+  ],
+  "new": [
+   "ready-or-not-build-05052026-0xdeadcode-free-download",
+   "",
+   "05052026",
+   "Build 05052026",
+   "2026-10-25T15:27:22+00:00",
+   "001777939200"
+  ],
+  "families": [
+   "day_build"
+  ],
+  "old_place_now": 5,
+  "news": [
+   [
+    "2026-10-16",
+    "Community Exhibit Vol. 29",
+    "Welcome back, Officers. The Halloween season is upon us. While many of us don costumes and indulge in excessive amounts of treats (and maybe some tricks too), s"
+   ],
+   [
+    "2026-10-13",
+    "Ready or Not v1.5.3 Update Changelog",
+    "Attention Officers,RoN Update v1.5.3 addresses many crashes and performance improvements across all platforms. Fixes for the Mission Editor, failures to authent"
+   ],
+   [
+    "2026-09-12",
+    "Community Exhibit Vol. 28",
+    "Welcome back, Officers. We hope you’ve been well. The Mission Editor has been available for just over a week and we’ve been thoroughly impressed with your creat"
+   ],
+   [
+    "2026-09-03",
+    "RoN v1.5 Update: Mission Editor Changelog (v1.5.2)",
+    "Attention Officers,In the v1.5 Update for RoN we are releasing the Mission Editor, a new feature allowing granular tweaking of gameplay variables within an exis"
+   ],
+   [
+    "2026-08-07",
+    "Community Exhibit Vol. 27",
+    "Welcome back, Officers. It's been an exciting time for all of us at VOID Interactive. While you've been producing amazing community content, we're also busy bui"
+   ],
+   [
+    "2026-07-30",
+    "Vol. 90 — Ready or Not Development Briefing",
+    "Attention Officers, Welcome to the 90th edition of our Ready or Not Development Briefing, Thursday July 30th, 2026. In this briefing we are introducing the Miss"
+   ],
+   [
+    "2026-07-03",
+    "Community Exhibit Vol. 26",
+    "Welcome back, Officers. It’s summer in the northern hemisphere, so many of us at VOID are trying to stay cool. We hope you can do the same. While we’re hard at "
+   ],
+   [
+    "2026-05-22",
+    "Community Exhibit Vol. 25",
+    "Officers, good to see you again. It’s been a busy couple of weeks in the world of VOID Interactive and Ready or Not as we recently headed to Las Vegas for LVL ."
+   ],
+   [
+    "2026-05-05",
+    "Ready or Not v1.4.3 Changelog",
+    "Attention Officers, This patch focuses on addressing online authentication connectivity and achievement issues that some players have been experiencing. A huge."
+   ],
+   [
+    "2026-04-03",
+    "Community Exhibit Vol. 24",
+    "Welcome back, officers! It's been a couple weeks since the launch of Boiling Point, and it’s been a blast watching the community experience everything the DLC ."
+   ],
+   [
+    "2026-03-20",
+    "Ready or Not Changelog v1.4.2",
+    "Attention Officers,With the release of Boiling Point, all of us at VOID Interactive have thoroughly enjoyed seeing you gear up and deploy into this next chapter"
+   ],
+   [
+    "2026-03-12",
+    "RoN v1.4 Boiling Point Release Changelog (v1.4.1)",
+    "Attention Officers,The relentlessly debased city of Los Sueños faces an existential crisis when a subversive terror attack severs any remaining faith in what's "
+   ],
+   [
+    "2026-03-12",
+    "Ready or Not - We're Live at Boiling Point Launch",
+    "Ready or Not: Boiling Point - LIVE NOW"
+   ],
+   [
+    "2026-03-06",
+    "Community Exhibit Vol. 23",
+    "It's about that time, officers. Welcome back. We're receiving reports of an attack that was just executed at La Costa Park. We're briefing officers as quick as "
+   ],
+   [
+    "2026-02-13",
+    "Ready or Not Development Briefing - Vol. 89",
+    "Attention Officers, Welcome to the 89th edition of our Ready or Not Development Briefing, February 13th, 2026! With elbows deep working on the game before and a"
+   ],
+   [
+    "2025-12-08",
+    "Community Exhibit Vol. 22 - Ready or Not's Second Anniversary",
+    "Tune in, officers!It's been two years since Ready or Not went into its full 1.0 release. A lot has changed for the LSPD over the years. The community has grown "
+   ],
+   [
+    "2025-10-31",
+    "Ready or Not Development Briefing - Vol. 88",
+    "Attention Officers,Welcome to the 88th Ready or Not Development Briefing, Oct 31st, 2025! Happy Halloween officers, whether you’ll be suited up for a mission to"
+   ],
+   [
+    "2025-10-28",
+    "Player Stats All-Points Bulletin Q3 2025",
+    "Attention,Los Sueños Police Department officers have made a tremendous effort taking on the most violent scenarios in the city the past few months.This all-poin"
+   ],
+   [
+    "2025-10-14",
+    "Ready or Not is Now Steam Deck Verified",
+    "Attention Officers, We are now Steam Deck Verified! Fluidly respond to situations regardless of wherever you may be.A game update is now pushed on Steam that re"
+   ],
+   [
+    "2025-09-19",
+    "Community Update",
+    ""
+   ],
+   [
+    "2025-09-11",
+    "LSS Patch 3 Changelogs (v1.3.5)",
+    "Attention Officers, Below you will find the changelogs for LSS Patch 3 (v1.3.5), containing modding improvements, improved Steam Deck support, and a fresh batch"
+   ],
+   [
+    "2025-09-07",
+    "Community Content Exhibit Vol. 21",
+    "Welcome to our expanded iteration of our community newsletters! Just as with the legacy editions of the community newsletters, we’ll look at a variety of mods f"
+   ],
+   [
+    "2025-08-07",
+    "Los Sueños Stories Patch #2",
+    "Attention Officers,Welcome to the LSS Patch 2 changelog! In this patch we have over 185 fixes across the game. A few fix highlights include a grid-like lightmap"
+   ],
+   [
+    "2025-07-28",
+    "Los Sueños Stories Patch#1",
+    "Attention Officers, This is the changelog for Los Sueños Stories Patch 1, in preparation for LSS Patch 2 expected next week which will include a larger bundle o"
+   ],
+   [
+    "2025-07-16",
+    "Los Sueños Stories Hotfix#1",
+    "Attention Officers, We are continuously monitoring your bug reports. Please report any bugs you find into our official Ready or Not Discord, using the bug repor"
+   ],
+   [
+    "2025-07-15",
+    "Los Sueños Stories Update Changelog",
+    "Attention Officers,The free Los Sueños Stories update is releasing now! Read on for the full changelogs, with bugfixes, 4 new weapons, 2 missions, a new difficu"
+   ],
+   [
+    "2025-07-08",
+    "Community Content Exhibit Vol. 20",
+    "Welcome to our expanded iteration of our community newsletters! Just as with the legacy editions of the community newsletters, we’ll look at a variety of mods f"
+   ],
+   [
+    "2025-07-02",
+    "VOID Interactive Clarification on Content Changes",
+    "We recently shared that Ready or Not’s PC version underwent minor content changes to support stability and align with policies enforced by global platforms and "
+   ],
+   [
+    "2025-06-27",
+    "Ready or Not Development Briefing Vol. 87",
+    "Attention Officers,Welcome to 87th edition of our Ready or Not Development Briefing, June 27th, 2025! The clock is ticking on the RoNsole release for July 15th,"
+   ],
+   [
+    "2025-06-26",
+    "Ready or Not Summer Sale | 50% Off all Editions",
+    "Attention Officers! Once again it's that time of the year, it's time to let in the latest batch of new recruits from the Academy with a 50% sale for the base ga"
+   ],
+   [
+    "2025-06-24",
+    "Pre-Order the No JUDGEment Bodypillow NOW",
+    "Much to the chagrin of some and the delight of others we’re finally ready to reveal the results of the surprisingly significant turnout of signups for our April"
+   ],
+   [
+    "2025-06-09",
+    "Community Content Exhibit Vol. 19",
+    "Welcome to our expanded iteration of our community newsletters! Just as with the legacy editions of the community newsletters, we’ll look at a variety of mods f"
+   ],
+   [
+    "2025-05-31",
+    "Ready or Not Development Briefing Vol. 86",
+    "Attention Officers, Welcome the the 86th volume of our Ready or Not Development Briefing, May 30th, 2025. Today we're going into more depth on the changes and c"
+   ],
+   [
+    "2025-05-20",
+    "Ready or Not 40% off Weeklong Sale",
+    "Attention Officers! Ready or Not and its DLC is now on a 40% sale until May 26th! Get your squad in and trained to take on Hard mode in our upcoming difficulty "
+   ],
+   [
+    "2025-05-09",
+    "Community Content Exhibit Vol. 18",
+    "Welcome to our expanded iteration of our community newsletters! Just as with the legacy editions of the community newsletters, we’ll look at a variety of mods f"
+   ],
+   [
+    "2025-04-25",
+    "Vol. 85 - Ready or Not Development Briefing",
+    "Attention Officers, Welcome to the 85th edition of our Ready or Not Development Briefing, April 25th, 2025. Ready or Not’s console release is on the way this su"
+   ],
+   [
+    "2025-04-24",
+    "Ready or Aussie",
+    "Attention Aussies! After a short vacation from the steam store, we're back and ready to welcome more Australian Officers to Los Suenos! In short, the ACB needed"
+   ],
+   [
+    "2025-04-17",
+    "Stories from Los Sueños - Console Edition Announcement",
+    "Attention Officers! Following the reveal of Ready or Not Console during the Galaxies Games Showcase, we’re excited to share more details about our upcoming free"
+   ],
+   [
+    "2025-04-11",
+    "Community Content Exhibit Vol. 17",
+    "Welcome to our expanded iteration of our community newsletters! Just as with the legacy editions of the community newsletters, we’ll look at a variety of mods f"
+   ],
+   [
+    "2025-04-01",
+    "The item everyone has been waiting for is finally here!",
+    "Attention Officers! It's with great pride that finally announce a highly anticipated piece of merch coming to our slowly growing roster of quality and very real"
+   ],
+   [
+    "2025-03-28",
+    "Vol. 84 - Ready or Not Development Briefing",
+    "Attention Officers, Welcome to the 84th edition of our Ready or Not Development briefing, March 28th, 2025! Today's briefing will cover some of the progress tha"
+   ],
+   [
+    "2025-03-17",
+    "Community Content Exhibit Vol. 16",
+    "Welcome to our expanded iteration of our community newsletters! Just as with the legacy editions of the community newsletters, we’ll look at a variety of mods f"
+   ],
+   [
+    "2025-03-13",
+    "Ready or Not | 50% Sale",
+    "Attention Officers! To celebrate the arrival of Spring and the influx of new officers, we're putting Ready or Not on a prodigious 50% sale. With the wonderful w"
+   ],
+   [
+    "2025-02-28",
+    "Vol. 83 - Ready or Not Development Briefing",
+    "Attention Officers, Welcome to our 83rd Ready or Not Development Briefing, February 28th, 2025! After years we’ve homed in on the current state of difficulty fo"
+   ],
+   [
+    "2025-02-24",
+    "Steam Weeklong Deal - 40% across the game/DLCs!",
+    "Attention Officers, Ready or Not is now 40% off across the base game and DLC for the Steam Midweek Sale! Grab it while you can! {STEAM_CLAN_IMAGE}/36750080/8a43"
+   ],
+   [
+    "2025-01-31",
+    "NPC AI Survey, Optimization; & DLC 1 Level Deep-dive",
+    "Attention Officers, Welcome to the 82nd edition of our Ready or Not Development Briefing, January 31st, 2025. Welcome to the first dev briefing of the new year!"
+   ],
+   [
+    "2025-01-30",
+    "Ready or Not NPC AI Sentiment Survey",
+    "Attention Officers, Please fill out our NPC AI Sentiment Survey below! For this survey we are seeking your detailed feedback dedicated to many areas of Ready or"
+   ],
+   [
+    "2025-01-17",
+    "Community Content Exhibit Vol. 15",
+    "Since this is part two of our previous newsletter, we'll just hop right into it! Following a message from our COO Stirling on the development of Ready or Not an"
+   ],
+   [
+    "2025-01-13",
+    "Ready or Not Steam Midweek Sale, 40% off!",
+    "Ready or Not is now mid-sale for this Steam Midweek Deal, 40% off! This sale ends Jan 20th, 10am PST! https://store.steampowered.com/app/1144200/Ready_or_Not/ {"
+   ],
+   [
+    "2025-01-07",
+    "Community Content Exhibit Vol. 14",
+    "Attention Officers new and old! Merry Christmas and Happy New Year to all of you. As the first community letter of the year we'll be covering quite a bit, so we"
+   ],
+   [
+    "2024-12-20",
+    "Ready or Not, LSPD Bundle, and the Home Invasion DLC now on sale!",
+    "If you’re looking to bring more officers into the fold or get into it yourself, Ready or Not (50% off), its LSPD Bundle, and the Home Invasion DLC are now at ma"
+   ],
+   [
+    "2024-12-20",
+    "Vol. 81 - Ready or Not Development Briefing",
+    "Attention Officers, Welcome to our 81st Ready or Not Development briefing, December 20th, 2024! To start off, we’ll see you all again with more development brie"
+   ],
+   [
+    "2024-12-17",
+    "Dark Waters Patch 1 Changelog",
+    "Dark Waters Release Patch 1 Changelog Here are new fixes and changes in Patch 1 for the Dark Waters Release! AI: Fixed civilians sometimes failing to seek out t"
+   ],
+   [
+    "2024-12-10",
+    "Ready or Not - We're Live at Dark Waters Launch",
+    "{STEAM_CLAN_IMAGE}/36750080/9e7a95bbb8a1fa30da263774c09b7685764d50e8.jpg Ready or Not: Dark Waters - LIVE NOW"
+   ],
+   [
+    "2024-12-10",
+    "Dark Waters Release Changelog",
+    "Attention Officers, The Dark Waters Release is upon us, and with it comes plenty of changes for free with the base game. You can now buy the Dark Waters DLC on "
+   ],
+   [
+    "2024-12-06",
+    "Community Content Exhibit Vol. 13",
+    "Welcome to our expanded iteration of our community newsletters! Just as with the legacy editions of the community newsletters, we’ll look at a variety of mods f"
+   ],
+   [
+    "2024-12-04",
+    "Rapid Response Call: Nominate for \"Better with Friends\"",
+    "Attention Officers, Incoming rapid response call to nominate Ready or Not for the \"Better with Friends\" Steam Award. Get your squad together, we only have a 1 h"
+   ],
+   [
+    "2024-11-22",
+    "Vol. 80 - Ready or Not Development Briefing",
+    "Attention Officers, Welcome to our 80th Ready or Not Development briefing, November 22nd, 2024! Hope you’re all doing well today, we have some in-depth info to "
+   ],
+   [
+    "2024-11-13",
+    "Ready or Not Mapping Competition 2.0",
+    "Attention Officers! Today we'll be explaining more about the mapping competition. Mapping Contest 2.0 Unlike our first contest where our contestants had the fre"
+   ],
+   [
+    "2024-11-08",
+    "Community Content Exhibit Vol. 12",
+    "Welcome to our expanded iteration of our community newsletters! Just as with the legacy editions of the community newsletters, we’ll look at a variety of mods f"
+   ]
+  ]
+ },
+ "warhammervermintide2": {
+  "appid": 552500,
+  "old": [
+   "warhammer-vermintide-2-build-20122023-0xdeadc0de-free-download",
+   "",
+   "20122023",
+   "Build 20122023",
+   "2026-08-15T11:59:10+00:00",
+   "001759075296"
+  ],
+  "new": [
+   "warhammer-vermintide-2-build-13062024-0xdeadcode-free-download",
+   "",
+   "13062024",
+   "Build 13062024",
+   "2024-09-03T17:37:33+00:00",
+   "001718236800"
+  ],
+  "families": [
+   "day_build"
+  ],
+  "old_place_now": 2,
+  "news": [
+   [
+    "2026-10-13",
+    "Geheimnisnacht is live! Patch 6.13.0 patch notes!",
+    "Heroes!It is time once again to venture into the spooky mists of Helmgart and hunt down the Skulls of Blosphoros! Starting today until November 1st, the Pactswo"
+   ],
+   [
+    "2026-09-01",
+    "Hotfix 6.12.1 patch notes",
+    "Hotfix 6.12.1 patch notesFixesFixed being unable to destroy heroic deeds.Fixed Modded Realm having consistent backend errors."
+   ],
+   [
+    "2026-08-25",
+    "The Feast of Grimnir returns! Patch 6.12.0 patch notes",
+    "Heroes!As promised, the Feast of Grimnir event has returned! From August 25 to September 6, venture forth into Karak Dal once again to slay every troll in sight"
+   ],
+   [
+    "2026-06-02",
+    "Hotfix 6.11.2 + 6.11.3 - 2nd of June",
+    "Hotfix 6.11.2 - 2nd of JuneFeatures & TweaksHuntsman’s Longbow no longer automatically zooms. Huntsman players can now press the Weapon Special button while aim"
+   ],
+   [
+    "2026-05-25",
+    "Hotfix 6.11.1 - 25th of May",
+    "Hotfix 6.11.1 - 25th of MayFeatures & TweaksElven Axe:Increased Push Attack damage to the first target.Increased minimum targets before minimum damage on Push a"
+   ],
+   [
+    "2026-05-21",
+    "Blood for the Blood God! Skulls for the Skulls Event!",
+    "What better way to celebrate the recent rebalance of weapons than by slaughtering endless hordes of enemies? Join us in celebrating Warhammer Skulls with anothe"
+   ],
+   [
+    "2026-05-19",
+    "Weapon balance update! Patch 6.11.0 patch notes",
+    "Heroes!We have a lovely update for you guys! Today’s patch is live now, and brings a bunch of balance changes, mostly aimed at improving the weapons that have b"
+   ],
+   [
+    "2026-03-03",
+    "Vermintide 2’s 8th Anniversary is live now! Double XP + A Quiet Drink!",
+    "Heroes!Another year passes us by but Vermintide is still going strong! Join our Heroes in yet another pub crawl through Helmgart in our 8th Anniversary! As alwa"
+   ],
+   [
+    "2025-12-09",
+    "Gifts of the Wolf Father",
+    "Heroes!A Merry Mondstille to all of you! It is that time of year where the Wolf Father goes around delivering gifts to our ardent rat slayers! Premium cosmetics"
+   ],
+   [
+    "2025-11-27",
+    "25 million players + Labor of Love",
+    "Heroes!Last weekend we had a Free-To-Keep event, where any players who didn’t yet own Vermintide 2 could claim it and add it to their libraries for free, to cel"
+   ],
+   [
+    "2025-11-27",
+    "Hotfix 6.9.2 patch notes",
+    "FixesFixed a crash on Tower of Treachery and re-enabled it for play.Fixed the new portrait frame being too big.Return to the Reik Fixes:Adjusted several hang le"
+   ],
+   [
+    "2025-11-21",
+    "Vermintide 2 is FREE TO KEEP until November 24!",
+    "Heroes!We’re not done with the 10 Years of Tide celebrations just yet! Starting today and until November 24, Vermintide 2 is Free To Keep! Anyone with a Steam a"
+   ],
+   [
+    "2025-11-21",
+    "Hotfix 6.9.1 Patch notes",
+    "FixesFixed a crash when joining an ongoing match of Return to the Reik.As a heads up, we also identified a guaranteed crash on Tower of Treachery on PC, and are"
+   ],
+   [
+    "2025-11-20",
+    "New Free level: Return to the Reik - Out Now!",
+    "Heroes,The newest level for Vermintide 2, Return to the Reik, is out now for free! Celebrate 10 Years of Tide as you take the chase to the river, returning to o"
+   ],
+   [
+    "2025-11-17",
+    "Return to the Reik Trailer",
+    "Heroes,Return to the Reik, the newest addition to Vermintide 2, is coming out on November 20! In case you missed it, check out our dev blog on the level and sou"
+   ],
+   [
+    "2025-11-14",
+    "Developer Blog - Return to the Reik",
+    "Heroes!We’ve interviewed Lead Level Designer Rickard, Lead Sound Designer Anton, and Lead Gameplay Programmer Theodor about their work on the upcoming free leve"
+   ],
+   [
+    "2025-10-23",
+    "Celebrating 10 years of Tide!",
+    "Heroes and Acolytes!On this very day ten years ago, we released Warhammer: End Times - Vermintide, the very first Tide game! Throughout these years we’ve seen b"
+   ],
+   [
+    "2025-10-23",
+    "Geheimnisnacht and the Skull of Blosphoros return! Patch 6.8.0 + Hotfix 6.8.1",
+    "Hotfix 6.8.1 - 23rd of OctoberFixesFixed a guaranteed crash in the level ‘Old Haunts’ and re-enabled itGeheimnisnachtGeheimnisnacht is upon us, and the Skull of"
+   ],
+   [
+    "2025-09-09",
+    "Hotfix 6.7.2 - 9th of September",
+    "Hotfix 6.7.2 - 9th of SeptemberThis hotfix includes a handful of fixes and tweaks for Feast of Grimnir, as well as some grimoire fixes that mostly affect Horn o"
+   ],
+   [
+    "2025-08-26",
+    "Feast of Grimnir - Double XP & Limited Time Event Out Now!",
+    "Heroes,The Feast of Grimnir is upon us! Our brave Heroes must venture into the troll-infested hold of Karak Dal to prove themselves worthy of the title of ‘Dren"
+   ],
+   [
+    "2025-08-25",
+    "Developer’s Blog: Feast of Grimnir",
+    "A brand new limited time mission! The Ubersreik 5 must venture into a Dwarfen hold that’s been overrun with Bile Trolls and exterminate them.Heroes!We’ve interv"
+   ],
+   [
+    "2025-08-24",
+    "Franz Lohner’s Chronicle - The Feast of Grimnir",
+    "An absent-minded man of mysteries, Franz Lohner relies on his bulging journal to keep track of occurrences, intrigues and arguments around Taal's Horn Keep. Som"
+   ],
+   [
+    "2025-08-20",
+    "Franz Lohner’s Chronicle - Unexpected Guests",
+    "An absent-minded man of mysteries, Franz Lohner relies on his bulging journal to keep track of occurrences, intrigues and arguments around Taal's Horn Keep. Som"
+   ],
+   [
+    "2025-08-15",
+    "Feast of Grimnir - Teaser Trailer",
+    "It's a time for quaffing and settling old grudges — The Feast of Grimnir approaches, Heroes."
+   ],
+   [
+    "2025-07-09",
+    "Hotfix 6.6.5 - 9th of July",
+    "Modding This hotfix is a small patch to allow for a sanctioned update to the Crosshair Kill Confirmation mod"
+   ],
+   [
+    "2025-07-01",
+    "Hotfix 6.6.4 - 30th of June",
+    "This hotfix includes the fixes missing from the Steam version. Hotfix 6.6.4 - 30th of JuneFixesFixed Necromancer’s flames being orange in the Victory screen.Fix"
+   ],
+   [
+    "2025-05-30",
+    "Skulls Event extended until June 8th!",
+    "Heroes! We've decided to extend the duration of the Skulls for the Skull Throne in-game event for another weekend! You'll have time to collect more skulls and t"
+   ],
+   [
+    "2025-05-28",
+    "Hotfix 6.6.2 - 28th of May",
+    "Hotfix 6.6.2 - 28th of May Fixes Fixed players not being able to progress in Weaves. (Versus) Fixed recent balance changes unintentionally removing certain pass"
+   ],
+   [
+    "2025-05-22",
+    "FREE New Map: The Well of Dreams - Live now! Skulls In-game Event - Patch 6.6.0",
+    "Heroes! It’s time to shed some blood and harvest some skulls! Today’s update marks the start of this year’s Skulls in-game event, alongside double XP, the relea"
+   ],
+   [
+    "2025-05-19",
+    "Warhammer Skulls - Tune in for news and to celebrate Warhammer!",
+    "Heroes! It’s that time of the year when blood is in the air and skulls are waiting to be lopped off. The Warhammer Skulls event returns on May 22nd, alongside o"
+   ],
+   [
+    "2025-03-27",
+    "Hotfix 6.5.4 - 27th of March",
+    "Hotfix 6.5.4 - 27th of March Fixes Fixed crash when writing chat messages right as the host closes the lobby. Fixed a rare crash when Tag/Social Wheel and World"
+   ],
+   [
+    "2025-03-18",
+    "Hotfix 6.5.3",
+    "Hotfix 6.5.3 - 17th of March Features & Tweaks Bot Improvements: (note, these changes were missed from patch 6.4.0 patch notes) Bots now avoid healing Zealots. "
+   ],
+   [
+    "2025-03-06",
+    "Vermintide 2's 7th Anniversary is live now! + Hotfix 6.5.1 + 6.5.2",
+    "Hotfix 6.5.2 - 12th of March Fixes Fixed crash when a bot shoots with steampistol Fixed crash when closing down the game during a loading screen with voip enabl"
+   ],
+   [
+    "2025-03-03",
+    "PC Hotfix 6.4.0 - Easy Anti-Cheat update + Hotfix 6.4.1",
+    "Heroes! We’ve just pushed a patch that swaps our old version of Easy Anti-Cheat for the newest version. The previous version is scheduled to shut down on March "
+   ],
+   [
+    "2025-02-28",
+    "Developer Blog - New Versus Map: A Grudge Served Cold",
+    "{STEAM_CLAN_IMAGE}/30503110/543be07ae542f09609fa3d005a5708c87d3c282e.gif Heroes and Pactsworn! As mentioned in our previous announcement, another Vermintide 2 l"
+   ],
+   [
+    "2025-02-21",
+    "Onslaught Series: Community run Charity Tournament event for Anniversary!",
+    "Heroes! The Onslaught Series will be hosting a Charity Tournament in the name of APOPO ( https://apopo.org/ ). APOPO is a social enterprise that researches, dev"
+   ],
+   [
+    "2025-02-20",
+    "Upcoming Event: Vermintide’s 7th anniversary!",
+    "Heroes! Another year has gone by and it’s another year to celebrate the launch of Vermintide 2, with much merry, drinking, and rat slaying! Join us from March 6"
+   ],
+   [
+    "2025-01-23",
+    "FREE new map: Devious Delvings is out now! Patch 6.3.0 + Hotfix 6.3.2 + 6.3.3",
+    "Hotfix 6.3.3 - 11th of February Solved 3 crashes Hotfix 6.3.2 - 6th of February Features & Tweaks (Versus) Added Custom Game Settings for: Toggling Hero Rescue "
+   ],
+   [
+    "2025-01-20",
+    "Devious Delvings: FREE New Map coming January 23rd",
+    "Heroes! We hope you enjoyed the Holidays and are itching for more Vermintide! In early December last year, we released a brand new map ‘The Forsaken Temple’, an"
+   ],
+   [
+    "2024-12-17",
+    "Versus Update - New playable monster: Rat Ogre! Patch 6.2.0 + Hotfix 6.2.1",
+    "Hotfix 6.2.1 - 18th of December Fixes Fixed a crash and other potential issues when the game reaches the main menu on startup before all necessary resources are"
+   ],
+   [
+    "2024-12-12",
+    "Versus Spotlight - Bardin Goreksson & Warpfire Thrower",
+    "Heroes and Pactsworn! Welcome to the last out of five weekends of the Versus Spotlight events. Every week, we’ll take a closer look at one of the Ubersreik 5 an"
+   ],
+   [
+    "2024-12-09",
+    "The Forsaken Temple is out now! Patch 6.1.0",
+    "Heroes! Today we bring you a brand new mission: The Forsaken Temple! This FREE mission is the first of three maps in the brand new ‘Verminous Dreams’ campaign. "
+   ],
+   [
+    "2024-12-06",
+    "The Forsaken Temple: FREE New Map releasing next week!",
+    "\"I don't know what they want with it, but if even half the stories of Athel Lithri are true, you better go up there and stop them.\" Heroes! We've been teasing i"
+   ],
+   [
+    "2024-12-05",
+    "Versus Spotlight - Victor Saltzpyre & Packmaster",
+    "Heroes and Pactsworn! Welcome to the fourth out of five weekends of the Versus Spotlight events. Every week, we’ll take a closer look at one of the Ubersreik 5 "
+   ],
+   [
+    "2024-11-28",
+    "Versus Spotlight - Sienna & Poison Wind Globadier + Hotfix 6.0.7",
+    "Heroes and Pactsworn! Welcome to the third out of five weekends of the Versus Spotlight events. Every week, we’ll take a closer look at one of the Ubersreik 5 a"
+   ],
+   [
+    "2024-11-27",
+    "Lore Post: Skaven Chronicles Part 3",
+    "{STEAM_CLAN_IMAGE}/30503110/4802c9c37e1bb84c6f1a9f24b89ae1838544cb26.png Few things are constant among the Skaven, but their scheming and plotting is one of the"
+   ],
+   [
+    "2024-11-21",
+    "Versus Spotlight - Kruber & Ratling Gunner + Hotfix 6.0.4, 6.0.5 & 6.0.6",
+    "Hotfix 6.0.6 - 26th of November Features & Tweaks (Versus) Capture points now displays a flag that lowers and raises as the Heroes capture it. Fixes Fixed bug w"
+   ],
+   [
+    "2024-11-14",
+    "Versus Spotlight - Kerillian & Gutter Runner",
+    "Heroes and Pactsworn! Welcome to the first out of five weekends of the Versus Spotlight events. Every week, starting today, we’ll take a closer look at one of t"
+   ],
+   [
+    "2024-11-13",
+    "Versus is out NOW! Free new PvP game mode! Patch 6.0.0 + Hotfix 6.0.3",
+    "Heroes and Pactsworn! After several rounds of testing, it’s finally time! Versus has officially been released! This free new update includes the Versus game mod"
+   ],
+   [
+    "2024-10-31",
+    "Patch 5.6.0 - Geheimnisnacht & Double XP Live now! + Hotfix 5.6.1",
+    "Hotfix 5.6.1 - November 4th Fixes Fixed a crash when cancelling Host Migration. Heroes! The most ill-omened night of the year is finally upon us! The green glow"
+   ],
+   [
+    "2024-10-26",
+    "Developer Blog - Progression Rework",
+    "Hi, my name is Joakim Setterberg and I’m the Design Director on Vermintide 2. The season of Geheimnisnacht, pumpkins, and general spookiness is upon us, and on "
+   ],
+   [
+    "2024-10-24",
+    "Geheimnisnacht is nigh! Double XP and in-game event!",
+    "{STEAM_CLAN_IMAGE}/30503110/cbfd871665f964e3fa327ea9fbd6b355bac2137c.png Heroes! It is that spooky time of the year, when the Chaos moon Morrslieb is full, the "
+   ],
+   [
+    "2024-10-04",
+    "Lore Post: Skaven Chronicles part 2",
+    "{STEAM_CLAN_IMAGE}/30503110/4802c9c37e1bb84c6f1a9f24b89ae1838544cb26.png Few things are constant among the Skaven, but their scheming and plotting is one of the"
+   ],
+   [
+    "2024-09-05",
+    "Lore Post: Skaven Chronicles part 1",
+    "{STEAM_CLAN_IMAGE}/30503110/4802c9c37e1bb84c6f1a9f24b89ae1838544cb26.png Few things are constant among the Skaven, but their scheming and plotting is one of the"
+   ],
+   [
+    "2024-08-21",
+    "The Versus Beta August Test is LIVE NOW!",
+    "Heroes and Pactsworn! Starting now, the Versus Beta August Test (or BAT!) is live! If you haven't already, make sure to sign up by heading to Vermintide 2's Ste"
+   ],
+   [
+    "2024-08-20",
+    "Developer Blog - Versus Open Beta Test",
+    "Heroes and Pactsworn, Hi my name is Joakim Setterberg and I’m the Design Director on Vermintide 2. In this devblog I want to talk about Versus’ upcoming Beta Au"
+   ],
+   [
+    "2024-08-14",
+    "Versus: Sign up for the BAT! (Beta August Test)",
+    "Heroes and Pactsworn! It is time to sharpen your blades, polish your whiskers, and get ready to sneaky stab-stab in the Versus Open Beta on August 21. {STEAM_CL"
+   ],
+   [
+    "2024-07-08",
+    "Summer Dev Blog and Versus RAT Takeaways",
+    "Greetings Heroes and Pactsworn, My name is Joakim, Design Director on Vermintide 2, here with a game update recap just in time for the summer. As you all know, "
+   ],
+   [
+    "2024-06-12",
+    "Versus Alpha Test extended to June 17th! Hotfix 5.5.6 + 5.5.7",
+    "Heroes and Pactsworn! Surprise! We've actually decided to extend the Versus Alpha for another week! Today's hotfix, 5.5.6, includes a few fixes to both Adventur"
+   ],
+   [
+    "2024-05-30",
+    "Versus! The Returning Alpha Test is now live! Hotfix 5.5.6",
+    "Hotfix 5.5.6 - 4th of June Versus Fixed a couple of crashes related to unspawned or unselected characters Fixed server crash that'd occur when players leave dur"
+   ]
+  ]
+ },
+ "squad": {
+  "appid": 393380,
+  "old": [
+   "squad-build-25092025-0xdeadcode-free-download-2",
+   "",
+   "25092025",
+   "Build 25092025",
+   "2026-08-27T11:16:24+00:00",
+   "001759311015"
+  ],
+  "new": [
+   "squad-build-23056220-free-download",
+   "",
+   "23056220",
+   "Build 23056220",
+   "2026-05-14T19:45:32+00:00",
+   "001778787932"
+  ],
+  "families": [
+   "day_build"
+  ],
+  "old_place_now": 2,
+  "news": [
+   [
+    "2026-11-10",
+    "THE WRENCH: FALL 2026 - PART 1: MODS AND FIRETEAM MISSIONS",
+    "Welcome back to The Wrench! Here we show off the latest in Squad modding. We’ve had so many amazing submissions that we’ve had to split the Wrench into multiple"
+   ],
+   [
+    "2026-11-03",
+    "Update 10.7 / Oskil River & World Partition Open Playtest (Nov 6th - Nov 9th)",
+    "Squaddies!We're opening up a new playtest for the community, featuring Oskil River, a new Eastern European map, alongside we'll be running some World Partition "
+   ],
+   [
+    "2026-10-29",
+    "Squad Hotfix 10.6.3 (Client Build 2) Release Notes",
+    "Hello squaddies! Today’s small release targets several crashes in addition to a bug which resulted in server favorites not saving between game sessions.As a not"
+   ],
+   [
+    "2026-10-22",
+    "Squad Hotfix 10.6.3 Release Notes",
+    "G’day squaddies! Today’s small hotfix comes with a handful of crash fixes and some adjustments to the gameplay based on your discussions and reports following U"
+   ],
+   [
+    "2026-10-16",
+    "Don't Forget to Claim your Free DLC Pack!",
+    "Hey Squaddies! In case you missed it, this is your reminder to grab your FREE Recon Team Pack DLC before it’s too late!🏷️ FREE UNTIL: Sunday, October 25, 2026WH"
+   ],
+   [
+    "2026-10-15",
+    "The Squad: Console Edition technical alpha preview begins this Friday!",
+    "With the help of our partners at Secret Mode, we're excited to share that Squad will be coming to XBOX Series X, XBOX Series S, and PlayStation 5!CONSOLE ALPHA "
+   ],
+   [
+    "2026-10-15",
+    "Squad Hotfix 10.6.2 Release Notes",
+    "G’day squaddies! We’re coming your way with the latest changes piggybacking off the 10.6 update. Today’s release continues to address issues that cropped up in "
+   ],
+   [
+    "2026-10-07",
+    "Squad Hotfix 10.6.1 Release Notes",
+    "Hello Squaddies. Coming at you with Hotfix 3 for update 10.6. This release includes both a client and server update, so will properly increment to 10.6.1, and a"
+   ],
+   [
+    "2026-10-02",
+    "Squad Hotfix 10.6 - Hotfix 2 Release Notes",
+    "Hello Squaddies. We’re back with Hotfix #2 for Update 10.6. Today’s Hotfix addresses a server de-sync issue players and server hosters have been reporting.We wa"
+   ],
+   [
+    "2026-10-02",
+    "Squad Hotfix 10.6 - Hotfix 1 Release Notes",
+    "Hello squaddies! Following up the release of Update 10.6, we’ve been eagerly following your feedback about the ups and downs of the release. While we’re glad to"
+   ],
+   [
+    "2026-10-01",
+    "Squad Update 10.6 Release Notes",
+    "Hello Squaddies!Welcome to Update 10.6!We are excited to introduce the latest changes, updates, and bug fixes to Squad! Since the release of Update 10.5 back in"
+   ],
+   [
+    "2026-10-01",
+    "Experimental Helicopter Features: HOTAS and TrackIR [10.6 BETA]",
+    "CALLING ALL PILOTS! Alongside Update 10.6, we’ve spun up a 10.6-compatible branch that enables multi-device HOTAS and TrackIR™ support for your flight periphera"
+   ],
+   [
+    "2026-09-28",
+    "Community Development Team - Progress Report",
+    "Hello Squaddies!In case you missed it, tune into the latest Community Development Team video below! We’ve been focused on improving the core Squad experience wh"
+   ],
+   [
+    "2026-09-21",
+    "Scheduled EOS Outage",
+    "Hey Squaddies,We wanted to give you a heads-up that Epic has informed us of a scheduled outage starting at 6 am UTC on 22 September 2026, lasting 90 minutes. Du"
+   ],
+   [
+    "2026-09-16",
+    "Squad 10.5.6 Hotfix Notes",
+    "Squaddies! Hotfix 10.5.6 is now available for download. This release aims to further reinforce the stability of the client by addressing various crashes and vul"
+   ],
+   [
+    "2026-09-10",
+    "Squad 10.5.5 Patch Notes",
+    "Hello Squaddies!We've released Hotfix 10.5.5, which is aimed at addressing additional vulnerabilities being used to crash servers and disrupt player queues.Than"
+   ],
+   [
+    "2026-09-03",
+    "Squad 10.5.4 Patch Notes",
+    "Hello Squaddies!We've released Hotfix 10.5.4, which is aimed at addressing vulnerabilities being used to crash servers and disrupt player queues.We will continu"
+   ],
+   [
+    "2026-08-20",
+    "Squad 10.5.3 Patch Notes",
+    "Hello Squaddies!Welcome to Update 10.5.3!We've released Hotfix 10.5.3. This hotfix is aimed at addressing a few game client crashes with mods installed, and to "
+   ],
+   [
+    "2026-08-12",
+    "Squad 10.5.2 Patch Notes",
+    "Hello Squaddies!Welcome to Update 10.5.2!Update 10.5.2 is an update focused around solely around Suppression and its features as well as some additional changes"
+   ],
+   [
+    "2026-08-11",
+    "DEV BLOG: Update 10.5.2 - Reworking Suppression",
+    "Hey Squaddies,As always, thanks for jumping into Squad and for everything you bring to this community. It's what makes working on this game so rewarding, even w"
+   ],
+   [
+    "2026-06-26",
+    "Check out the new Squad Fireteam Edition today!",
+    "Pick up the brand new Squad Fireteam Edition today, on sale during the Steam Summer Sale from June 25 - July 9 for 60% off. The Squad Fireteam Edition includes "
+   ],
+   [
+    "2026-06-25",
+    "Pick up Squad for 60% off this Steam Summer Sale!",
+    "Squaddies!We're taking part in the Steam Summer Sale! From June 25th - 10 AM PT (GMT-7) and running until July 9th - 10 AM PT (GMT-7), save 50% on Squad as well"
+   ],
+   [
+    "2026-06-18",
+    "Squad 10.5.1 Hotfix Patch Notes",
+    "Hello Squaddies,We've released Hotfix 10.5.1. This is a client-side and server-side update to tackle some bugs, crashes and other issues Squaddies are facing, A"
+   ],
+   [
+    "2026-06-15",
+    "Squad 10.5 Patch Notes",
+    "Hello Squaddies!Welcome to Update 10.5!This update introduces new content for Squad: Fireteam while also retiring the Founders Pack, along with a variety of bug"
+   ],
+   [
+    "2026-05-29",
+    "Squad Status Update - May 2026 - Roadmap Showcase",
+    "Hey Squaddies,It’s time for an updated look at our Squad Showcase Roadmap, but before we dive into what’s ahead, we wanted to take a moment to reflect on how fa"
+   ],
+   [
+    "2026-05-11",
+    "Squad 10.4.1 Hotfix 2",
+    "Hello Squaddies,We've released Hotfix 2 for Update 10.4.1. This is a client-side and server-side update to tackle some bugs, crashes and other issues Squaddies "
+   ],
+   [
+    "2026-05-04",
+    "Squad 10.4 Hotfix 1",
+    "Hello Squaddies,We've released Hotfix 1 for Update 10.4. This is a client-side update to tackle some crash errors Squaddies are facing and a weapon skin bug, so"
+   ],
+   [
+    "2026-04-30",
+    "Squad 10.4 Patch Notes",
+    "Hello Squaddies! Welcome to Update 10.4 There is a lot to get through today, including extensive bug fixes, but we will try to keep everything as digestible as "
+   ],
+   [
+    "2026-04-28",
+    "Offworld Devblog w/ Slay3k, Norby & Assi - Update 10.4 and Beyond",
+    "Hello Squaddies! Today we have a great video from Offworld Partner Slay3K, where he has spent time chatting with Norby and Assi from the Squad game team about w"
+   ],
+   [
+    "2026-04-21",
+    "Dev Blog: Reclaiming the IMF with Fuzzhead",
+    "The Irregular MilitiaThe Irregular Militia Forces have always held a special place in the heart of Squad. As one of our original asymmetric factions, they were "
+   ],
+   [
+    "2026-04-03",
+    "THE WRENCH - SPRING 2026 - PART 2: MAIN GAME AND FIRETEAM MODS",
+    "Welcome back to The Wrench! Here we show off the latest in Squad modding. We’re back again this week for Part 2 - main game mods, and, for the first time, modde"
+   ],
+   [
+    "2026-03-27",
+    "THE WRENCH - SPRING 2026 - PART 1: ART AND CINEMATICS",
+    "Welcome back to The Wrench! Here we show off the latest in Squad modding.We’re doing things a little bit differently this time around: To encompass everyone who"
+   ],
+   [
+    "2026-03-19",
+    "Spring into Squad with the Steam Spring Sale!",
+    "Squaddies!We're taking part in the Steam Spring sale! From March 19th - 10 AM PT (GMT-7) and running until March 26, 2026 - 10 AM PT (GMT-7), save 60% off on Sq"
+   ],
+   [
+    "2026-03-03",
+    "Squad 10.3 Hotfix 2",
+    "Hello Squaddies,We've released our Hotfix patch 10.3.1. This is a client-side and Server update, so please restart your client to receive the update.Vehicles no"
+   ],
+   [
+    "2026-02-17",
+    "Squad 10.3 Patch Notes",
+    "Hello Squaddies, and welcome to Patch 10.3We have a slew of great stuff for you in this Patch! 10.3 introduces new content for the PLA factions including modern"
+   ],
+   [
+    "2026-02-12",
+    "Squad Partners play Fireteam with Offworld Devs!",
+    "Come check out our Partners playing Squad Fireteam!https://steamcommunity.com/broadcast/watch/76561199659014598"
+   ],
+   [
+    "2026-02-09",
+    "Squad Commander Edition is 60% off for PVP Fest!",
+    "Squaddies!We're taking part in the Steam PVP Fest sale! From February 9th - 10 AM PT (GMT-7) and running until February 16th, 2026 - 10 AM PT (GMT-7), save 60% "
+   ],
+   [
+    "2026-01-29",
+    "Squad: Fireteam Sitrep - January 2026",
+    "Hello Squaddies!Howitzer back with a Fireteam Update! This time we’ll cover some modded mission adventures and what more to expect from Fireteam in Squad’s next"
+   ],
+   [
+    "2026-01-19",
+    "Squad 10.2 Patch Notes",
+    "Hello Squaddies!Welcome to Squad in 2026! Today we bring you Patch 10.2, containing multiple updates for Fireteam and a slew of bug fixes and optimizations for "
+   ],
+   [
+    "2025-12-19",
+    "Squad: Fireteam - End of Year Update from [O] Howitzer",
+    "Hello Squaddies,A quick message from the Fireteam…team… before we all go on winter break.We wanted to give a massive thank you to all Squaddies for your support"
+   ],
+   [
+    "2025-12-18",
+    "Squad: Fireteam Livestream with Devs, Slay3k & Sappermanz",
+    "Check out this livestream of Slay3k, Sappermanz and the Devs playing the newest update to Squad: Fireteam!"
+   ],
+   [
+    "2025-12-18",
+    "Squad is 60% off this Steam Winter Sale!",
+    "Squaddies!We're taking part in the Steam Winter Sale! From December 18th - 10 AM PT (GMT-7) and running until January 5th, 2026 - 10 AM PT (GMT-7), save 60% off"
+   ],
+   [
+    "2025-12-15",
+    "A Message from Squad Command: Upcoming Roadmap from the Community Design Team",
+    "Hey Squaddies, Below is the Community Development Team’s three-month roadmap beginning in January 2026. Several initiatives highlighted here directly address th"
+   ],
+   [
+    "2025-12-10",
+    "Squad 10.1 Hotfix 2",
+    "Hello Squaddies,We've released Hotfix 2 patch for Update 10.1. This is a client-side only update, so please restart your client to receive the update.Further re"
+   ],
+   [
+    "2025-12-04",
+    "Squad Fireteam is available now!",
+    "Squad Fireteam is available now!Fireteam is Squad's new PvE gamemode that has launched with Update 10.1. This 5-player co-op PvE mode condenses the game’s most "
+   ],
+   [
+    "2025-12-04",
+    "Squad 10.1 Hotfix 1",
+    "Hello Squaddies,We've released Hotfix 1 patch for Update 10.1. This is a client-side only update, so please restart your client to receive the update.Addressed "
+   ],
+   [
+    "2025-12-01",
+    "Squad 10.1 Patch Notes - Fireteam",
+    "Welcome back Squaddies!This is a special update for Squad. Today, we are introducing our first foray into the PVE world of Squad with FIRETEAM! We also have som"
+   ],
+   [
+    "2025-11-28",
+    "Update 10.1 Preview #2: Introductions, Vehicle Tuning Update, and more",
+    "Hey Squaddies!Skywarp, Lead Game Designer for Squad, here with another preview, this time with a few things to show off to you that’s coming in Update 10.1! But"
+   ],
+   [
+    "2025-11-25",
+    "Message from Squad Command: Player Survey Follow-up",
+    "Attention Squaddies!We have \\ SgtRoss here with an update to the previous announcement from Squad Command.For those who may have missed it, SgtRoss is now the L"
+   ],
+   [
+    "2025-11-24",
+    "Update 10.1 Preview: Muzzle Smoke Tweaks",
+    "Hello Squaddies!I’m Robin Andrew, aka Skywarp, the lead game designer on Squad, and I’m here to address a concern on gameplay that many of you have been very vo"
+   ],
+   [
+    "2025-11-21",
+    "Fireteam: A Brand New PvE Game mode for Squad!",
+    "Attention Squaddies!Howitzer here, with a detailed look at Fireteam, the brand-new Squad PvE gamemode launching in Update 10.1. This 5-player co-op PvE mode con"
+   ],
+   [
+    "2025-11-15",
+    "Squad 10.0.0 Hotfix 1",
+    "Hello Squaddies,We've released Hotfix 1 patch for Update 10.0. This is a client-side only update, so please restart your client to receive the update.Performanc"
+   ],
+   [
+    "2025-11-10",
+    "Squad 10.0 Patch notes - Trident Strike",
+    "Welcome back Squaddies!Our 10.0 update is just around the corner, releasing at 11:00AM PT (7:00PM GMT) this Wednesday 12th November! The Trident Strike update i"
+   ],
+   [
+    "2025-11-08",
+    "A message from Squad Command",
+    "Hey Squaddies! Thank you for all the feedback we've received so far from our survey from last week. We have received over 3,000 responses so far, and we're revi"
+   ],
+   [
+    "2025-10-31",
+    "Announcement from Squad Command",
+    "Message from Sgt. Ross: Hey Squaddies, It's been a while since we last spoke like this. I'm Dustin, some of you may know me as SgtRoss. In the early days of Off"
+   ],
+   [
+    "2025-10-21",
+    "Squad Hotfix 9.0.4b",
+    "Hello Squaddies, Today's 9.0.4b hotfix includes further adjustments to the Muzzle Smoke VFX attached to weapons by reducing Muzzle Smoke opacity across the boar"
+   ],
+   [
+    "2025-10-17",
+    "Squad Hotfix 9.0.4",
+    "Hello Squaddies,Today's hotfix includes an adjustment to the Muzzle Smoke VFX attached to weapons. We have reduced the reflections that were appearing on the sm"
+   ],
+   [
+    "2025-09-29",
+    "Pick up Squad for a cool 60% off as we head into the Steam Autumn Sale!",
+    "“We've intercepted new transmissions. Ready to receive!” Listen up Squaddies. The Steam Autumn Sale is here! From September 29th - 10 AM PT (GMT-7) until Ocotbe"
+   ],
+   [
+    "2025-09-24",
+    "Squad Hotfix 9.0.3",
+    "Hello Squaddies, Today, we have a short update for you for our 9.0.3 hotfix rolling out this morning. Bug FixesFixed a crash that can happen mid-game after the "
+   ],
+   [
+    "2025-09-11",
+    "Graphics Settings Guide",
+    "Graphics Settings GuideFor all new players joining us this weekend or returning players booting up Squad with Update 9.0, here is a graphics settings guide to h"
+   ]
+  ]
+ },
+ "ultrakill": {
+  "appid": 1229490,
+  "old": [
+   "ultrakill-build-24122023-0xdeadc0de-free-download",
+   "",
+   "24122023",
+   "Build 24122023",
+   "2026-04-21T07:09:10+00:00",
+   "001786469290"
+  ],
+  "new": [
+   "ultrakill-build-22957324-free-download",
+   "",
+   "22957324",
+   "Build 22957324",
+   "2026-04-26T14:15:50+00:00",
+   "001777212950"
+  ],
+  "families": [
+   "day_build"
+  ],
+  "old_place_now": 16,
+  "news": [
+   [
+    "2026-04-25",
+    "Patch 17d4 Changelog",
+    "Sawblades and chainsaws now lose their double damage state after 3 seconds of being punched Increased the weight of a detached chainsaw from 3 to 5 to reduce th"
+   ],
+   [
+    "2026-04-17",
+    "Patch 17d3 Changelog",
+    "Added a proximity-based visual for the Cyber Grind death plane Fixed the broken navmesh in 5-1's cave causing Soldiers to spawn in a wall Fixed the Malicious Fa"
+   ],
+   [
+    "2026-04-15",
+    "Patch 17d2 Changelog",
+    "Fixed a secret room in 8-1 no longer working Fixed dual wield Sawed-On Shotguns breaking when trying to launch a chainsaw Fixed error spam when moving a Malicio"
+   ],
+   [
+    "2026-04-15",
+    "Patch 17d Changelog",
+    "Improved optimization on non-portal levels and the Cyber Grind Made the Friends leaderboard at the end of a Cyber Grind run scrollable The 75% wave completion r"
+   ],
+   [
+    "2026-04-12",
+    "Fraud Hotfix #2",
+    "Good luck. Have fun. Read on.General changes:Added a \"reduce HUD motion\" option which disables the weapon and HUD from swaying with velocityLevel time leaderboa"
+   ],
+   [
+    "2026-03-04",
+    "Patch 17b2 Changelog",
+    "Fixed default Piercer splitcoin not ignoring the same target on subsequent splits Removed most \"oops\" OOB preventers from 8-3's final section Fixed Mirror Reape"
+   ],
+   [
+    "2026-03-03",
+    "Fraud Hotfix #1",
+    "MACHINES, WE HAVE A HOTFIX FOR YOU But before we get to the patch notes, I just wanted to take a second and say WOW. The release of Ultrakill: Layer 8 - Fraud w"
+   ],
+   [
+    "2026-02-25",
+    "LAYER 8: FRAUD",
+    "FRAUD TODAY FRAUD TODAY FRAUD TODAY FRAUD TODAY FRAUD TODAY FRAUD TODAY FRAUD TODAY FRAUD TODAY FRAUD TODAY FRAUD TODAY FRAUD TODAY FRAUD TODAY FRAUD TODAY FRAU"
+   ],
+   [
+    "2026-02-25",
+    "Patch 17: FRAUD Changelog",
+    "Additions: - Added Layer 8: FRAUD - Added a new Cyber Grind original track \"N I 4 N I\" by Vylet Pony Changes: - Hitting 3 or more yellow hits in a short period "
+   ],
+   [
+    "2026-02-24",
+    "FRAUD TOMORROW",
+    "See you SOON™ https://i.imgur.com/WArXFhb.png"
+   ],
+   [
+    "2026-02-21",
+    "FRAUD NEXT WEEK",
+    "SKIP SCHOOL.CALL OUT SICK FROM WORK.IT'S FINALLY HAPPENING.AND WE'RE NOT LYING.The New Blood Anniversary Sale is nearly here.February 23rd - March 2ndOur bigges"
+   ],
+   [
+    "2025-12-15",
+    "Fraud Development Update",
+    "Hello Machines, Big Dave here.Now while we said that Fraud would be out this year, and while we were hoping for a Christmas or New Years miracle - unfortunately"
+   ],
+   [
+    "2025-07-08",
+    "ULTRA SUMMER 2025",
+    "Hello Machines, hot enough for you outside? You know what else is hot? These SAVINGS https://store.steampowered.com/app/1229490/ULTRAKILL/ https://store.steampo"
+   ],
+   [
+    "2025-06-08",
+    "Layer 8 : FRAUD - First Look",
+    "Hello machines.Are you ready to have your world turned... upside down?Inside out?Round and round?Good... very good.Trust not your eyes, machines.ULTRAKILL: Laye"
+   ],
+   [
+    "2025-05-26",
+    "Layer 8 First Look (SOON™)",
+    "The time is nearly at hand, machines. Soon you may look upon ULTRAKILL: LAYER 8: FRAUD for the very first time. {STEAM_CLAN_IMAGE}/36701673/36f68effa7ffa8f71842"
+   ],
+   [
+    "2025-03-26",
+    "Patch 16d Changelog",
+    "Improved performance Added option to completely disable fog in the Cyber Grind Dash jumps performed via enemy step now only cost 1 bar of stamina Radiant Idols "
+   ],
+   [
+    "2025-03-03",
+    "Patch 16c Changelog",
+    "Fixed the custom music option in the Cyber Grind Fixed a bug that caused the player to clip through thin ceilings Fixed the 5-2 idol room disappearing when ente"
+   ],
+   [
+    "2025-03-01",
+    "Patch 16b Changelog",
+    "General: Reduced the chances of the player clipping through surfaces that are moving towards them (ie. the Cyber Grind arena) Fixed game crashing on exit someti"
+   ],
+   [
+    "2025-02-24",
+    "The ULTRA_REVAMP Update",
+    "Machines, it has been awhile indeed. But what stands before you is a complete visual and technical overhaul of ULTRAKILL. Worked upon for nearly a year. BEHOLD:"
+   ],
+   [
+    "2025-02-24",
+    "Patch 16: The ULTRA_REVAMP Update",
+    "Additions: Added Encore levels 0-E and 1-E Added per-material footstep and scrape sounds Added per-material environmental impact and scrape particles Added perf"
+   ],
+   [
+    "2024-05-13",
+    "Patch 15d Changelog",
+    "Fixed Malicious Faces not taking initial impact damage from explosions when made vulnerable with gasoline Fixed Streetcleaner flamethrower flames not causing se"
+   ],
+   [
+    "2024-05-11",
+    "Patch 15c Changelog",
+    "Additions: Added binds for swapping to each variation slot Added \"On swap to already drawn weapon\" option for changing functionality when pressing a weapon key "
+   ],
+   [
+    "2024-04-19",
+    "Patch 15b Changelog",
+    "Alternate Shotgun: Increased Alternate Shotgun cooldown on red hit from 5 seconds to 7 seconds Decreased Alternate Shotgun red hit damage from 12 to 10 Added un"
+   ],
+   [
+    "2024-04-15",
+    "The FULL ARSENAL Update",
+    "Machines, it's time to LOCK AND LOAD. Your arsenal is now complete. {STEAM_CLAN_IMAGE}/36701673/3ef9d85ba65ace4d1ff7351881717e262b8df474.png Featuring... THE RE"
+   ],
+   [
+    "2024-04-15",
+    "Patch 15: The FULL ARSENAL Update",
+    "Additions: Added 7-S Added Alternate Weapon in 7-2 secret Added \"Firestarter\" red Rocket Launcher variation Added \"JumpStart\" red Nailgun variation Added \"Sawed"
+   ],
+   [
+    "2024-01-18",
+    "Patch 14d Changelog",
+    "Fixed Chess bot sometimes not working Fixed players being unable to throw books away with the individual punch buttons Fixed Corpse of King Minos' barb wire not"
+   ],
+   [
+    "2024-01-17",
+    "Patch 14c Changelog",
+    "Changes: Added chess functionality to the Credits museum Added a optional seperate punch binds for each arm Move arm, delete arm and modify arm can now be used "
+   ],
+   [
+    "2023-12-24",
+    "Patch 14b Changelog",
+    "Guttertanks will now stagger and become parriable when not hitting anything with a punch Freezecharged rockets no longer cause red explosions when shot with a r"
+   ],
+   [
+    "2023-12-20",
+    "LAYER 7 OUT NOW",
+    "O HOLY KNIGHT O VIOLENT NIGHT THE WORLD IS YOUR CANVAS SO TAKE UP YOUR BRUSH AND PAINT THE WORLD R E D. https://store.steampowered.com/app/1229490/ULTRAKILL/ Fu"
+   ],
+   [
+    "2023-12-20",
+    "Patch 14: VIOLENT NIGHT Update",
+    "Additions: Added Layer 7: VIOLENCE Added custom music support to Cyber Grind Added autocomplete for the console Added a hurt sound when being hurt by acid Multi"
+   ],
+   [
+    "2023-12-19",
+    "TOMORROW",
+    "MACHINES WE KNOW THE WAIT HAS FELT LIKE {STEAM_CLAN_IMAGE}/36701673/871373a5ad2b4833bb64650e902172abe27243a5.png BUT SOON THE BLOOD WILL FLOW {STEAM_CLAN_IMAGE}"
+   ],
+   [
+    "2023-12-07",
+    "Layer 7 Imminent.",
+    "Hello again you foul machines. We are gearing up to unleash ULTRAKILL: Layer 7 on you before the end of the year. Please familiarize yourself with what you can "
+   ],
+   [
+    "2023-06-19",
+    "Layer 7 First Look",
+    "Hello, machine. They're watching you, machine. {STEAM_CLAN_IMAGE}/36701673/011471db6f908b0a58f1f3f19655f0002ee0db7d.jpg {STEAM_CLAN_IMAGE}/36701673/592603ba1f94"
+   ],
+   [
+    "2023-04-28",
+    "Patch 13b Changelog",
+    "Radiant stalkers no longer cause sandified enemies to become radiant Added names of people who made the community-made Cyber Grind patterns into the Additional "
+   ],
+   [
+    "2023-04-27",
+    "Back to the Cyber Grind",
+    "Welcome back, Machines. BACK TO THE CYBER GRIND {STEAM_CLAN_IMAGE}/36701673/e443bf64e42c948abe09c144c7edb925026042a9.png That's right, it's BACK TO THE CYBER GR"
+   ],
+   [
+    "2023-03-21",
+    "Patch 12b Changelog",
+    "Added a shortcut at the start of P-2 that opens if the player has encountered the boss at least once P-2 boss no longer becomes unparryable in the second phase "
+   ],
+   [
+    "2023-03-16",
+    "The Wait of the World Update",
+    "https://media.giphy.com/media/OBDabUaIv00UCk3Cxx/giphy.gif MACHINES, WE KNOW YOU HAVE BEEN WAITING. ...YET... SO HAS HE. ULTRAKILL PRIME SANCTUM 2 IS NOW READY "
+   ],
+   [
+    "2022-11-22",
+    "What's in THE NEXT UPDATE",
+    "Machines, first of all we must THANK YOU for the reception to Act II. This filthy robot army has grown bigger and better than we could have ever imagined. You p"
+   ],
+   [
+    "2022-09-02",
+    "ACT 2 SOUNDTRACK",
+    "ULTRAKILL: IMPERFECT HATRED, the soundtrack to Act 2, is OUT NOW! Youtube: https://youtu.be/QjV-f-Ew-Bw Bandcamp: https://heavenpierceher.bandcamp.com/album/ult"
+   ],
+   [
+    "2022-08-28",
+    "Patch 11b Changelog",
+    "General changes: Most assets are now loaded in before the main menu instead of when the player picks a chapter in the Chapter Select menu Hard Damage bar now fl"
+   ],
+   [
+    "2022-08-16",
+    "Patch 11 Changelog",
+    "Additions: Added LAYER 5: WRATH Added LAYER 6: HERESY Added weapon colors Added weapon infos Added a confirm pop-up when the player selects Restart Mission or Q"
+   ],
+   [
+    "2022-08-16",
+    "ULTRAKILL ACT 2 OUT NOW",
+    "This is it. This is what you've been waiting for, machines. Limbo, Lust… Gluttony and Greed... all gone. Now Wrath and Heresy await you. Your kind know nothing "
+   ],
+   [
+    "2022-08-02",
+    "ULTRAKILL ACT 2 RELEASE DATE",
+    "August 16th, 2022. 14 days. https://store.steampowered.com/app/1229490/ULTRAKILL/ Remember: We will be raising the price of the game after Act 2 releases so buy"
+   ],
+   [
+    "2022-06-12",
+    "ROCK IT",
+    "As first seen during the PC Gaming Show What more needs to be said? {STEAM_CLAN_IMAGE}/36701673/cfae3e12a26bc91817a6f4823effe16db254275f.png Oh yeah, ACT II is "
+   ],
+   [
+    "2022-02-19",
+    "Patch 10b Hotfix",
+    "The game can now be forced to run on glcore instead of dx11 to reduce chance of crashes on very old GPUs (right click on Steam, go to Properties, set launch opt"
+   ],
+   [
+    "2022-02-16",
+    "Patch 10 Changelog",
+    "Additions: Added Alternate Nailgun Added 4-4 super secret Added V2, V2 2nd, Gabriel, Cancerous Rodent, Very Cancerous Rodent, Mysterious Druid Knight (& Owl), F"
+   ],
+   [
+    "2022-02-16",
+    "The Saw Your Heart Update",
+    "Hello Machines, did you have a good Valentine's Day? Is your heart FULL OF BLOOD? Good, because it's time to SAW IT IN HALF. {STEAM_CLAN_IMAGE}/36701673/e22db0d"
+   ],
+   [
+    "2021-12-29",
+    "2021 Development Recap",
+    "Hello again machines, it's been one HELL of a year. First we brought you \"The Soul Survivor Update\" {STEAM_CLAN_IMAGE}/36701673/ddd0cf36d3ff41a83f90b470e688b4a6"
+   ],
+   [
+    "2021-11-04",
+    "Patch 9b Lukewarmfix",
+    "Changes: Made changing direction in the air in Clash mode slightly faster Stamina and velocity now reset on death in Clash mode Cerberus' and Malicious Face's p"
+   ],
+   [
+    "2021-10-28",
+    "The Halloween Clash Update",
+    "Machines, it's time to get spooky. {STEAM_CLAN_IMAGE}/36701673/4171f8c2548adfe3f5101eb57d5914fbdc75508a.png Halloween is here! So this year we've decided to go "
+   ],
+   [
+    "2021-08-23",
+    "Patch 8b Lukewarmfix",
+    "Additions: Added red soul orb to spawnables Holding space or the dash button will now fast-forward through text scrolls Added a tablet that appears in the Myste"
+   ],
+   [
+    "2021-08-14",
+    "FIRST LOOK at WRATH",
+    "MACHINE, SWIM BACK NOW. Coming SOON™ Follow development: https://twitter.com/ULTRAKILLGame Join us: Discord.gg/NewBlood https://store.steampowered.com/app/12294"
+   ],
+   [
+    "2021-08-13",
+    "The Sandbox Update",
+    "Hey Machines, have you ever wanted to just play around with all of your weapons and all of the enemies that the world has on offer, without any of that pesky Ca"
+   ],
+   [
+    "2021-06-24",
+    "Patch 7 Hotfix Changelog",
+    "Fixed Prime Sanctum levels getting locked again if the player makes progress in the game on the same difficulty Hideous Mass harpoon can no longer hit the playe"
+   ],
+   [
+    "2021-06-23",
+    "Patch 7: GREED Update Patchnotes",
+    "Additions: Added Greed layer (excluding secret mission) Added new arm \"Whiplash\" Added Dual Wield Powerup Added new enemies \"Virtue\" and \"Stalker\" Added new bos"
+   ],
+   [
+    "2021-06-23",
+    "LAYER 4: GREED",
+    "MACHINES, WHAT DO YOU... DESIRE? IS IT FAME? FORTUNE? No... YOU WANT... BLOOD Do you also want a grappling hook? https://media.giphy.com/media/s8gZtRZoDY3HCQTZN"
+   ],
+   [
+    "2021-04-19",
+    "Patch 6 Hotfix #2 Changelog",
+    "Fixes: Fixed the CRT texture on the Cyber Grind shop Fixed a bug where scrolling through weapons backwards with scrolling weapon switch set to \"Both\" would only"
+   ],
+   [
+    "2021-04-16",
+    "Patch 6 Hotfix Changelog",
+    "- Added a slider for changing the strength of the auto aim assist - Fixed a bug where the player wouldn't be able to heal during invincibility frames - The Cybe"
+   ],
+   [
+    "2021-04-13",
+    "The Soul Survivor Update",
+    "https://media.giphy.com/media/NyzAASS04bwGx12XKm/giphy.gif WELCOME BACK, MACHINES. IT HAS BEEN... SOME TIME. This long awaited update will add content and featu"
+   ],
+   [
+    "2021-04-13",
+    "Patch 6: Soul Survivor Update Patch Notes",
+    "Additions: Added 2-S (Can be accessed via secret exit in the Lust layer) Added P-1 (Can be accessed via secret exit in the Gluttony layer, requires P ranks in a"
+   ]
+  ]
+ },
+ "killerbean": {
+  "appid": 1597080,
+  "old": [
+   "killer-bean-v0061-early-access-free-download",
+   "0061",
+   "",
+   "v0061",
+   "2026-10-31T14:41:21+00:00",
+   "001793457681"
+  ],
+  "new": [
+   "killer-bean-v0071h-early-access-free-download",
+   "0071h",
+   "",
+   "v0071h",
+   "2026-08-22T01:27:00+00:00",
+   "001787362020"
+  ],
+  "families": [
+   "counter_number"
+  ],
+  "old_place_now": 3
+ },
+ "baldursgate3": {
+  "appid": 1086940,
+  "old": [
+   "baldurs-gate-3-v4-1-1-7151330-gog-free-download",
+   "4.1.1.7151330",
+   "",
+   "v4.1.1.7151330",
+   "2026-10-17T03:43:14+00:00",
+   "001792208594"
+  ],
+  "new": [
+   "baldurs-gate-3-deluxe-edition-v7209685-p2p-free-download",
+   "7209685",
+   "",
+   "v7209685 Deluxe Edition",
+   "2026-03-30T04:45:08+00:00",
+   "001774845908"
+  ],
+  "families": [
+   "counter_number"
+  ],
+  "old_place_now": 2,
+  "news": [
+   [
+    "2026-03-26",
+    "Hotfix #36 Now Live!",
+    "Hey folks, Our last small update, which aimed to resolve corrupted savegames affecting a number of players, seemed to have also introduced some performance issu"
+   ],
+   [
+    "2025-12-01",
+    "Community Update #36 A Very Moddy Christmas",
+    "Hello friends, The days are getting colder, the holiday decorations are creeping out early, and honestly? We’re leaning into it. It’s been a long year, one that"
+   ],
+   [
+    "2025-11-20",
+    "Hotfix #35 Now Live!",
+    "Hello folks, We’re dropping by to serve up a small hotfix today!Focusing mainly on improving performance, this update should resolve some crashes on consoles an"
+   ],
+   [
+    "2025-09-23",
+    "Hotfix #34 Now Live!",
+    "Update 02/10/2025: We've rolled out a fix which aims to resolve issues with freezing on PS5 when accessing party management. As this fix involves tweaks to cont"
+   ],
+   [
+    "2025-08-04",
+    "Community Update #35 Baldur's Gate 3 Turns Two",
+    "Happy birthday, gang! Baldur's Gate 3 turns two - hard to believe, isn't it?It feels like only yesterday we were streaming our launch-day Panel From Hell from a"
+   ],
+   [
+    "2025-07-31",
+    "Room Temperature Fix #33 Now Live!",
+    "Hello friends, how art thou?While Patch 8 may have been the last major game update as we head into development on our next game, we’re still very keen to ensure"
+   ],
+   [
+    "2025-05-20",
+    "Community Update #34 - Connecting With Cross-Play & Hotfix #32",
+    "As we celebrate the final major patch for Baldur’s Gate 3, we have nothing but gratitude for all the support you've shown along the way. While this marks the en"
+   ],
+   [
+    "2025-05-14",
+    "Hotfix #31 Now Live!",
+    "Hey everyone, Been tripping hard? It’s not you, it’s us. (Probably.). Today’s hotfix aims to tackle the kaleidoscope of colours that appear when changing locati"
+   ],
+   [
+    "2025-04-30",
+    "Hotfix #30 Now Live!",
+    "Hey everyone, A small hotfix is now rolling out, bringing multiple cross-play fixes and patching up some instances of crashing. Certain betentacled individuals "
+   ],
+   [
+    "2025-04-15",
+    "The Final Patch: New Subclasses, Photo Mode, and Cross-Play",
+    "Patch 8 is now live! For the full patch notes, please click here. Well folks, This is it. Our final major game patch for Baldur’s Gate 3. You’ve helped us make "
+   ],
+   [
+    "2025-01-28",
+    "Community Update #33 - Patch 8 Stress Test Now Live",
+    "Hiya hiya, If you want to stay in the loop on all our news and updates, we’re now shouting into the void from even more corners of the internet. You might have "
+   ],
+   [
+    "2025-01-16",
+    "Community Update #32 Get Ready For The Patch 8 Stress Test!",
+    "Good news, everyone! It’s January. The world has finished another lazy rotation around the Sun, and as you’re gazing into the murky horizon of 2025 like a groun"
+   ],
+   [
+    "2024-12-20",
+    "Community Update #31 - Patch 8 Stress Test - Register Now!",
+    "Howdy gang, One last update to share with you before we leave you to your tryptophanic rest this holiday season. It’s been a banner December here for Larian. La"
+   ],
+   [
+    "2024-12-03",
+    "Nominate Baldur’s Gate 3 for Labor Of Love in the Steam Awards 2024",
+    "Hello friends, It’s that time of year again, nominations for the Steam Awards 2024 are now underway! Should you feel like nominating Baldur’s Gate 3 in the Labo"
+   ],
+   [
+    "2024-11-27",
+    "Community Update #30 Photo Mode, Cross-Play, and 12 Subclasses Coming Next Year",
+    "Like an aged mentor in an inspiring 1980s film montage, we’re filled with pride seeing all the mods you've been crafting and using since the release of our offi"
+   ],
+   [
+    "2024-11-21",
+    "Hotfix #29 Now Live! (Console Only)",
+    "Hey everyone, There’s a small console-only hotfix going live today that resolves some stability and performance issues when using mods on console. Console Platf"
+   ],
+   [
+    "2024-10-16",
+    "Hotfix #28 Now Live!",
+    "Hey everyone, Another small hotfix for all platforms is coming your way today! Hotfix #28 addresses a few crashes and blockers, integrates a handful of gameplay"
+   ],
+   [
+    "2024-10-01",
+    "Community Update #29 Playing With Mods",
+    "Why hello there! You’re looking great, have you done something with your hair or just reconfigured your entire face to look like a fish? If your mods are any in"
+   ],
+   [
+    "2024-10-01",
+    "Hotfix #27 Now Live!",
+    "Hey everyone, Along with Patch 7 rolling out today to those on console and Mac, we are releasing an additional hotfix on all platforms that addresses some issue"
+   ],
+   [
+    "2024-09-19",
+    "Hotfix #26 Now Live!",
+    "Hey folks, We’ve got a short and sweet PC hotfix releasing today that is resolving a game crash, as well as restoring your ability to switch back to a non-Honou"
+   ],
+   [
+    "2024-09-05",
+    "Patch #7 Now Live!",
+    "EDIT: Patch 7 is now rolling out to console and Mac players! This update also brings both Hotfix #26 and now Hotfix #27 to all platforms! Catch up on the latest"
+   ],
+   [
+    "2024-07-22",
+    "Closed Beta Delay & Patch 7 Highlights",
+    "Hey gang, Well, the Patch 7 Closed Beta was set to begin today, but while preparing the build for you, we were once more humbled by the classic lesson taught to"
+   ],
+   [
+    "2024-07-16",
+    "Community Update #28 Closed Beta",
+    "Ah, the summer. Outside the temperature is rising, the chemical aroma of sunscreen is inescapable, and your dad is on his third day wearing the same sweat-stain"
+   ],
+   [
+    "2024-06-03",
+    "Community Update #27 Official Modding Support",
+    "Hey everyone, We come bringing news of Patch 7! Finally, we hear you say - but don’t get ready to throw yourself into our next patch just yet, we’ve got a lot o"
+   ],
+   [
+    "2024-04-18",
+    "Community Update #26 Evil Endings, New Beginnings",
+    "Hey gang, It’s been a whirlwind few months here at the Larian castle, attending some of the biggest awards ceremonies in our industry, and we are absolutely hum"
+   ],
+   [
+    "2024-04-10",
+    "Hotfix #25 Now Live!",
+    "Hello everyone, We’ve got a new hotfix for you today, taking care of a handful of bugs and glitches. It would appear that Us is causing everybody a few sleeples"
+   ],
+   [
+    "2024-04-04",
+    "Hotfix #24 Now Live!",
+    "Hello everyone, We’re continuing to improve stability and performance in Baldur’s Gate 3 and have another small hotfix going live today that addresses some bugs"
+   ],
+   [
+    "2024-03-27",
+    "Hotfix #23 Now Live!",
+    "Hello everyone, Coming in hot for all platforms, this hotfix aims to continue improving your Baldur’s Gate 3 experience, and addresses several crashes and bugs."
+   ],
+   [
+    "2024-03-18",
+    "Hotfix #22 Now Live!",
+    "Hello everyone, We’re rolling out another small hotfix on all platforms today that takes care of a couple of crashes and blockers, as well as a couple of bug fi"
+   ],
+   [
+    "2024-03-07",
+    "Hotfix #21 Now Live!",
+    "Hello everyone, A nice new hotfix is now available for Baldur’s Gate 3 on PC, PS5, and Mac, taking aim at several bugs, crashes, and blockers. We’ve also restor"
+   ],
+   [
+    "2024-02-29",
+    "Hotfix #20 Now Live!",
+    "Hello everyone, We have another hotfix for you today, fixing several bugs, issues, and blockers. Was Minthara exercising perhaps a little too much independence?"
+   ],
+   [
+    "2024-02-22",
+    "Hotfix #19 Now Live!",
+    "EDIT 23/02/2024: Hotfix 19 is now live for PS5 and Xbox as well! Hello everyone, Hotfix #19 has now begun rolling out to PC, with consoles to follow! This hotfi"
+   ],
+   [
+    "2024-02-20",
+    "Hotfix #18 Now Live!",
+    "Hello everyone, We’ve got a small hotfix for you today, fixing a couple of issues with trading and bartering. Now, you can safely carry on with your shopping sp"
+   ],
+   [
+    "2024-02-16",
+    "Patch #6 Now Live!",
+    "Ah, two days after Valentine’s Day. Cupid has shot his arrows, the chocolates have gone on sale, and the flowers have started to wilt. The perfect time to relea"
+   ],
+   [
+    "2024-01-15",
+    "Hotfix #17 Now Live!",
+    "UPDATE 26/01/2024: This Hotfix is now live for Mac players! Hello everyone, We’ve amended some of the items below to make sure that we’re continuing to remain t"
+   ],
+   [
+    "2024-01-09",
+    "Hotfix #16 Now Live!",
+    "UPDATE 26/01/2024: This Hotfix is now live for Mac players! Hello everyone, Happy New Year! We’re kicking off 2024 with a sizeable hotfix, handling multiple bug"
+   ],
+   [
+    "2023-12-22",
+    "Vote for Baldur’s Gate 3 at The 2023 Steam Awards!",
+    "Hello everyone, We are honoured to have been nominated in the following categories at The 2023 Steam Awards: Game Of The Year Outstanding Story-Rich Game These "
+   ],
+   [
+    "2023-12-21",
+    "Hotfix #15 Now Live!",
+    "Hello everyone, We have a new hotfix for you this week, addressing a number of crashes, blockers, and gameplay issues. Have you found some characters’ faces tur"
+   ],
+   [
+    "2023-12-15",
+    "Hotfix #14 Now Live!",
+    "Hello everyone, We have a new hotfix for you today, fixing up a few crashes, blockers, and bugs. This Hotfix also brings Patch 5 to Mac. Go forth and enjoy the "
+   ],
+   [
+    "2023-12-08",
+    "Hotfix #13 Now Live!",
+    "Hello everyone, We have another hotfix for you today, taking aim at a few crashes, bugs, and glitches. Traders across Faerûn have been coming to us, claiming th"
+   ],
+   [
+    "2023-12-05",
+    "Vote Baldur’s Gate 3 for Players Voice in The Game Awards",
+    "Hello everyone, Baldur’s Gate 3 is one of the final 5 nominees for Players’ Voice at The Game Awards! We’re asking for your help to get us that top spot. Voting"
+   ],
+   [
+    "2023-12-02",
+    "Hotfix #12 Now Live!",
+    "We have a small hotfix for you today, which addresses some crashes that were occurring in certain instances, such as starting a conversation with Cazador (kind "
+   ],
+   [
+    "2023-11-30",
+    "Patch #5 Now Live!",
+    "Update: Mac players, Patch 5 is now live on Steam with Hotfix 14! Hello everyone, Patch 5 is now live for Baldur’s Gate 3! Today’s patch is our most feature-fil"
+   ],
+   [
+    "2023-11-30",
+    "Community Update #25: Ain't No Party Like a Withers Party",
+    "Howdy gang, Like a holiday turkey overstuffed with a moist heap of meaty bread, so too have you overstuffed our collective heart here at Larian. Since our launc"
+   ],
+   [
+    "2023-11-22",
+    "Nominate Baldur’s Gate 3 for Game Of The Year in the Steam Awards 2023",
+    "Hello everyone, Nominations for the Steam Awards 2023 are now underway! For the duration of the Autumn Sale, we’re asking for your nomination for Game Of The Ye"
+   ],
+   [
+    "2023-11-17",
+    "Hotfix #11 Now Live!",
+    "Hello everyone, We’ve got a new hotfix for you today, addressing several bugs, visual issues and blockers. Have you ever had a romance so intense, that everythi"
+   ],
+   [
+    "2023-11-09",
+    "Hotfix #10 Now Live!",
+    "Update 10/11/2023: Hotfix 10 is now live for Mac! Hello everyone, We’ve got a hotfix for you today, addressing some visual issues and bugs. This hotfix corrects"
+   ],
+   [
+    "2023-11-02",
+    "Patch #4 Now Live!",
+    "Hello everyone, Patch 4 is now live for Baldur’s Gate 3. Today’s update clocks in at over 1000 fixes, tweaks and changes, once again flying past the Steam chara"
+   ],
+   [
+    "2023-10-06",
+    "Hotfix #9 Now Live!",
+    "Hello everyone, Another hotfix is now live for Baldur’s Gate 3, taking care of multiple bugs, issues and crashes. Wish your hirelings looked a little more… glam"
+   ],
+   [
+    "2023-10-03",
+    "Hotfix #8 Now Live!",
+    "Hello everyone, We’ve got another hotfix for you today, fixing multiple bugs, crashes and visual issues. Have your companions taken to weighing you down physica"
+   ],
+   [
+    "2023-09-27",
+    "Hotfix #7 Now Live!",
+    "Hello everyone, We’ve got a small hotfix for you today, taking care of several crashes and savegame issues. We continue to look at your feedback, and are prepar"
+   ],
+   [
+    "2023-09-22",
+    "Patch #3: Mac Support, Magic Mirror & More!",
+    "Hello everyone, Patch 3 is now live for Baldur’s Gate 3. Mac users and chronic character re-creators rejoice! Friday’s update will bring the full release of Bal"
+   ],
+   [
+    "2023-09-07",
+    "Hotfix #6 Now Live!",
+    "Hello everyone, We’ve got a small hotfix for you today, taking care of a few issues affecting dialogues and the controller interface. As ever, thank you for tak"
+   ],
+   [
+    "2023-09-05",
+    "Hotfix #5 Now Live!",
+    "Hello everyone, We’ve got a new hotfix for you today, fixing several bugs, glitches, and multiplayer issues. Minthara lovers, your ship has come in. This hotfix"
+   ],
+   [
+    "2023-08-31",
+    "Patch #2 Now Live!",
+    "Hello everyone, Patch #2 for Baldur’s Gate 3 is now live, bringing bug fixes, substantial performance improvements and much more! If you missed our latest Commu"
+   ],
+   [
+    "2023-08-29",
+    "Community Update #24: Looking To The Future",
+    "Hello all, Since launching last month, a lot of tweaks and updates can already be seen in Baldur's Gate 3. Over the past few weeks we've chased down bugs, polis"
+   ],
+   [
+    "2023-08-25",
+    "Patch #1 Now Live!",
+    "Hello everyone, Today we’re releasing our first major patch for Baldur’s Gate 3, addressing over 1000 bugs, balancing, flow issues and much, much more. Patch 1 "
+   ],
+   [
+    "2023-08-17",
+    "Hotfix #4: Redeployed",
+    "Hello everyone, Yesterday we had to rollback hotfix 4 because of a rare compiler issue. To avoid this from happening again we’re changing the way we deploy patc"
+   ],
+   [
+    "2023-08-16",
+    "Hotfix #4 Now Live!",
+    "NOTICE: Due to a build error causing new crashes, we’ve rolled back Hotfix 4 for the time being. We'll re-release it as soon as we’ve fixed the cause. If you’ve"
+   ],
+   [
+    "2023-08-11",
+    "Hotfix #3 Now Live!",
+    "Hello everyone, We’ve got another hotfix for you today, fixing over 200 bugs, issues and more. Dogs: man’s best friend, but remarkably high maintenance. In this"
+   ]
+  ]
+ },
+ "sonsoftheforest": {
+  "appid": 1326470,
+  "old": [
+   "sons-of-the-forest-v53951-p2p-free-download",
+   "53951",
+   "",
+   "v53951",
+   "2025-01-22T00:16:09+00:00",
+   "001737504969"
+  ],
+  "new": [
+   "sons-of-the-forest-build-20228174-free-download",
+   "",
+   "20228174",
+   "Build 20228174",
+   "2025-10-06T01:49:32+00:00",
+   "001759715372"
+  ],
+  "families": [
+   "counter_number"
+  ],
+  "old_place_now": 3,
+  "news": [
+   [
+    "2025-10-03",
+    "Unity security update",
+    "Hey everyone, Due to a Unity engine security issue outlined here: https://unity.com/security/sept-2025-01/remediation we’ve updated the UnityPlayer.dll file for"
+   ],
+   [
+    "2025-01-21",
+    "Hotfix",
+    "Hey Everyone, Here is another small hotfix for last weeks raft patch. Fixed issue where Structures built at centerpoint of raft could prevent raft from moving c"
+   ],
+   [
+    "2025-01-20",
+    "Hotfix",
+    "Hey Everyone, Here is a small hotfix for last weeks raft patch. Fixed issue that could occur with overlapping structures being linked incorrectly causing them t"
+   ],
+   [
+    "2025-01-15",
+    "Rafts, Defensive Wall Blueprints, Fixes, Improvements and more",
+    "Hey Everyone, This patch adds 3 buildable rafts along with a mooring post. Additionally there are new buildable holders for the KnightV and the hang glider. We "
+   ],
+   [
+    "2024-06-20",
+    "Hotfix",
+    "Hey Everyone, Here are a few more fixes for some issues that have come up recently. Modified custom settings for health and stamina regeneration: there are now "
+   ],
+   [
+    "2024-05-23",
+    "Hotfix",
+    "Hey Everyone, Here are a few more fixes for some issues that have come up recently. As always, please continue to post your bug reports and feedback in the Disc"
+   ],
+   [
+    "2024-05-15",
+    "Hotfix",
+    "Hey Everyone, Here is another hotfix for an issue that came up in Monday’s patch release Fixed issue where log sled could get into a bad state when holding ston"
+   ],
+   [
+    "2024-05-14",
+    "Hotfix",
+    "Hey Everyone, Here is a hotfix for some issues that came up in yesterday's patch release. Fixed a case where player could get stuck for a few seconds when placi"
+   ],
+   [
+    "2024-05-13",
+    "Small Patch",
+    "Hey everyone, Here’s a small patch focused mostly on bug fixing. As always, please continue to post your bug reports and feedback in the Discussions area of the"
+   ],
+   [
+    "2024-04-18",
+    "Small Patch",
+    "Hey everyone, Here’s a small patch that adds a new skunk animal type, the ability to catch, hold and breed rabbits and some small fixes and improvements. As alw"
+   ],
+   [
+    "2024-03-13",
+    "Small Patch",
+    "Hey everyone, This patch gives Kelvin the ability to get into golf carts, allows players to create a new armor type, and adds improvements to the auto foundatio"
+   ],
+   [
+    "2024-03-04",
+    "Hotfix",
+    "Hey everyone, Here is another hotfix, fixing some issues that have come up recently. Reduced volume of bat audio Fix for locked inputs after quitting to main me"
+   ],
+   [
+    "2024-02-29",
+    "Hotfix",
+    "Hey Everyone, Here is a small hotfix. Fixed a visual issue that would cause screen artifacts near the landed helicopter. As always, please continue to post your"
+   ],
+   [
+    "2024-02-28",
+    "Hotfix",
+    "Hey Everyone, Here is a small hotfix fixing some issues that have come up recently. Fixed some new achievements not triggering correctly Fixed some additional i"
+   ],
+   [
+    "2024-02-26",
+    "Hotfix",
+    "Hey Everyone, Here is a small hotfix fixing some issues that have come up over the last few days. Fixed issue with rope interaction breaking after using a short"
+   ],
+   [
+    "2024-02-24",
+    "Hotfix",
+    "Hey Everyone, Here is another small hotfix. Fixed an issue where some GPU’s could get stuck on loading a new or saved game. As always, please continue to post y"
+   ],
+   [
+    "2024-02-23",
+    "Hotfix",
+    "Hey Everyone, Here is a small hotfix for some issues that came up in yesterdays release. Fixed issue where you could get into a broken state pick up a log while"
+   ],
+   [
+    "2024-02-22",
+    "v1.0",
+    "Hey Everyone, Today is our 1.0 Release of Sons Of The Forest. We are super excited for you guys to play all the new additions, changes and fixes. If you have an"
+   ],
+   [
+    "2023-12-11",
+    "Hotfix",
+    "Hey everyone, Here are a couple small fixes to some visual issues that have come up recently. Fixed weapons not getting bloody or if already bloody not getting "
+   ],
+   [
+    "2023-12-08",
+    "Hotfix",
+    "Hey everyone, Here are some fixes for few issues that have come up recently. Rolled back unity to version in last weeks patch 15 release to fix various issues ("
+   ],
+   [
+    "2023-12-07",
+    "Hotfix",
+    "Hey everyone, Here’s another small fix for last weeks patch release. Fixed some tree types not correctly switching to current season As always, please continue "
+   ],
+   [
+    "2023-12-06",
+    "Hotfix",
+    "Hey everyone, Here is a small update with some balance tweaks and some fixes. Updated unity version Rebalanced Hydration, fullness, and Health values for consum"
+   ],
+   [
+    "2023-12-02",
+    "Hotfix",
+    "Hey everyone, Here are some more small fixes to yesterdays patch release Fixed Virginia not correctly targeting enemies Lowered volume of bird audio Fixed issue"
+   ],
+   [
+    "2023-12-01",
+    "Hotfix",
+    "Hey everyone, Here are some small fixes to yesterdays patch release Fixed log sled contents not activating in some cases in multiplayer games Fixed errors when "
+   ],
+   [
+    "2023-11-30",
+    "Patch 15 -Weapon holders, New cannibal type, Kelvin actions, New outfit and more",
+    "Hey Everyone, This patch gives Kelvin 3 new commands; repair structures, sharpen defensive walls and maintain base. If you ask him to maintain your base he will"
+   ],
+   [
+    "2023-11-29",
+    "Release Update",
+    "Hey Everyone, Today we are announcing that Sons Of The Forest v1.0 will release February 22, 2024 after 1 year in Early Access. We are also excited to announce "
+   ],
+   [
+    "2023-11-10",
+    "Hotfix",
+    "Hey everyone, Here is a small hotfix for some issues that came up in yesterday’s patch Fixed issue with spear storage where you could add more spears than were "
+   ],
+   [
+    "2023-11-10",
+    "Hotfix",
+    "Hey everyone, Here is a small fix for some issues that came up in today's patch Fixed story pages object in inventory not showing up in old saves Fixed game swi"
+   ],
+   [
+    "2023-11-09",
+    "Patch 14 - Arrow upgrades, new blueprints, new cave and more",
+    "Hey everyone, This patch adds a new small cave along with the second to last ??? findable item. We also added the ability to craft explosive, fire, shock and po"
+   ],
+   [
+    "2023-10-23",
+    "Hotfix",
+    "Hey Everyone, Here is another small hotfix for some issues that came up in last weeks patch Fixed some unique items reappearing when already owned Fixed some is"
+   ],
+   [
+    "2023-10-19",
+    "Hotfix",
+    "Hey Everyone, Here is a small hotfix for some issues that came up in today's patch Fixed some issues with Z-fighting in book Fixed placing convex corner tarp on"
+   ],
+   [
+    "2023-10-19",
+    "Patch 13 - Tarp walls, Cave additions, new blueprints and more",
+    "Hey everyone, This patch re-works Cave D (the gold armor/rifle cave) adding a bunch of cool additions and some big surprises. We also added a new extension to c"
+   ],
+   [
+    "2023-10-04",
+    "Hotfix",
+    "Hey everyone, Here are some small fixes for controllers Virtual keyboard will now be accessible via controller when setting server name or naming a save game (S"
+   ],
+   [
+    "2023-09-29",
+    "Hotfix",
+    "Hey Everyone, Here is a small hotfix for an issue that came up in today's patch Fixed issues with some storage holders not working for clients in multiplayer ga"
+   ],
+   [
+    "2023-09-29",
+    "Patch 12 - New cave, Pick axe, solafite mining, new buildables and more",
+    "Hey everyone, This patch adds a new cave that contains a pick axe. The pick axe can be used to mine the Solafite mineral found in caves. This material can be us"
+   ],
+   [
+    "2023-09-28",
+    "Patch 12 update",
+    "Hey Everyone, Todays planned patch will release early tomorrow instead of today due to some last minute issues. The team at endnight"
+   ],
+   [
+    "2023-09-15",
+    "Hotfix",
+    "Hey Everyone, Here are some small fixes for yesterdays patch release: Fixed missing music in the gold room cutscene if you have high sentiment with Virginia Fix"
+   ],
+   [
+    "2023-09-14",
+    "Patch 11 - Spear cannibals, electricity improvements, new cutscene and more",
+    "Hey everyone, For this patch we have revised the electricity system, adding a new battery pickup that is needed to keep things running at night and added a limi"
+   ],
+   [
+    "2023-09-01",
+    "Hotfix",
+    "Hey Everyone, Here is a small hotfix for some issues that came up in yesterdays patch Fixed stone audio and gold room music not being affected by volume sliders"
+   ],
+   [
+    "2023-08-31",
+    "Hotfix",
+    "Hey Everyone, Here is a small hotfix for an issue that came up in today's patch Fixed bush and tree billboards not properly disabling after they are cut down. A"
+   ],
+   [
+    "2023-08-31",
+    "Patch 10 - Building improvements, Holosprings video, gold room changes and more",
+    "Hey Everyone, This patch adds a new introduction video for guests at Holosprings, which can be viewed in the screening room of entertainment bunker. We also re-"
+   ],
+   [
+    "2023-08-17",
+    "Patch 09- Placeable radio, new trap, new cannibal type and lots of fixes",
+    "Hey Everyone, This patch fixes a bunch of bugs, adds a new large female cannibal type, a returning end game creature and you can now place radios after picking "
+   ],
+   [
+    "2023-07-26",
+    "Hotfix",
+    "Hey everyone, Here are some more small fixes for last weeks patch release Fixed some cases of Virginia stuck in swimming animation (when not in water) Fixed fir"
+   ],
+   [
+    "2023-07-25",
+    "Hotfix",
+    "Hey everyone, Here are some small fixes for last weeks patch release. Fixed issue where trees would sometimes not fall when cut Fixed memory leak when looking a"
+   ],
+   [
+    "2023-07-21",
+    "Hotfix",
+    "Hey everyone, Here are some more small fixes for some issues that came up in yesterday’s patch release. Fixed game freezing on end boss monster if playing in pe"
+   ],
+   [
+    "2023-07-21",
+    "Hotfix",
+    "Hey everyone, Here are some small fixes for issues that came up in yesterday’s patch release Fixed case where floors couldn’t be repaired Fixed water in cave d "
+   ],
+   [
+    "2023-07-20",
+    "Hotfix",
+    "Hey everyone, Here are some small fixes for issues that came up in today’s patch release Fixed previously used golf carts in save games no longer usable Fixed c"
+   ],
+   [
+    "2023-07-20",
+    "Patch 08 - Electric fences, new large trap, balance changes and more",
+    "Hey Everyone, For this patch we have added electric fences, improved the golf cart adding headlights and the ability to drive with up to 4 players in the cart, "
+   ],
+   [
+    "2023-06-27",
+    "Hotfix",
+    "Hey everyone, Here are some small fixes for some issues that came up in last weeks patch release Fixed skulls not being collectable from burnt bodies and fixed "
+   ],
+   [
+    "2023-06-23",
+    "Hotfix",
+    "Hey everyone, Here are some small fixes for some issues that came up in today’s patch release. Fixed time of day pop after boss fight Fixed carrying rain collec"
+   ],
+   [
+    "2023-06-23",
+    "Patch 07-Rifle, head trophies, drivable carts, dedicated servers, frogs and more",
+    "Hey everyone, This patch adds a new boss battle along with a new cutscene to the end of the game, as well as drivable golf carts, a rifle which can be found in "
+   ],
+   [
+    "2023-06-22",
+    "Patch 07 Update",
+    "Hey Everyone, Patch 7 is our biggest patch release yet including a new boss monster, dedicated server support, a new weapon, animal head trophies, more stone bu"
+   ],
+   [
+    "2023-05-31",
+    "Hotfix",
+    "Hey everyone, Here is another small fix for last weeks patch. Fixed standing fire interaction breaking player As always, please continue to post your bug report"
+   ],
+   [
+    "2023-05-26",
+    "Hotfix",
+    "Hey Everyone, Here is a small fix for some issues that came up in todays patch release Fixed an issue with it being difficult to add first item to storage holde"
+   ],
+   [
+    "2023-05-26",
+    "Patch 06 - Hard survival mode, Stone building, Custom effigies and lots more",
+    "Hey everyone, This patch adds new stone pickups and the ability to build stone structures. We also added custom effigies, a first pass of hard survival plus a b"
+   ],
+   [
+    "2023-05-25",
+    "Patch 6 update",
+    "Hey Everyone, Due to some last-minute issues with our new stone building system, tonight’s planned patch will release early tomorrow instead. The team at endnig"
+   ],
+   [
+    "2023-05-17",
+    "Hotfix",
+    "Hey Everyone, Here is a small fix for some issues that came up in last weeks patch. Fixed lock up/delay on sleeping if regrow trees was turned on and lots of tr"
+   ],
+   [
+    "2023-05-12",
+    "Hotfix",
+    "Hey Everyone, Here is another small fix for an issue that came up in yesterday's patch. Fixes crash on some machine configurations As always, please continue to"
+   ],
+   [
+    "2023-05-12",
+    "Hotfix",
+    "Hey Everyone, Here is a small hotfix for a couple of issues that came up in yesterday's patch. Fixed enemies spawning in peaceful mode in save games. Fixed fire"
+   ],
+   [
+    "2023-05-11",
+    "Patch 05 - Log sleds, Re-growing trees, Advanced cooking and lots more",
+    "Hey Everyone, For this patch we added 2 buildable log sleds, a new advanced way to cook, an option for tree regrowth, the ability to strum your guitar, a new co"
+   ]
+  ]
+ },
+ "grandtheftauto5": {
+  "appid": 271590,
+  "old": [
+   "grand-theft-auto-5-v1-3351-p2p-free-download-vi512",
+   "1.3351",
+   "",
+   "v1.3351",
+   "2025-12-30T10:15:19+00:00",
+   "001788173797"
+  ],
+  "new": [
+   "grand-theft-auto-5-v1-73free-download-v1-73",
+   "1.73free",
+   "",
+   "v1.73free",
+   "2026-09-06T07:11:42+00:00",
+   "001788173797"
+  ],
+  "families": [
+   "counter_two_part"
+  ],
+  "old_place_now": 3,
+  "news": [
+   [
+    "2026-11-06",
+    "Take Down the Kortz Center and More High-Value Targets in The Heist Event",
+    "Get in, get out, and make a killing in this week’s GTA Online Heist Event. Assemble a crew of familiar faces or perfect strangers, gather your gear, execute a r"
+   ],
+   [
+    "2026-10-05",
+    "Experience Halloween Thrills All Throughout October in GTA Online",
+    "The streets of Los Santos are crawling with creepy apparitions, paranormal visions, and more this Halloween season. Prepare for a month of ghastly mayhem with v"
+   ],
+   [
+    "2026-09-10",
+    "Compete Across Entrepreneurial Endeavors in the Business Rivalries Event",
+    "Put your criminal enterprises to work all throughout September during the GTA Online Business Rivalries Event, steering the invisible hand of the free market in"
+   ],
+   [
+    "2026-08-17",
+    "Declare Your Allegiance and Determine Who Owns Los Santos in the Brand Wars Event",
+    "Proclaim your loyalty to the iconic industries fighting for control of Southern San Andreas’ hearts and minds in the Brand Wars Event, spanning the next two wee"
+   ],
+   [
+    "2026-07-31",
+    "Plan the Perfect Getaway During the Summer Heist Event",
+    "Bask in two weeks of highly profitable criminal activity in GTA Online, as summer crowds flock to Southern San Andreas and Cayo Perico in search of lucrative tr"
+   ],
+   [
+    "2026-07-24",
+    "Apprehend the New Pegassi Ignus Pursuit Law Enforcement Vehicle",
+    "Indulge in the wholesome joys of posing as Los Santos’ finest with the new Pegassi Ignus Pursuit Law Enforcement Vehicle in GTA Online. The Ignus Pursuit combin"
+   ],
+   [
+    "2026-07-15",
+    "The Kortz Center Heist Now Available in GTA Online",
+    "The Kortz Center, venue for the most dazzling soirees in Los Santos and repository of the world’s most provocatively expensive and expensively provocative artwo"
+   ],
+   [
+    "2026-07-10",
+    "The Kortz Center Heist, Coming to GTA Online July 14",
+    "Scope out Los Santos’ premier cultural space and pocket prized artworks in The Kortz Center Heist, coming to GTA Online on July 14. Link up with the mysterious "
+   ],
+   [
+    "2026-07-03",
+    "Enjoy Star-Spangled GTA Online Bonuses This Independence Day",
+    "Commemorate a milestone Independence Day in GTA Online with our biggest sale ever, featuring a free Lago Zancudo Bunker property along with bonuses on Bunker an"
+   ],
+   [
+    "2026-06-23",
+    "Earn Special Rewards in GTA Online with the Fine Art Collector Program",
+    "Prepare to target the city's cultural centerpiece in The Kortz Center Heist by first enrolling in the new Fine Art Collector program to earn special rewards in "
+   ],
+   [
+    "2026-06-22",
+    "The Next Big Score",
+    "Perched on the hills of Pacific Bluffs, the world-famous Kortz Center looms large over the Los Santos cultural scene. Priceless international works of art have "
+   ],
+   [
+    "2026-05-29",
+    "Launder Your Bottom Line with Money Fronts Bonuses",
+    "Give tourists and locals a bird’s-eye view of the Southern San Andreas scenery while taking your money laundering business to new heights with the Higgins Helit"
+   ],
+   [
+    "2026-05-15",
+    "Buckle Up for Two Weeks of Motor Madness in GTA Online",
+    "Rev your engine and get ready for two weeks of automotive mayhem as Los Santos is engulfed in the high-octane, nitrous-infused action of Motor Madness. Trade pa"
+   ],
+   [
+    "2026-05-07",
+    "Boost Your Nightclub's Popularity and Bring in Doubled Daily Income",
+    "Running the hottest club in town can be both a formidable and prosperous enterprise. This week, nightlife impresarios are poised to be handsomely compensated by"
+   ],
+   [
+    "2026-04-17",
+    "New Stoner Survival Dealing 4X Rewards as LD Organics Presents: The 420 Event",
+    "The man with the van and the plan is putting his stamp on Los Santos this 420 as LD Organics Presents: The 420 Event. Celebrate with a new Hunting Pack (Get Lam"
+   ],
+   [
+    "2026-04-03",
+    "Protect Los Santos and Acquire New Law Enforcement Vehicles",
+    "Clean up the streets and assist residents across Los Santos and Blaine County during the new Neighborhood Watch Event in GTA Online. This multifaceted special e"
+   ],
+   [
+    "2026-03-13",
+    "Get Triple Rewards and Bonus GTA$ During the GTA Online Community Series Showcase",
+    "From March 12 through April 1, we're recognizing and honoring the Creators who keep the community supplied with pulse-pounding combat modes and elaborately desi"
+   ],
+   [
+    "2026-03-13",
+    "Get a GTA$1,000,000 Gift Just for Playing",
+    "There’d be no player-created modes without the players to play them. Pick up GTA$1,000,000 for logging in to play GTA Online anytime between now and April 1. Al"
+   ],
+   [
+    "2026-03-06",
+    "Outfit the Pfister X-Treme in the New Premier Half Camo Livery",
+    "They say you can’t improve on perfection, but people say a lot of things that aren’t true. Gild the lily by wrapping the Pfister X-Treme (Super) in the new Prem"
+   ],
+   [
+    "2026-02-27",
+    "Add Drift Tuning to Select New Vehicles Including the Brand New Shitzu Keitora",
+    "Slide around obstacles on your way to drift deity status during this week’s Drift Event in GTA Online with a collection of new vehicles now eligible for Drift T"
+   ],
+   [
+    "2026-02-19",
+    "Bikers Earn Double on Counterfeit Cash and Completing Street Dealer Sales",
+    "Some of the most successful ventures in Los Santos aren’t run by well-collared professionals in pressed suits, they’re hustles run out of shady clubhouses by ta"
+   ],
+   [
+    "2026-02-13",
+    "Cozy Up in the New Grotti Itali Classic",
+    "Slide into the front seat that defined the ‘80s in the new Grotti Itali Classic. This covetable model from Grotti’s back catalog is lithe, muscular, and intimid"
+   ],
+   [
+    "2026-02-06",
+    "Break Up Rival Couples in the New Deadline Duet Mode for Triple Rewards",
+    "Spark explosive breakups in Deadline Duet, the new Adversary Mode that puts the “power up” in “power couple” as you and your partner use twin Shotaro beam trail"
+   ],
+   [
+    "2026-01-22",
+    "Wrap the Karin Everon RS in the New Mosh Mosh Livery",
+    "The Karin Everon RS (SUV) was already oversized and overpowered. Now add ‘over-the-top’ to that list by wrapping it in the brand new Mosh Mosh livery, available"
+   ],
+   [
+    "2026-01-16",
+    "Redefine Breaking and Entering in GTA Online’s New Mansion Raid",
+    "Flex your combat skills in one of Los Santos' bougiest zip codes in Mansion Raid. Use heavy-duty weaponry and explosives to infiltrate a luxury property and mak"
+   ],
+   [
+    "2026-01-09",
+    "Claim a Free Hands On Car Wash Property and Get 3X Rewards on Legal Money Fronts",
+    "Start the year off right by keeping your nose clean while bagging laundered GTA$ through a sophisticated network of legit businesses. Play GTA Online anytime th"
+   ],
+   [
+    "2025-12-19",
+    "The Futuristic New Progen Luiva Supercar Arrives for the Holidays in GTA Online",
+    "Don’t be alarmed by the absence of a roof, windshield, or windows — that’s all part of Progen’s creative vision… and the Luiva’s goal of fusing high-caliber per"
+   ],
+   [
+    "2025-12-11",
+    "GTA Online: A Safehouse in the Hills Now Available",
+    "Status is everything, and in GTA Online: A Safehouse in the Hills you can now revel in your rightful position amongst the city's elite with a lavish new mansion"
+   ],
+   [
+    "2025-12-05",
+    "GTA Online: A Safehouse in the Hills Coming December 10",
+    "Prime luxury real estate comes to GTA Online in A Safehouse in the Hills, the monumental new update arriving December 10. For those who have reached the highest"
+   ],
+   [
+    "2025-11-27",
+    "Live A Superyacht Life with Lavish Rewards",
+    "Float towards the horizon and chart a course for the next era of Los Santos luxury like a real mogul. Set sail in A Superyacht Life this week and be rewarded ha"
+   ],
+   [
+    "2025-11-21",
+    "Double Down on Luxury at The Diamond Casino & Resort",
+    "For those looking to elevate their status to aid their quest for upcoming luxury real estate opportunities, the deck is stacked in your favor at The Diamond Cas"
+   ],
+   [
+    "2025-11-14",
+    "Lay a Proper Foundation in New Listings",
+    "There's a new entrant in the Los Santos high-end real estate scene, and they're making moves into some of the most exclusive neighborhoods. Prix Luxury Real Est"
+   ],
+   [
+    "2025-10-23",
+    "Claim a Free Benefactor Krieger Supercar in GTA Online",
+    "Now through November 5, claim a free Benefactor Krieger (Super) in GTA Online and add this well-rounded hypercar to your vehicle collection. Just head into GTA "
+   ],
+   [
+    "2025-10-03",
+    "Celebrate Spooky Season as Halloween Haunts Los Santos",
+    "Halloween descends on Southern San Andreas throughout October with a bubbling cauldron of chaos. There are reports of UFO sightings, bizarre transformations, an"
+   ],
+   [
+    "2025-09-26",
+    "Secure the New Spy Shots Livery for the Överflöd Suzume",
+    "Speed into the mainframe behind the wheel of the Överflöd Suzume, a Scandinavian supercar featured in the Money Fronts update that’s on sale for the first time "
+   ],
+   [
+    "2025-09-19",
+    "The Neighborhood Watch Event Continues: Get the Winter LSPD Officer Uniform and More",
+    "The Neighborhood Watch Event enters its second week with an opportunity to unlock another LSPD uniform. Engage in off-the-books Dispatch Work for Vincent with a"
+   ],
+   [
+    "2025-09-12",
+    "Neighborhood Watch Event: Cop the New LSPD Outfit and More",
+    "Officer Vincent Effenburger and the citizens of the Greater Los Santos area are counting on you to stem the tide of LSPD corruption. By doing so you can add a f"
+   ],
+   [
+    "2025-09-04",
+    "Double Up with 2X GTA$ and RP on Cayo Perico Survival This Week",
+    "Cayo Perico is overrun with all manner of undead threats. It’s unclear if the scourge stems from a batch of bad party favors or an ancient curse, but one thing’"
+   ],
+   [
+    "2025-08-28",
+    "Battle Hordes of Undead in the New Cayo Perico Survival",
+    "Your favorite island paradise just came down with a deadly case of party fever. As if a major narcotrafficking island wasn’t dangerous enough, it’s now been ove"
+   ],
+   [
+    "2025-08-21",
+    "Get GTA$1,000,000 in the GTA Online End of Summer GTA$ Giveaway",
+    "Now through September 17, anyone who plays GTA Online will receive a special GTA$ cash infusion. Everyone gets a one-time GTA$1,000,000 boost. Bonuses will hit "
+   ],
+   [
+    "2025-08-15",
+    "Drift Week Slides into GTA Online with a Free Vehicle and Street-Ready Upgrades",
+    "Los Santos power slides into Drift Week with panache. Claim a brand-new drift vehicle for free and open up a world of corner-hugging precision with Drift Tuning"
+   ],
+   [
+    "2025-08-08",
+    "Blaze the Streets in the New Multi-Stripes Livery for the Dewbauchee Rapid GT X",
+    "The Dewbauchee Rapid GT X sports car featured in Money Fronts marries British pedigree with modern aggression — a combo that made it an instant hit among motori"
+   ],
+   [
+    "2025-07-24",
+    "Cayo Perico Motor Wars: New Mode with 2X Rewards",
+    "The lush, sprawling grounds of El Rubio’s private island are now a chaotic new battleground in Cayo Perico Motor Wars, a tropical twist on the classic mode that"
+   ],
+   [
+    "2025-07-17",
+    "Solve Dilemmas for Mr. Faber’s Clients and Get Double Rewards",
+    "The evasive puppeteer behind Southern San Andreas' money laundering syndicate requires your assistance. Locate lost valuables, sabotage enemy outfits, and more "
+   ],
+   [
+    "2025-07-11",
+    "Double Rewards for Smoke on the Water Money Laundering Missions",
+    "Sabotage your dispensary’s competition at the root in Smoke on the Water Money Laundering Missions, dishing out Double Rewards through July 16. Intercept NOOSE "
+   ],
+   [
+    "2025-07-03",
+    "Embrace the Freedom of the Open Road in GTA Online This Independence Day Weekend",
+    "This week’s GTA Online festivities put the spotlight on America's vibrant car culture and appetite for rebellion with 4X GTA$ and RP on Land Races, Double Rewar"
+   ],
+   [
+    "2025-06-27",
+    "The Överflöd Suzume Supercar and New Safeguard Deliveries Now in GTA Online",
+    "The Överflöd Suzume (Super) spent most of its life shrouded in secrecy. First as a classified sketch, then as a super-limited concept car, and now it’s finally "
+   ],
+   [
+    "2025-06-18",
+    "GTA Online: Money Fronts",
+    "Channel new revenue streams of clean and dirty income through iconic local businesses in Money Fronts, today’s new update in GTA Online. From the frenzied clubs"
+   ],
+   [
+    "2025-06-11",
+    "GTA Online: Money Fronts Coming June 17",
+    "Take control of San Andreas’ biggest money laundering operation and clean up your criminal empire’s bottom line in Money Fronts — the latest GTA Online update a"
+   ],
+   [
+    "2025-06-06",
+    "Hit the Jackpot Inside The Diamond Casino & Resort’s Vault",
+    "Few places are more comforting in perilous times than The Diamond Casino & Resort — the crown jewel of the Los Santos entertainment scene. Besides the extra oxy"
+   ],
+   [
+    "2025-05-29",
+    "Climb the Corporate Ladder in GTA Online with Executive Bonuses",
+    "Savvy Executives and their trusted Associates are primed for a surge in profits this week as demand skyrockets for Mixed Goods and Special Vehicle Work. There’s"
+   ],
+   [
+    "2025-05-23",
+    "Profits Hit High Tide with Double Rewards on A Superyacht Life",
+    "Seek adventure on the high seas and plunder Double Rewards all this week. Salvage sunken cargo, capsize enemy vessels, and fight off amphibious assaults in A Su"
+   ],
+   [
+    "2025-05-19",
+    "Engage in Disruption to Earn Double on All FIB Files Finales",
+    "Once you move into the Darnell Bros Garment Factory, get acquainted with Jodi Marshall and install the Darnell Inc. app on your iFruit, you can embark on the cl"
+   ],
+   [
+    "2025-05-13",
+    "Secure the Bag with Bonuses on The Contract",
+    "Being an elite celebrity fixer means doing whatever it takes — especially when a celebrity of Dr. Dre’s caliber calls. Recover Dre’s stolen phone loaded with un"
+   ],
+   [
+    "2025-05-02",
+    "Drivers Thrive with 4X GTA$ and RP on Open Wheel Races",
+    "High speeds, outlandish production budgets, corporate sponsors, interpersonal drama — it’s hard to compete with the spectacle of Open Wheel Races. The circuit a"
+   ],
+   [
+    "2025-04-24",
+    "Double Rewards on Terrorbyte Client Jobs and Mobile Operations Missions",
+    "Paige Harris is calling on skilled operators to take on Terrorbyte Client Jobs for a lucrative 2X GTA$ and RP through April 30. Owners of the Benefactor Terrorb"
+   ],
+   [
+    "2025-04-17",
+    "Smoke Lamar in the New Hunting Pack Remix",
+    "Lamar Davis is in big trouble again. In this new take on Hunting Pack, the LD Organics van is on fire — clouding Lamar’s mind and vision — while a rival gang is"
+   ],
+   [
+    "2025-04-11",
+    "Double Rewards on GTA Online’s Classic Heists",
+    "Los Santos is a hustler’s paradise with countless avenues to riches — but few schemes top the thrills of the OG Heists. Crack The Fleeca Job, bust a mad profess"
+   ],
+   [
+    "2025-03-27",
+    "Reach New Heights with Double Rewards on Air Freight Cargo Sell Missions",
+    "Sell off valuable cargo in Air Freight Cargo Sell Missions this week and you’ll be rewarded with 2X the usual GTA$ and RP. {STEAM_CLAN_IMAGE}/6144970/2fda38f0ca"
+   ],
+   [
+    "2025-03-21",
+    "Collect a Colossal 2X GTA$ and RP on The Titan Job in Oscar Guzman Flies Again",
+    "Help Oscar humble the massive Eberhard Munitions while securing stolen arms in The Titan Job, the explosive finale of Oscar Guzman Flies Again, and earn 2X GTA$"
+   ]
+  ]
+ },
+ "subnauticabelowzero": {
+  "appid": 848450,
+  "old": [
+   "subnautica-below-zero-v31-05-2024-free-download",
+   "31.05.2024",
+   "",
+   "v31.05.2024",
+   "2026-08-27T11:16:24+00:00",
+   "001718014513"
+  ],
+  "new": [
+   "subnautica-below-zero-v02-07-2024-free-download",
+   "02.07.2024",
+   "",
+   "v02.07.2024",
+   "2026-08-27T11:16:24+00:00",
+   "001719878400"
+  ],
+  "families": [
+   "day_dotted"
+  ],
+  "old_place_now": 9,
+  "news": [
+   [
+    "2026-04-01",
+    "Subnautica Free Weekend & Series Sale",
+    "Hello Subnauts, With Subnautica 2's Early Access launch on the horizon, we're hosting a Free Weekend for Subnautica, the game that started it all. From April 2n"
+   ],
+   [
+    "2025-10-03",
+    "Below Zero Security Hotfix",
+    "We have released a hotfix today that addresses a security-related concern raised to us by Unity. You can read more about the specific issue here: https://unity."
+   ],
+   [
+    "2025-08-12",
+    "Below Zero 2025 Patch",
+    "We’ve just released a brand new patch full of bug fixes and improvements for Below Zero! This update will roll out worldwide and might take some time to appear "
+   ],
+   [
+    "2024-10-18",
+    "Subnautica 2 Early Access Coming 2025",
+    "We’re thrilled today to unveil the first teaser trailer for Subnautica 2 and announce that we’ll be heading to Early Access in 2025! 🥳 https://www.youtube.com/w"
+   ],
+   [
+    "2022-10-04",
+    "Teeny-Tiny Hotfix",
+    "Hello Subnauts! We’ve released the Teeny-Tiny Hotfix - a patch to resolve a few bugs from our last update What the Dock. Fixes: Ambient water particles are now "
+   ],
+   [
+    "2022-09-13",
+    "What the Dock Update",
+    "A new update is available for Subnautica: Below Zero. Tailor your Below Zero experience with Custom Game Mode Utilize an all-new Seatruck Dock base piece Enjoy "
+   ],
+   [
+    "2021-12-23",
+    "Thank You for the Steam Awards Nomination!",
+    "We can't believe it! You, our amazing community who have supported us at every turn, have now nominated us for a Steam Award. We are humbled by the wonderful su"
+   ],
+   [
+    "2021-08-18",
+    "Language Pack Patch",
+    "Language pack support for Hungarian, Finnish, Slovak, and Polish. This update also includes a fix for endgame dialogue in Sam's storyline, and some minor bug fi"
+   ],
+   [
+    "2021-05-14",
+    "Below Zero 1.0 Released!",
+    "The big day is finally here! Subnautica: Below Zero 1.0 is now available on Steam. This update includes even more bug fixes and polish, improving on our final E"
+   ],
+   [
+    "2021-05-13",
+    "Launch Livestream",
+    "Join us live on Friday, May 14th at 5PM UTC to celebrate the launch of Subnautica: Below Zero on Steam. From interviews with the development team, the premiere "
+   ],
+   [
+    "2021-04-30",
+    "Subnautica: Below Zero Original Soundtrack Released",
+    "The Subnautica: Below Zero Original Soundtrack is out now! Composed by Ben Prunty, the soundtrack features 54 remastered and expanded tracks, which includes fou"
+   ],
+   [
+    "2021-04-13",
+    "Watch the New Below Zero Trailer",
+    "As we hurtle ever closer to the launch of Subnautica: Below Zero, we are excited today to debut the cinematic trailer for you all to enjoy! Created in partnersh"
+   ],
+   [
+    "2021-04-08",
+    "We Are Disabling Steam Cloud Saves",
+    "Hello, Subnauts! As you may be aware, we were excited to introduce Steam Cloud save capability with the final Early Access update for Below Zero, Seaworthy. We "
+   ],
+   [
+    "2021-02-25",
+    "Seaworthy Update",
+    "A new update is available for Subnautica: Below Zero Early Access. Visit the Seaworthy site to learn more! Uncover the mysteries of the all-new, fully voiced Cr"
+   ],
+   [
+    "2020-12-16",
+    "Subnautica: Below Zero Price Increasing",
+    "Hello, Subnauts! Subnautica: Below Zero is getting closer than ever to being ready for launch. We are aiming to release 1.0 in the early part of 2021 - as some "
+   ],
+   [
+    "2020-12-04",
+    "Teeny-Tiny Update",
+    "Hello, Subnauts! A new update has just been released for Subnautica: Below Zero. Though this is not a major Early Access update (consider it a half-way mark bet"
+   ],
+   [
+    "2020-10-29",
+    "Relics of the Past Update",
+    "A new update is available for Subnautica: Below Zero Early Access. Visit the Relics of the Past site to learn more! Experience Below Zero’s story in its most co"
+   ],
+   [
+    "2020-08-13",
+    "Stranger Pings Update",
+    "A new update is available for Subnautica: Below Zero Early Access. Mystery awaits you in Stranger Pings. Investigate the abandoned Alterra bases, unlock new bas"
+   ],
+   [
+    "2020-06-25",
+    "Salad Days Update",
+    "A new update is available for Subnautica: Below Zero Early Access. Salad Days are here on 4546B! Grab a thermos of coffee, fire up the Recyclotron, and get read"
+   ],
+   [
+    "2020-05-22",
+    "Subnautica: Below Zero State of the Project (May 2020)",
+    "Hello, Subnautica friends. These are strange and challenging times we’re all living through. I hope you and yours are staying healthy. If you play Subnautica or"
+   ],
+   [
+    "2020-04-30",
+    "Frostbite Update",
+    "A new update is available for Subnautica: Below Zero Early Access. Start your brand new adventure on Planet 4546B with a revamped story and intro cinematic. Vis"
+   ],
+   [
+    "2020-04-17",
+    "How We Approach Story",
+    "Hi everyone, Narrative Designer Jill here. As you know, we’re changing the story for Subnautica: Below Zero. I wanted to give you an idea of what goes into this"
+   ],
+   [
+    "2020-03-05",
+    "Below Zero Story Changes & Save Games",
+    "Hey Below Zero fans! Hope you are enjoying the Lost Ship update! We’ve got lots of big changes coming soon to Early Access and wanted to give a quick heads-up b"
+   ],
+   [
+    "2020-02-19",
+    "Lost Ship Update",
+    "{STEAM_CLAN_IMAGE}/5647945/5c8b672174d051a3f05c4fd7ccbf80bd2066d90d.gif A new update is available for Subnautica: Below Zero Early Access. Explore the Crashed S"
+   ],
+   [
+    "2019-11-27",
+    "Deep Dive Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/34f254d231b83b5b6a0d927bc1fd2ad5f499f163.gif A new update is available for Subnautica: B"
+   ],
+   [
+    "2019-11-22",
+    "The Future of Below Zero's Story",
+    "Hey Subnautica fans! I hope you're having fun with Below Zero! I'm writing this blog for a few reasons: To update you on development, as we get ready to drop an"
+   ],
+   [
+    "2019-09-17",
+    "Ice Worm Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/1e39405482e41bb2276d381bfaad469b5bf76068.jpg A new update is available for Subnautica: B"
+   ],
+   [
+    "2019-07-25",
+    "Experimental Beta Updates & Risks",
+    "{STEAM_CLAN_IMAGE}/34382505/d6746dca1e8be083bcc0e56f1482f18f47c1fd69.jpg As part of Below Zero’s journey through Early Access, there is an Experimental beta ava"
+   ],
+   [
+    "2019-07-17",
+    "Arctic Living Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/60b16333b5bdb1322aaef8340c48c5d8ecec61f4.gif A new update is available for Subnautica: B"
+   ],
+   [
+    "2019-06-05",
+    "Spy Pengling Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/555ce781291b84867b398a1ead26efb3a9f823d9.gif A new update is available for Subnautica: B"
+   ],
+   [
+    "2019-04-24",
+    "Snowfox Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/7ec756c9e1591b87214ba0fd9cc39a4c341aec6b.gif Travel quickly across the snowy tundra on a"
+   ],
+   [
+    "2019-03-08",
+    "Seatruck Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/4bf321b425611ec97fc1fb8b90dc96eef7ca94bf.gif Subnautica: Below Zero has received its fir"
+   ],
+   [
+    "2019-02-12",
+    "Micro Update Released",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/34382505/fb9a04cf666946d3d97a51a2a89f504ea5922ecc.jpg A small update has been released! This "
+   ],
+   [
+    "2019-01-30",
+    "Below Zero Early Access",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/89d259c4428de2d38025378146d2de1dc8c3287b.jpg Subnautica: Below Zero is now available in "
+   ],
+   [
+    "2019-01-25",
+    "Below Zero Livestream",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/45679a4cf81b9d4decb93d8a439494e08a8a70de.jpg You are invited to a special Subnautica liv"
+   ]
+  ]
+ },
+ "kenshi": {
+  "appid": 233860,
+  "old": [
+   "kenshi-v15-02-2024-free-download",
+   "15.02.2024",
+   "",
+   "v15.02.2024",
+   "2026-08-15T11:59:13+00:00",
+   "001714097087"
+  ],
+  "new": [
+   "kenshi-v1-0-68f-free-download",
+   "1.0.68f",
+   "",
+   "v1.0.68f",
+   "2024-04-26T02:04:47+00:00",
+   "001714097087"
+  ],
+  "families": [
+   "day_dotted"
+  ],
+  "old_place_now": 7,
+  "news": [
+   [
+    "2026-05-25",
+    "Community Update: 3 Million Copies Sold",
+    "Greetings Kenshi crew Since its original launch in 2018, Kenshi has found its way into the hands of more than 3 million players. In recognition of this mileston"
+   ],
+   [
+    "2025-11-24",
+    "Community Update: Fresh Faces, New Merch, and a Halloween Recap",
+    "Greetings Kenshi crew,Work on Kenshi 2 is keeping us plenty busy, but we wanted to take a moment to share a few updates from around the studio: new faces, new m"
+   ],
+   [
+    "2025-05-12",
+    "Community Update: Kenshi - Meet the Makers (video)",
+    "Hey Kenshi crew, We’ve just released a new video: Kenshi: Meet the Makers. It's an informal look behind the scenes with Chris Hunt - creator of Kenshi and found"
+   ],
+   [
+    "2024-12-19",
+    "Community Spotlight #19",
+    "Well then sandblown strangers, how fares your journey? Here’s to hoping you find a rare pause to down your tools and take stock; a fleeting breath between berse"
+   ],
+   [
+    "2024-10-30",
+    "Community Spotlight #18 + Lo-Fi Pumpkins",
+    "Hey Kenshi crew, it's that time again – welcome to Community Spotlight #18! We've got a fresh showcase of our amazing community’s creative output for you once m"
+   ],
+   [
+    "2024-09-16",
+    "Community Spotlight #17",
+    "Welcome back, Kenshi crew! Today we’ve got an absolute monster of a Community Spotlight: check the fresh, unbridled creativity coming from the mod community, a "
+   ],
+   [
+    "2024-04-16",
+    "Kenshi has sold 2 million copies! Plus: Animated Steam Avatars",
+    "Hey Kenshi crew, how you doin’? First up - in case you missed it, we recently posted a blog with a little Kenshi 2 news and a brand new Kenshi Free Camera mode."
+   ],
+   [
+    "2024-04-01",
+    "Kenshi 1.0.68 Patch Notes",
+    "1.0.68 Added free camera mode for screenshots and videos. Toggle with ; If you experience any issues after the update, please read this post on how to report cr"
+   ],
+   [
+    "2024-04-01",
+    "Kenshi Free Camera Mode, Q&A, UE5 news, new Kenshi 2 Screenshot + photo contest",
+    "{STEAM_CLAN_IMAGE}/4597640/60a3b2f688a09d376e25d27eeca6f5a15e3d264a.jpg It’s 1st April again. Fancy some Kenshi hashish? Wanna find the Hive Queen a date? Kensh"
+   ],
+   [
+    "2024-03-26",
+    "Kenshi 1.0.67 - Experimental Branch",
+    "1.0.67 Added free camera mode for screenshots and videos. Toggle with ; If you experience any issues after the update, please read this post on how to report cr"
+   ],
+   [
+    "2024-02-22",
+    "Kenshi 1.0.65 + FCS 2.14.2 Hotfix",
+    "FCS 2.14.1 was causing a few issues for some users, this hotfix should address those bugs. If you experience any issues after the update, please read this post "
+   ],
+   [
+    "2024-02-21",
+    "Kenshi 1.0.65 + FCS 2.14.2 hotfix (experimental branch)",
+    "FCS 2.14.1 was causing a few issues for some users, this hotfix should address those bugs. If you experience any issues after the update, please read this post "
+   ],
+   [
+    "2024-02-15",
+    "FCS 2.14.1 Hotfix (Experimental)",
+    "FCS 2.14 was causing a few issues for some users, this hotfix should address those bugs. If you experience any issues after the update, please read this post on"
+   ],
+   [
+    "2024-02-06",
+    "Kenshi 1.0.64 / FCS 2.14 Patch Notes",
+    "Today we’re bringing Kenshi 1.0.64 and FCS 2.14 out of experimental and into the main branch. We have previously summarised some of the content of this update i"
+   ],
+   [
+    "2023-12-22",
+    "Community Spotlight #15",
+    "As the year comes to a close and we recover from our Christmas party, we’d like to thank everyone for continuing to your Kenshi love through mods, screenshots a"
+   ],
+   [
+    "2023-11-17",
+    "Community Spotlight #14 + Italian Language Mod Released & Halloween Comp Winners",
+    "Hi Kenshi crew, we’re back! The spooky month is now over and we hope Kenshi's tricks were but a whisper, and its treats a haunting delight! Today we’re sharing "
+   ],
+   [
+    "2023-10-16",
+    "Community Spotlight #13 + New Knitted Sweater & Halloween Screenshot Competition",
+    "Hey there Kenshi fans! As September bids adieu, we’re back with a fresh Community Spotlight, a Halloween-themed competition and a superb new knitted sweater ava"
+   ],
+   [
+    "2023-09-15",
+    "Community Spotlight #12 + Localisation Jobs",
+    "Hello there, Kenshi folks! Can you believe it’s been one whole year since we started doing our Community Spotlights? Thank you to everyone who shares their crea"
+   ],
+   [
+    "2023-08-18",
+    "Community Spotlight #11",
+    "Welcome back to another community spotlight for the month of July! We’re never short of fantastic work to include in each of these spotlights, and we hope you e"
+   ],
+   [
+    "2023-07-07",
+    "Community Spotlight #10",
+    "Hello there, Kenshi crew! Can you believe that we’re over halfway through the year now? We’ve loved seeing what everyone has shared with us so far, and we can’t"
+   ],
+   [
+    "2023-06-12",
+    "Kenshi is 55% off! Top tips for new players inside, new keyboard layout graphic",
+    "Midweek Madness Sale - 12th-19th June! Start your week on a high note with Kenshi at 55% off! That’s right! From the 12th till the 19th of June, you can grab th"
+   ],
+   [
+    "2023-05-19",
+    "Community Spotlight #8",
+    "What's up, Kenshi fans! You folks should know what time it is. Time to return all those stolen Foodcubes, yes, but it’s also time for another community spotligh"
+   ],
+   [
+    "2023-04-26",
+    "Crab merch launch & giveaway! Plus key giveaways and new Armour King shirt",
+    "Pinch me, is it true? Crab Day is finally here, and we are happy to announce the launch of our brand new crab-themed merch collection! Our collection features a"
+   ],
+   [
+    "2023-04-07",
+    "Community Spotlight #7 & Crab Day Warning",
+    "Hey there Kenshi crewdem, We’re coming at you faster than you can say boo to a Beak Thing with another community spotlight! Much like every other month this yea"
+   ],
+   [
+    "2023-04-01",
+    "The Hive Queen's First Dance",
+    "The Hive Queen's First Dance If you can’t find food, find love! Here’s a sneaky peek at our new project - The Hive Queen's First Dance, a new game from Lo-Fi th"
+   ],
+   [
+    "2023-03-24",
+    "Kenshi 1.0.64 Patch Notes (experimental)",
+    "1.0.64 (experimental) Fixed missing Japanese translation. Turns out it was also missing out on updates for who knows how long. Fixed save manager getting stuck "
+   ],
+   [
+    "2023-03-23",
+    "Kenshi 1.0.62 Patch Notes (experimental)",
+    "1.0.62 (experimental) Town names are no longer saved so they can be changed by translations and mods Characters can spawn with items in their belt slot A fix fo"
+   ],
+   [
+    "2023-03-22",
+    "Heaps of localisation updates, weight bug fix (CN), and font bug fix (global)",
+    "*NOTE: This is now in the experimental branch.* We’re not officially updating Kenshi really, outside of the odd FCS update when we add transferable features for"
+   ],
+   [
+    "2023-03-22",
+    "Kenshi 1.0.60 Patch Notes (experimental)",
+    "Global Added some default keybinds to make it easier to setup SteamDeck/controller configs (you need to press the button to reset your keybinds to default) Fixe"
+   ],
+   [
+    "2023-03-10",
+    "Community Spotlight #6",
+    "Hey everyone! It’s that time again, another community spotlight! We can’t believe it’s already March, time seems to be flying by faster than a Beak Thing chasin"
+   ],
+   [
+    "2023-02-03",
+    "Community Spotlight #5, *much* Kenshi trivia & lovely wallpapers!",
+    "Hello there, folks! We hope the new year has treated you well so far and that your time in Kenshi has been easygoing. Community Spotlight #5 We are kicking off "
+   ],
+   [
+    "2023-01-04",
+    "Community Spotlight #4 & Last Day of Steam Winter Sale",
+    "Happy New Year Kenshi fans! We hope those of you who celebrate Christmas or managed to have a bit of time off from work or studies had a lovely festive season! "
+   ],
+   [
+    "2022-12-16",
+    "Community Spotlight Video #3 & Advent Calendar Treats",
+    "Hello there, Kenshi fans! We hope the holiday season has been treating you well so far! Temperatures over here in the UK have dropped faster than our health in "
+   ],
+   [
+    "2022-11-18",
+    "New Kenshi Merch Just Dropped!",
+    "{STEAM_CLAN_IMAGE}/4597640/c35a6b6c4b65bd8870530f3c9553121cc8edfd62.jpg Hey folks, hope you're all well! We’re very happy to welcome so many new Kenshi fans to "
+   ],
+   [
+    "2022-10-28",
+    "Community Spotlight #2 - Halloween Edition",
+    "Hey there Kenshi fans, we’re here for another round-up of excellent community content highlighting some of the amazing work done by the Kenshi modding community"
+   ],
+   [
+    "2022-10-17",
+    "FCS Update 2.13",
+    "A few useful updates to the FCS plus one very minor change to the main game that might make a few sticklers happy. FCS update currently found in experimental br"
+   ],
+   [
+    "2022-10-12",
+    "Kenshi Community Spotlight #1 Plus: How to install Kenshi mods on Steam",
+    "Hey folks, we've made a little video highlighting some of the awesome mods, fanart and screenshots we've highlighted in September. Enjoy! If you're new to Kensh"
+   ],
+   [
+    "2022-06-24",
+    "A new chapter of localisation for Kenshi 2",
+    "Kenshi 1’s translation was managed by Lo-Fi’s Lead Writer - Nat, and our Japanese Localisation, PR and Community Manager - Meg (now also Localisation Lead). The"
+   ],
+   [
+    "2022-05-16",
+    "Kenshi is 55% off for a week!",
+    "There's really not a lot we can say on this but... Kenshi is 55% off until 23rd May! Tell your cousin, buy a copy for your fish, inform your bus driver, deliver"
+   ],
+   [
+    "2022-05-12",
+    "Kenshi Easter Egg Speedrun Winners Announced",
+    "We recently launched a Kenshi speedrun content to celebrate the Easter holiday consisting of two “simple” tasks: “Find three different types of egg. Sell them”."
+   ],
+   [
+    "2022-04-14",
+    "The Kenshi Easter Egg Challenge",
+    "{STEAM_CLAN_IMAGE}/4597640/9d03d0ee2ed0174ada996a3e2253322dfc0df257.png A Kenshi…speedrun? Yes. Yes indeed. And an Easter one…an EGG HUNT! WITH PRIZES! SIGNED S"
+   ],
+   [
+    "2022-02-08",
+    "Kenshi 1.0.59 (experimental)",
+    "{STEAM_CLAN_IMAGE}/4597640/26da1b6e9ac4b61bbe076d69f59aa44a022b2e07.jpg FCS v2.11 (experimental branch) Fixed a bug that messed up dialogue events for a few NPC"
+   ],
+   [
+    "2022-02-01",
+    "Kenshi 1.0.58 (experimental)",
+    "{STEAM_CLAN_IMAGE}/4597640/68c044f1d9203356f8149a52e22aa329aeab1c15.jpg FCS v2.11 (experimental branch) Fixed a bug that caused items to use old names"
+   ],
+   [
+    "2022-01-31",
+    "Kenshi 1.0.57 (experimental) - Plus FCS 2.1 update",
+    "{STEAM_CLAN_IMAGE}/4597640/530b21aa2a2d6a824e5988b4dd6907dfd438bc4e.jpg Small updates to Japanese translation in main branch plus experimental release of FCS v2"
+   ],
+   [
+    "2022-01-31",
+    "Japanese language update",
+    "-Japanese translation update"
+   ],
+   [
+    "2021-12-13",
+    "1.0.55",
+    "1.0.52 -Towns can now be seen from miles away instead of popping into view at close range. -Disguise quality is now affected by your UNMODIFIED stealth skill. B"
+   ],
+   [
+    "2021-12-13",
+    "Community Update #43: More Merch, FCS Updates, Japanese Language Overhaul & More",
+    "Greetings, oh followers of Kenshi, are you well? We hope so. Here in the UK we’re largely preparing for the festive season by hoping to Okran that Christmas isn"
+   ],
+   [
+    "2021-10-04",
+    "Community Update #42: Kenshi 2 Hivers Info plus T-Shirts Available Now",
+    "Hi everyone, welcome to our next community update. Sorry it's been a while but it's pretty difficult to put these together without spoiling juicy details to you"
+   ],
+   [
+    "2021-06-21",
+    "Kenshi 1.0.55 (experimental branch)",
+    "{STEAM_CLAN_IMAGE}/4597640/393dd87bd3eb183279555c8a8f6560155d71ae69.jpg Kenshi update 1.0.55 (experimental) is out now. Please report any bugs or feedback to ei"
+   ],
+   [
+    "2021-06-21",
+    "Kenshi 1.0.54 (experimental branch)",
+    "{STEAM_CLAN_IMAGE}/4597640/c5416224ee2d6cef95719fba7308102744a88f42.jpg Kenshi update 1.0.54 (experimental) is out now. Please report any bugs or feedback to ei"
+   ],
+   [
+    "2021-05-27",
+    "Community Update #41",
+    "Hi folks, we’re here, it’s the next community update! It’s nearly June and the weather is absolutely horrific here in England where much of the Lo-Fi team are b"
+   ],
+   [
+    "2021-05-05",
+    "Kenshi 1.0.53 (experimental branch)",
+    "{STEAM_CLAN_IMAGE}/4597640/e877e68f687acd76a92ffda67e4da8dc83a3ff9d.png Kenshi update 1.0.53 (experimental) is out now. Please report any bugs or feedback to ei"
+   ],
+   [
+    "2021-03-18",
+    "Kenshi 1.0.52 (experimental)",
+    "{STEAM_CLAN_IMAGE}/4597640/56ff9409e9cebb3ffc63bd9487b0518408ae64e9.png Kenshi update 1.0.52 (experimental) is out now. Please report any bugs or feedback to ei"
+   ],
+   [
+    "2021-02-15",
+    "COMMUNITY UPDATE #40",
+    "Hey everyone, happy new year to you all! Since the last update we’ve had a Christmas party, a Christmas break, a new year and a new national lockdown in the UK,"
+   ],
+   [
+    "2021-01-22",
+    "Kenshi 1.0.51",
+    "Kenshi update 1.0.51 is out now. Please report any bugs or feedback to either the Steam or Lo-Fi forums Fixes: Fixed deleting saves from new save location Fixed"
+   ],
+   [
+    "2020-11-25",
+    "Nominate Kenshi for the 'Labor of Love' Award!",
+    "After 12 long years of development, Kenshi was released 2 years ago and are now played by more than a million people. We continue to nurture and support the gam"
+   ],
+   [
+    "2020-11-18",
+    "COMMUNITY UPDATE: #39",
+    "Hi there, here comes another community update on Kenshi. In this update, we'll go over, a sneak peek on new modes to place interior objects and furniture in Ken"
+   ],
+   [
+    "2020-10-06",
+    "Kenshi 1.0.51 (Experimental Branch)",
+    "Out now on the experimental branch only. To opt in to the experimental version, right-click on Kenshi in your Steam games list -> properties -> betas tab -> the"
+   ],
+   [
+    "2020-09-30",
+    "August Community Update",
+    "{STEAM_CLAN_IMAGE}/4597640/49ed166106c87551f4d9c3ef4912a9cecea504c5.png Hi there, here comes another community update on Kenshi. In this update, we’ll go over t"
+   ],
+   [
+    "2020-08-04",
+    "July Community Update",
+    "Hi all. As with previous posts, I’ll start by recapping a few things going on with the continued support for the first Kenshi. For this blog’s special section, "
+   ]
+  ]
+ },
+ "subnautica": {
+  "appid": 264710,
+  "old": [
+   "subnautica-v11032024-repack-free-download",
+   "11032024",
+   "",
+   "v11032024",
+   "2026-09-06T07:11:43+00:00",
+   "001759576518"
+  ],
+  "new": [
+   "subnautica-v83031-repack-free-download",
+   "83031",
+   "",
+   "v83031",
+   "2025-10-07T14:46:21+00:00",
+   "001759576518"
+  ],
+  "families": [
+   "day_number"
+  ],
+  "old_place_now": 28,
+  "news": [
+   [
+    "2026-04-01",
+    "Subnautica Free Weekend & Series Sale",
+    "Hello Subnauts, With Subnautica 2's Early Access launch on the horizon, we're hosting a Free Weekend for Subnautica, the game that started it all. From April 2n"
+   ],
+   [
+    "2025-10-03",
+    "Subnautica Security Hotfix",
+    "We have released a hotfix that addresses a security-related concern raised to us by Unity. You can read more about the specific issue here: https://unity.com/se"
+   ],
+   [
+    "2025-08-12",
+    "Subnautica 2025 Patch",
+    "We’re excited today to release a new patch for Subnautica! Thanks to some of the incredible development done on the mobile version of Subnautica, we were able t"
+   ],
+   [
+    "2024-10-17",
+    "Subnautica 2 Early Access Coming 2025",
+    "We’re thrilled today to unveil the first teaser trailer for Subnautica 2 and announce that we’ll be heading to Early Access in 2025! 🥳 https://www.youtube.com/w"
+   ],
+   [
+    "2023-03-07",
+    "Steam Deck Update Released!",
+    "Hi Subnauts, We’re thrilled to release an update today for Subnautica on Steam to improve compatibility with the Steam Deck. You’ll notice that Subnautica is no"
+   ],
+   [
+    "2022-12-13",
+    "Subnautica Living Large Update",
+    "Hello Subnauts, We’re delighted to bring you the long-awaited 2.0 update to Subnautica across all platforms. This update has been a labor of love for the entire"
+   ],
+   [
+    "2021-12-07",
+    "Minor Update B89 Released",
+    "This update changes the troubleshooting guide from being hosted on Steam to being hosted on our blog. Curious about our plans for Subnautica? Read our blog \"Wha"
+   ],
+   [
+    "2021-04-30",
+    "Subnautica Original Soundtrack Released",
+    "For the first time, the original Subnautica soundtrack is available to purchase from Steam. To make the soundtrack more readily available, we've moved the sound"
+   ],
+   [
+    "2021-02-25",
+    "Below Zero Seaworthy Update",
+    "A new update is available for Subnautica: Below Zero Early Access. Visit the Seaworthy site to learn more! Uncover the mysteries of the all-new, fully voiced Cr"
+   ],
+   [
+    "2020-10-29",
+    "Below Zero Relics of the Past Update",
+    "A new update is available for Subnautica: Below Zero Early Access. Visit the Relics of the Past site to learn more! Experience Below Zero’s story in its most co"
+   ],
+   [
+    "2020-08-13",
+    "Below Zero Stranger Pings Update",
+    "A new update is available for Subnautica: Below Zero Early Access. Mystery awaits you in Stranger Pings. Investigate the abandoned Alterra bases, unlock new bas"
+   ],
+   [
+    "2020-08-06",
+    "Subnautica Micro Update Released",
+    "Hello, Subnauts. A new update (B87) has just been released for Subnautica on the Steam, Epic, and Discord stores. We want to thanks you all once again for your "
+   ],
+   [
+    "2020-06-25",
+    "Below Zero Salad Days Update",
+    "A new update is available for Subnautica: Below Zero Early Access. Salad Days are here on 4546B! Grab a thermos of coffee, fire up the Recyclotron, and get read"
+   ],
+   [
+    "2020-04-30",
+    "Below Zero Frostbite Update",
+    "A new update is available for Subnautica: Below Zero Early Access. Start your brand new adventure on Planet 4546B with a revamped story and intro cinematic. Vis"
+   ],
+   [
+    "2020-02-19",
+    "Lost Ship Update",
+    "{STEAM_CLAN_IMAGE}/5647945/5c8b672174d051a3f05c4fd7ccbf80bd2066d90d.gif A new update is available for Subnautica: Below Zero Early Access. Explore the Crashed S"
+   ],
+   [
+    "2019-11-27",
+    "Deep Dive Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/34f254d231b83b5b6a0d927bc1fd2ad5f499f163.gif A new update is available for Subnautica: B"
+   ],
+   [
+    "2019-11-05",
+    "Subnautica Big Little Update",
+    "Hello, Subnauts. We've just released a big, little update (B86) for Subnautica on Steam. Thanks to all of your valuable feedback, this update contains a whole h"
+   ],
+   [
+    "2019-09-17",
+    "Ice Worm Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/1e39405482e41bb2276d381bfaad469b5bf76068.jpg A new update is available for Subnautica: B"
+   ],
+   [
+    "2019-07-17",
+    "Arctic Living Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/60b16333b5bdb1322aaef8340c48c5d8ecec61f4.gif A new update is available for Subnautica: B"
+   ],
+   [
+    "2019-06-05",
+    "Spy Pengling Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/555ce781291b84867b398a1ead26efb3a9f823d9.gif A new update is available for Subnautica: B"
+   ],
+   [
+    "2019-06-04",
+    "Help Clean Our Planet's Oceans",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5647945/29e28902921cf574ba2494fbc2859ca2e3733ed3.jpg ***This event has now ended*** In celebr"
+   ],
+   [
+    "2019-04-24",
+    "Snowfox Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/7ec756c9e1591b87214ba0fd9cc39a4c341aec6b.gif Travel quickly across the snowy tundra on a"
+   ],
+   [
+    "2019-03-08",
+    "Seatruck Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/4bf321b425611ec97fc1fb8b90dc96eef7ca94bf.gif Subnautica: Below Zero has received its fir"
+   ],
+   [
+    "2019-01-30",
+    "Below Zero Early Access",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/89d259c4428de2d38025378146d2de1dc8c3287b.jpg Subnautica: Below Zero is now available in "
+   ],
+   [
+    "2019-01-25",
+    "Below Zero Livestream",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/45679a4cf81b9d4decb93d8a439494e08a8a70de.jpg You are invited to a special Subnautica liv"
+   ],
+   [
+    "2018-12-04",
+    "Subnautica Dev Update",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/a84d664a0020a7c7a2b0eb2a0f7ac98ea56e72e1.jpg Today Subnautica released on PlayStation & "
+   ],
+   [
+    "2018-11-24",
+    "UWE Group Resurrection",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5312/5d3b73bf575f335098fe90fc6bcc17e3b6ecbd47.gif This Steam Community group has been neglect"
+   ],
+   [
+    "2018-11-22",
+    "Vote in the Steam Awards",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5647945/f21bf7f86c351272f27c4b0132acdcaedecd827f.gif Calling all divers: Valve has opened nom"
+   ],
+   [
+    "2018-11-22",
+    "Temperature Dropping",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5647945/46e3f040ed78d063c1f7f9d599ece5eb76f38937.jpg Since, release, we've been blown away by"
+   ],
+   [
+    "2018-06-09",
+    "Earth's oceans need you",
+    "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/clans/5647945/d28fea34e05f8eb1d76d8959118cffb3c556d553.jpg Update 12 Jun 2018 - the WDC sale has en"
+   ],
+   [
+    "2018-03-08",
+    "Update 84 Released",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/ff8a95b1b8734f4b136c96a820ca7a4e3eb8bc9e.gif Crushing Bugs Since launch, we have be"
+   ],
+   [
+    "2018-03-08",
+    "Update 84 Released",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/ff8a95b1b8734f4b136c96a820ca7a4e3eb8bc9e.gif Crushing Bugs Since launch, we have be"
+   ],
+   [
+    "2018-01-25",
+    "Launch Trailer",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/e90bd8d96abbfc147e9c63ad263099642c4ab443.jpg Subnautica has emerged from Early Acce"
+   ],
+   [
+    "2018-01-25",
+    "Launch Trailer",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/e90bd8d96abbfc147e9c63ad263099642c4ab443.jpg Subnautica has emerged from Early Acce"
+   ],
+   [
+    "2017-12-07",
+    "Eye Candy Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/6e802c141d4b0233ea728100a979d727f5a72f5c.jpg Get those eyeballs ready, Subnautica h"
+   ],
+   [
+    "2017-12-07",
+    "Eye Candy Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/6e802c141d4b0233ea728100a979d727f5a72f5c.jpg Get those eyeballs ready, Subnautica h"
+   ],
+   [
+    "2017-09-14",
+    "Cuddlefish Update",
+    "http://cdn.edgecast.steamstatic.com/steamcommunity/public/images/clans/5647945/87d1ebf2b1d671ae394d88f50eef5794c1b54e71.gif Prepare for love, cuddles, and tenta"
+   ],
+   [
+    "2017-09-14",
+    "Cuddlefish Update",
+    "http://cdn.edgecast.steamstatic.com/steamcommunity/public/images/clans/5647945/87d1ebf2b1d671ae394d88f50eef5794c1b54e71.gif Prepare for love, cuddles, and tenta"
+   ],
+   [
+    "2017-08-21",
+    "Ghost Update Released!",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/e2b2b02828fff11f1cca40779580bb97a95f430c.gif The Ghost Update has been released on "
+   ],
+   [
+    "2017-08-21",
+    "Ghost Update Released!",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/e2b2b02828fff11f1cca40779580bb97a95f430c.gif The Ghost Update has been released on "
+   ],
+   [
+    "2017-06-21",
+    "Voice of the Deep Update",
+    "http://cdn.edgecast.steamstatic.com/steamcommunity/public/images/clans/5647945/2040a2b2824d59ef5123f68b065cb557fafbd36c.jpg The Precursors built this place to c"
+   ],
+   [
+    "2017-06-21",
+    "Voice of the Deep Update",
+    "http://cdn.edgecast.steamstatic.com/steamcommunity/public/images/clans/5647945/2040a2b2824d59ef5123f68b065cb557fafbd36c.jpg The Precursors built this place to c"
+   ],
+   [
+    "2017-04-28",
+    "Silent Running Update",
+    "http://cdn.edgecast.steamstatic.com/steamcommunity/public/images/clans/5647945/7fdca75f72d7109220fd5c10adf3e0369cfebdb3.gif A huge Cyclops Submarine overhaul ha"
+   ],
+   [
+    "2017-04-28",
+    "Silent Running Update",
+    "http://cdn.edgecast.steamstatic.com/steamcommunity/public/images/clans/5647945/7fdca75f72d7109220fd5c10adf3e0369cfebdb3.gif A huge Cyclops Submarine overhaul ha"
+   ],
+   [
+    "2017-03-02",
+    "Infected Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/b0ace011203b7d1cb2c2c0567344a47ffe8f7790.gif The Infected Update has arrived! See i"
+   ],
+   [
+    "2017-03-02",
+    "Infected Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/b0ace011203b7d1cb2c2c0567344a47ffe8f7790.gif The Infected Update has arrived! See i"
+   ],
+   [
+    "2017-01-26",
+    "Castles & Coffee Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/ee2c99a2e7a71ae567143c7d0a5dd8769163d9b1.jpg A new Subnautica Early Access Update h"
+   ],
+   [
+    "2017-01-26",
+    "Castles & Coffee Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/ee2c99a2e7a71ae567143c7d0a5dd8769163d9b1.jpg A new Subnautica Early Access Update h"
+   ],
+   [
+    "2016-12-15",
+    "Precursor Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/e89d13b2cfab2992541760461c420836a9c38c8b.jpg The Mysteries of Subnautica Grow Deepe"
+   ],
+   [
+    "2016-12-15",
+    "Precursor Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/e89d13b2cfab2992541760461c420836a9c38c8b.jpg The Mysteries of Subnautica Grow Deepe"
+   ],
+   [
+    "2016-10-27",
+    "Bones Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/f75a11996c1a0fe639665e46c3c328479ad98954.jpg Get lost in the depths of the Lost Riv"
+   ],
+   [
+    "2016-10-27",
+    "Bones Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/f75a11996c1a0fe639665e46c3c328479ad98954.jpg Get lost in the depths of the Lost Riv"
+   ],
+   [
+    "2016-09-22",
+    "Dangerous Creatures Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/c272c1a0b9981fededb0332344bcee04a417d90e.jpg Keep one eye on the open ocean The Dan"
+   ],
+   [
+    "2016-09-22",
+    "Dangerous Creatures Update",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/c272c1a0b9981fededb0332344bcee04a417d90e.jpg Keep one eye on the open ocean The Dan"
+   ],
+   [
+    "2016-08-23",
+    "PRAWN Update Released!",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/ebd9509e9dfa2690a6a2a4b79d8a84fe14e00e8e.jpg This suit can handle the pressure. A b"
+   ],
+   [
+    "2016-08-23",
+    "PRAWN Update Released!",
+    "http://cdn.akamai.steamstatic.com/steamcommunity/public/images/clans/5647945/ebd9509e9dfa2690a6a2a4b79d8a84fe14e00e8e.jpg This suit can handle the pressure. A b"
+   ],
+   [
+    "2016-07-06",
+    "(Micro) Update 67",
+    "http://unknownworlds.com/subnautica/files/2016/07/20160706_SN_Update67_Image_1-1024x576.jpg Update 67 is now available on Steam. We haven’t named this update, b"
+   ],
+   [
+    "2016-07-06",
+    "(Micro) Update 67",
+    "http://unknownworlds.com/subnautica/files/2016/07/20160706_SN_Update67_Image_1-1024x576.jpg Update 67 is now available on Steam. We haven’t named this update, b"
+   ],
+   [
+    "2016-06-01",
+    "Power Nap Update",
+    "The Power Nap Update has been released on Steam! Check out the Power Nap Update site to see all the juicy, energising details about what’s included. https://www"
+   ],
+   [
+    "2016-06-01",
+    "Power Nap Update",
+    "The Power Nap Update has been released on Steam! Check out the Power Nap Update site to see all the juicy, energising details about what’s included. https://www"
+   ]
+  ]
+ },
+ "lumaisland": {
+  "appid": 2408820,
+  "old": [
+   "luma-island-build-24648414-free-download",
+   "",
+   "24648414",
+   "Build 24648414",
+   "2026-08-27T11:16:24+00:00",
+   "001786661924"
+  ],
+  "new": [
+   "luma-island-v1-1-11-26948-p2p-free-download",
+   "1.1.11.26948",
+   "",
+   "v1.1.11.26948",
+   "2026-11-09T15:34:19+00:00",
+   "001794238459"
+  ],
+  "families": [],
+  "old_place_now": 2,
+  "news": [
+   [
+    "2026-10-22",
+    "Luma Island Comes to PS5 & Xbox on December 2 🎉 + New Steam Bundle",
+    "The date is set! Luma Island is coming to PlayStation 5 and Xbox Series X|S on December 2, 2026! 🏝️Even better: with cross-play, you can team up with your conso"
+   ],
+   [
+    "2026-09-24",
+    "Luma Island is coming soon to PlayStation®5 and Xbox Series X|S 🎮",
+    "More than 800,000 of you have already farmed, fished and explored Luma Island on PC. Thank you!The island is now getting ready to welcome your console friends t"
+   ],
+   [
+    "2026-08-11",
+    "Luma Island | The Free Summer Update is Here! 🌴⛱️🐠",
+    "Hi!Aaah... Summertime! Nothing says summer like the feeling of wet sand stuck to sunscreen on that one spot you can’t quite reach. No bueno. And no thanks, summ"
+   ],
+   [
+    "2026-05-05",
+    "Luma Island | Update 1.1.10 is Live! 🌴✨",
+    "Hi!Excuse me... is this your 2007 Honda Civic? See that amber light on the dashboard that you’ve been ignoring for years? It looks like a genie lamp, doesn’t it"
+   ],
+   [
+    "2026-04-20",
+    "🏴‍☠️ Free Pirate Cove Soundtrack | Luma Island 25% Discounted",
+    "Ahoy Pirates!If you’ve spent time in Pirate Cove, you’ll know it has its own vibe… 🏴‍☠️The music of Pirate Cove is now part of the official soundtrack on Steam,"
+   ],
+   [
+    "2026-03-18",
+    "Luma Island | Spring Update now live!",
+    "Sniff sniff*... There’s something in the air, isn’t there?No, I’m not talking about allergies or the smell of your wet dog after a long, muddy walk in the rain."
+   ],
+   [
+    "2026-02-05",
+    "Luma Island | Update 1.1.7 now live!",
+    "Hello Adventurers! Wait… what? Are we already at v1.1.7 now? I guess time really does fly when you’re trying to fix the same bug over and over again.3 fixes in "
+   ],
+   [
+    "2026-01-26",
+    "Luma Island | Update 1.1.6 now live!",
+    "Hello Adventurers,Listen, we need to talk about your farm. It’s gotten a little messier recently, hasn’t it? Well, that's on us… we're the ones who made your Lu"
+   ],
+   [
+    "2025-12-18",
+    "Luma Island Winter Sale - 35% Off! ❄️",
+    "Hello Adventurers!Our biggest discount since launch is here! The Steam Winter Sale is the perfect opportunity to invite your friends to join your adventure on L"
+   ],
+   [
+    "2025-12-01",
+    "Luma Island Winter Update is here!",
+    "Ho ho ho, Adventurers! 🎄The holidays have arrived on Luma Island! Deck out your farm with festive decorations, meet a special new Luma friend, and click your Ch"
+   ],
+   [
+    "2025-11-20",
+    "Luma Island Turns 1 Today | Luma Plushie Launch🎉✨",
+    "Hello adventurers! 🌿💛It’s our birthday!!! 🎉✨ Today marks one glowing year of cozy farms, curious creatures, pirate coves, new updates, and heartfelt memories on"
+   ],
+   [
+    "2025-11-17",
+    "Luma Island Joins the Cozy Quest Party! 🎉",
+    "Hello Adventurers! 💛We’re excited to share that Luma Island is part of Cozy Quest 2025, a celebration of cozy, creative, and heartwarming games on Steam, starti"
+   ],
+   [
+    "2025-09-29",
+    "Luma Island | Autumn Update + Sale",
+    "Hello Islanders !The air is crisp, the leaves are turning, and the island is getting cozy (and creepy!). Today we’re excited to share our Autumn Update, with ne"
+   ],
+   [
+    "2025-09-01",
+    "Luma Island Pirates | Patch Notes 1.1.3",
+    "Hi Adventurers, This update fixes a lot of small but important issues. 🛠️ Achievements should now unlock properly, animals behave as they should, and quests are"
+   ],
+   [
+    "2025-07-18",
+    "Luma Island Pirates | Patch Notes 1.1.2",
+    "Hello adventurers, This update includes performance improvements, translation fixes, and several bug fixes to improve your experience. Thank you for playing and"
+   ],
+   [
+    "2025-06-27",
+    "🏴‍☠️ Luma Island Pirates: Quick Patch, Save files & Summer Sale! 🌴",
+    "Ahoy, Pirates!Last Friday, we launched our massive Free Update: Luma Island: Pirates! We're thrilled to see so many of you diving into this new adventure. Since"
+   ],
+   [
+    "2025-06-20",
+    "Luma Island: Pirates - Free update OUT NOW!",
+    "Ahoy, explorers!The moment you've been waiting for is here! Get ready to explore, because Luma Island has been completely transformed! This is so much more than"
+   ],
+   [
+    "2025-06-07",
+    "Luma Island | Free Pirate Update Available 20 June 2025",
+    "Ahoy, Luma Island adventurers! 🏴‍☠️The wait is almost over! Luma Island: Pirates sets sail on June 20th! 🗓️⚓A glimpse of the Pirate Cove—the heart of your next "
+   ],
+   [
+    "2025-05-28",
+    "Progress Transfer Unlocked | Release Date News",
+    "Good News, Islanders! 🌴 After originally announcing that Luma Island: Pirates would require starting from scratch, we're happy to say that (thanks to your feedb"
+   ],
+   [
+    "2025-04-16",
+    "🏴‍☠️ Luma Island: Pirates | Update Details 🏴‍☠️",
+    "Ahoy, Islanders! The development of Luma Island: Pirates is in full sail! We've listened carefully to feedback from the community and have implemented many of y"
+   ],
+   [
+    "2025-01-30",
+    "⚓ Announcing Luma Island: Pirates! 🏴‍☠️",
+    "Ahoy, Luma Island Adventurers, get ready to explore uncharted territories... We are beyond excited to announce what we're working on next: Luma Island: Pirates."
+   ],
+   [
+    "2025-01-22",
+    "Luma Island in Thai | 20% Lunar New Year Discount | Small fixes",
+    "Hey Luma Island Adventurers, we have some exciting updates to share with you! 🌴 Luma Island is now available in Thai! 🌴 ยินดีต้อนรับผู้เล่นชาวไทยทุกคน! A warm w"
+   ],
+   [
+    "2024-12-19",
+    "🎄 Celebrate the Holidays with the Luma Island Soundtrack – Free on Steam! 🎵",
+    "Dear Luma Island Community, This holiday season, we’re delighted to share a special gift with you: the complete Luma Island Soundtrack is now available FOR FREE"
+   ],
+   [
+    "2024-12-10",
+    "Hotfix 1.0.5",
+    "Hello, Luma Island adventurers! 🌟 We're thrilled to share Hotfix 1.0.5, featuring stability enhancements and quality-of-life updates designed to make your journ"
+   ],
+   [
+    "2024-12-04",
+    "Hotfix 1.0.4",
+    "Hi everyone! Hotfix 1.0.4 is now live, bringing essential fixes and improvements to enhance your gameplay experience! Major Fixes and Changes Players that have "
+   ],
+   [
+    "2024-11-28",
+    "Major Hotfix 1.0.3",
+    "Hey everyone!🌴✨ Thanks to your feedback on game balance, resource gathering, and core mechanics over the past few days, we’re excited to share some key improvem"
+   ],
+   [
+    "2024-11-26",
+    "Hotfix 1.0.2",
+    "Another Hotfix is Live! We’ve been listening closely to your feedback and working hard to make your experience on Luma Island even better. Today's update addres"
+   ],
+   [
+    "2024-11-22",
+    "Hotfix 1.0",
+    "Hello wonderful Luma Island adventurers! We’re absolutely blown away by your enthusiasm and excitement for Luma Island’s launch—thank you for making it such an "
+   ],
+   [
+    "2024-11-20",
+    "Luma Island is now live on Steam! 🏝️",
+    "Hi everyone! The day has finally arrived—Luma Island is officially live on Steam! 🏝️✨ We’ve been blown away by your support during the demo. Now it’s time to di"
+   ],
+   [
+    "2024-11-19",
+    "Luma Island Demo Update",
+    "Hi Everyone! We hope you've loved playing the Luma Island demo! As we gear up for the full launch, it's time to say goodbye to the demo version—it will no longe"
+   ],
+   [
+    "2024-11-12",
+    "🌟 HUGE NEWS, EVERYONE! 🌟",
+    "Hi Everyone! When we started this journey, we were just a small team with big dreams about making an island adventure crafted with love for both experienced gam"
+   ],
+   [
+    "2024-11-06",
+    "Luma Island Price Reveal",
+    "Hi everyone! After so many of you have been eagerly waiting for this moment, we're finally ready to share this with you all: ✨Luma Island launches on November 2"
+   ],
+   [
+    "2024-10-30",
+    "Steam Deck Compatability",
+    "Hello Everyone! For any up and coming adventurers that were hoping to play Luma Island on the go, we have got you covered! We have spent an enormous amount of e"
+   ],
+   [
+    "2024-10-14",
+    "Luma Island Demo Stream",
+    "Hey adventurers! 👋 The Luma Island demo is here, and we can't wait for you to explore it! 🏝️✨ Imagine yourself at a magical island where: Stunning landscapes hi"
+   ],
+   [
+    "2024-10-14",
+    "Demo update - Cozy Mode now available",
+    "Hi everyone! We've heard your requests, and we're thrilled to announce a major update to our demo! Our new Cozy Mode is designed for players who want to enjoy t"
+   ],
+   [
+    "2024-10-10",
+    "Luma Island Demo: Your Magical Adventure Begins Now!",
+    "Hey adventurers! 👋 The Luma Island demo is here, and we can't wait for you to explore it! 🏝️✨ Imagine yourself at a magical island where: Stunning landscapes hi"
+   ],
+   [
+    "2024-09-20",
+    "Luma Island launches November 20th",
+    "Hello Everyone, We are incredibly proud and excited to announce that Luma Island will officially be available on November 20th! 🥳🥳 🎬 Watch our Release Date Trai"
+   ]
+  ]
+ },
+ "longvinter": {
+  "appid": 1635450,
+  "old": [
+   "longvinter-build-27032025-0xdeadcode-free-download",
+   "",
+   "27032025",
+   "Build 27032025",
+   "2025-03-29T14:00:29+00:00",
+   "001743256829"
+  ],
+  "new": [
+   "longvinter-build-27012026-0xdeadcode-free-download",
+   "",
+   "27012026",
+   "Build 27012026",
+   "2026-04-05T08:41:46+00:00",
+   "001769472000"
+  ],
+  "families": [
+   "day_build"
+  ],
+  "old_place_now": 2,
+  "news": [
+   [
+    "2026-10-26",
+    "Bug Fixes & Halloween clowns are back!",
+    "Wandering traders have transformed into evil clowns! They can drop a Halloween cosmetic when defeated. Each player can receive one drop during the event. The ev"
+   ],
+   [
+    "2026-10-10",
+    "Island Studio",
+    "Added Island Studio, a new map editor for creating custom islands, placing objects, configuring quests and gameplay, and hosting maps with friends. Added Lua sc"
+   ],
+   [
+    "2026-08-25",
+    "Bug Fixes",
+    "Fixed a bug that prevented some achievements from completing correctly."
+   ],
+   [
+    "2026-08-18",
+    "Official Server Wipe times",
+    "Official Server Wipe Schedule Hello everyone! The next official server wipe is arriving in 2 days. Here are the details for the wipe on August 20th, 2026: Wipe "
+   ],
+   [
+    "2026-06-14",
+    "Devlog #61",
+    "Hi everyone! Hope you are all having a great summer. Since it has been quite a while since our last update, I wanted to take a moment to share the current state"
+   ],
+   [
+    "2026-04-16",
+    "Wild Growth Update",
+    "Wild Growth Update & Server Wipe Hello everyone! Today, April 16th, 2026, we are rolling out the \"Wild Growth\" update alongside a global official server wipe at"
+   ],
+   [
+    "2026-04-15",
+    "Server reset + Update",
+    "Hello everyone! Server wipe with new Update 1.1 is coming out tomorrow! We'll be back with a more proper patch notes tomorrow. See you then! Server wipe/reset &"
+   ],
+   [
+    "2026-03-11",
+    "Devlog #60",
+    "Hi everyone. We have been hard at work to get the next update ready for you. Here are all the things you need to know. Wipe Delayed As we have realized that the"
+   ],
+   [
+    "2026-02-06",
+    "Devlog #59",
+    "Good evening everyone. I will jump right into the news and topics of Longvinter. First of all, I want to let you know that we have noticed the performance degra"
+   ],
+   [
+    "2026-01-15",
+    "January Bug Fixes 2",
+    "Hi everyone. Here comes this year's second set of small fixes Fixed mining rig tab not showing on workbench menu Fixed \"Time to Get Going\" 100% fishing compendi"
+   ],
+   [
+    "2026-01-08",
+    "Bug Fixes",
+    "Hi. We have a set of fixes coming your way To prevent abuse of sandbags, they can now be picked up by anyone when they are in a POI area Fixed a bug that preven"
+   ],
+   [
+    "2025-12-22",
+    "Bug Fixes",
+    "Hi. We have a set of fixes coming your way Fixed some instances where players' items did not return after a minigame. If you have lost any items, just play the "
+   ],
+   [
+    "2025-12-18",
+    "Minigames & Wipe",
+    "Hello everyone. Merry Christmas to all, we have prepared a new small update for you! Official servers are now wiped so it's a great time to hop back in and make"
+   ],
+   [
+    "2025-11-27",
+    "New Weekly Outfit Drop",
+    "Hi again! Autumn is almost over but we still have more drops to collect so let's keep them coming! Here are this week's drops Community Sweater & Northwood Trav"
+   ],
+   [
+    "2025-11-20",
+    "New Weekly Outfit Drop",
+    "Hi peeps! We are now on the 3rd drop of the autumn and a small update to go along with it. Updated both DLSS and AMD FSR to latest versions for better fidelity "
+   ],
+   [
+    "2025-11-13",
+    "New Weekly Outfit Drop",
+    "Hello everyone! Another week and another update. This time we have some good performance gains and a new outfit drop. Server physics performance improved by aro"
+   ],
+   [
+    "2025-11-07",
+    "Tutorial Update",
+    "We have now finished the tutorial and we will be bringing that along with the new autumn catalog drops starting now. Here are all the changes that made their wa"
+   ],
+   [
+    "2025-10-31",
+    "Devlog #58",
+    "Hi peeps! Many of you are waiting eagerly for an update on what is coming next. This year's autumn event will be a little different and we will continue focusin"
+   ],
+   [
+    "2025-10-10",
+    "Devlog #57",
+    "Hi everyone! First, I want to say hi to all the new players who joined the game during the daily deal and autumn sales. We are currently shipping a bug fix upda"
+   ],
+   [
+    "2025-09-26",
+    "Bug Fixes + Fishing contest",
+    "We are preparing for the upcoming Fishing contest Good Friday everyone. Here are the changes in today's update. Added new fish mahi mahi that can be found rando"
+   ],
+   [
+    "2025-09-23",
+    "Bug Fixes",
+    "Hi. We have another set of fixes coming your way More performance improvements for server Fixed Enemy NPC not moving correctly in some parts of the bunkers Fixe"
+   ],
+   [
+    "2025-09-10",
+    "Bug fixes",
+    "Hi, we are happy to report that after the latest update we shipped on Monday, we have solved the crashing issues now completely. Today's update focuses more on "
+   ],
+   [
+    "2025-09-10",
+    "Autumn Fishing Contest 2025",
+    "Greetings,A new fish species has migrated to our waters: Mahi-mahi. This species can be caught in a wide range of weights and locations, making it the perfect s"
+   ],
+   [
+    "2025-09-08",
+    "Bug Fixes",
+    "Update Added a possible solution for frequent server crashes Improved oilrig performance. Oilrigs now run around 50% faster"
+   ],
+   [
+    "2025-09-05",
+    "Bug fixes",
+    "Patch Notes Fixed a decal missing from chests sometimes Added new measures to prevent save files from being overridden if the player's save files were not loade"
+   ],
+   [
+    "2025-09-03",
+    "Bug Fixes",
+    "Hi everyone! We are bringing you a series of bug fix updates and this is the first one in the line. I want to bring you up to speed on where we are in terms of "
+   ],
+   [
+    "2025-08-22",
+    "Server Wipe & Devlog #56",
+    "Status Update Hi everyone! Official servers have now been wiped! Many of you are probably wondering if anything was updated alongside the wipe. I'm really sorry"
+   ],
+   [
+    "2025-08-01",
+    "Devlog #55",
+    "Hello everyone! The global official server wipe is closing in on us, so we felt like this was a good time to go over some changes to the servers we will be host"
+   ],
+   [
+    "2025-07-24",
+    "Bug Fixes!",
+    "We're excited to bring you this patch with important fixes and improvements. Here's what's new: Fixed a bug that prevented the secret door in mines from being d"
+   ],
+   [
+    "2025-07-11",
+    "Bug fixes and Anti-Cheat now enabled",
+    "Hi everyone! We’ve released a small weekend update to address the most critical issues currently affecting gameplay. Easy Anti-Cheat is now fully re-enabled fol"
+   ],
+   [
+    "2025-06-28",
+    "Pet Update Delayed",
+    "Hi everyone. If you have played the new update, you might notice that there are quite a few problems. We sincerely apologise. We did not see them coming, as the"
+   ],
+   [
+    "2025-06-27",
+    "Pets & Anti-Cheat",
+    "FREEZE! ehem, Hi. Hey everyone, and happy Midsummer! Summer has arrived, and we've been cooking something special for you! We've also made some necessary change"
+   ],
+   [
+    "2025-05-19",
+    "Small Update 11",
+    "Quick Update on State of the Game Hey all, This small update consists of; Fixed not being able to properly place items in 2 floor houses Fixed special items not"
+   ],
+   [
+    "2025-05-09",
+    "Devlog #54",
+    "April Recap and New Plans for Moving Forward Hi everyone! Hopefully you are having a great spring! I'm going straight to the point about what today's devlog is "
+   ],
+   [
+    "2025-05-02",
+    "Small Update 10",
+    "Quick Update on State of the Game We are currently working on implementing Easy Anti-Cheat back into the game and making it compatible with Steam Deck. The orig"
+   ],
+   [
+    "2025-04-23",
+    "Small Update 9",
+    "Hey, this small update consists of; Some cheater prevention patches and other bug fixes. We are currently working hard towards the summer update. Hopefully we c"
+   ],
+   [
+    "2025-04-11",
+    "Small Update 8",
+    "Hey all, Great progress this week, check the lists below; Changes Sell all hint is no longer shown when trading item to item Changed \"Chill Headband\" rose and b"
+   ],
+   [
+    "2025-04-04",
+    "Small Update 7",
+    "This Small update consists of; Ore breaking animation is now faster Fixed collisions on falling trees Trees and ores now use the new replication system Improved"
+   ],
+   [
+    "2025-03-27",
+    "Small Update 6",
+    "Hello, We have now disabled the replication graph plugin and enabled the old system where we have build our own replication on top of. Currently only plants and"
+   ],
+   [
+    "2025-03-22",
+    "Devlog #53",
+    "Hi everyone, it's time for our Friday devlog, although this is more like a Saturday devlog now, but let's keep the name the same! In this devlog, I'll explain i"
+   ],
+   [
+    "2025-03-18",
+    "Small Update 5",
+    "Hey everyone, We're almost done with the roadmap for the 1.1 update, and it's exciting to see things coming together. At the same time, there are still bugs and"
+   ],
+   [
+    "2025-03-11",
+    "Small Update 4",
+    "Hey everyone, We've heard your feedback about our communication and bug fixes not meeting expectations lately. Our dev team has been dealing with some behind-th"
+   ],
+   [
+    "2025-02-28",
+    "Small Update 3",
+    "Hey again, here are bug fixes that came with today's patch {STEAM_CLAN_IMAGE}/40655015/a723c19438182df39999ae37a1525dafbe13cdc8.png Nice to see plenty of people"
+   ],
+   [
+    "2025-02-27",
+    "Performance fixes & Community highlight",
+    "Hey, We noticed some of the translations were poorly done and they break the UI in some of the vendors. We are working to fix these issues ASAP. We are also sti"
+   ],
+   [
+    "2025-02-26",
+    "Small update 2",
+    "Hey again, here are some bug fixes we've made this week. We will continue getting new hardware and improving server performance, New Hardware has been delivered"
+   ],
+   [
+    "2025-02-24",
+    "Performance and Bug fixes",
+    "Hey all First of all what a weekend, we hit our new all time player peak, almost 3x the old record. Over 3k players! Welcome everyone! Reading the reviews and y"
+   ],
+   [
+    "2025-02-21",
+    "Longvinter 1.0 Is Out Now!",
+    "After 3 years of game development, growing as company, bug fixes and community suggestions and engagement, Longvinter has now been released with the 1.0 Update."
+   ],
+   [
+    "2025-02-14",
+    "Devlog #52",
+    "Final Early Access Devlog We're approaching a significant milestone as this will be our last devlog while the game is in Early Access. We want to express our de"
+   ],
+   [
+    "2025-01-24",
+    "1.0 Is now playable in Experimental!",
+    "New animals, new locations, new guns! Check full patch notes in Discord! KR and EU region servers are now live! Check discord for a guide how to change the game"
+   ],
+   [
+    "2025-01-10",
+    "Devlog #51",
+    "Happy New Year and welcome to this year's first devlog! We're more excited than ever as the experimental version of the 1.0 update is nearly ready for public te"
+   ],
+   [
+    "2024-12-03",
+    "Christmas Gifts & Snowgun",
+    "Christmas event is now live on servers for you to go and collect gifts! Added gifts to the map for players to collect. They will respawn each day Added new vend"
+   ],
+   [
+    "2024-11-29",
+    "Devlog #50",
+    "Friday Devlog Greetings everyone, and a warm welcome to new players who have just picked up the game in the autumn sale! It's a great time to start exploring Lo"
+   ],
+   [
+    "2024-11-14",
+    "Wipe days and time",
+    "Wipe Results and Server Update The poll results for server wipes are finally in, and we have some important information to share with you all. Wipe Decision Bas"
+   ],
+   [
+    "2024-11-06",
+    "Official Server Wipe Dates",
+    "The wipe date will be November 27th. If your region has been voted to have a wipe, it will happen on the 27th. We know players' next question will be, \"What tim"
+   ],
+   [
+    "2024-10-31",
+    "Official Server Regional Wipes",
+    "Hey all! As previously mentioned. Now its the time to start voting for a Server Reset! What this means; All the data will be removed from the server, all houses"
+   ],
+   [
+    "2024-10-26",
+    "Devlog #49",
+    "Hi everyone! Hope you all have been able to get a chance at catching and getting back at the clown that has been causing mayhem in the server by stealing items."
+   ],
+   [
+    "2024-10-21",
+    "Cross-Game Skin Available now!",
+    "{STEAM_CLAN_IMAGE}/40655015/b42b4c05df22b3677f7df81cf26e32b9dbcd473c.png{STEAM_CLAN_IMAGE}/40655015/7ea2dad48dee768ce3530e8e67d16cbc9d07fed4.png For a limited t"
+   ],
+   [
+    "2024-10-14",
+    "Halloween Event 24",
+    "Greetings, everyone! The air is filled with a chilling vibe as we usher in this year's Halloween event – a time of spooky surprises and exclusive loot that's bo"
+   ],
+   [
+    "2024-08-30",
+    "Devlog #48",
+    "Hi everyone! It's been a while since our last devlog, so let's catch up on what the team has been working on. With summer vacations wrapping up for our employee"
+   ],
+   [
+    "2024-08-02",
+    "Treasure Hunt and HC server",
+    "{STEAM_CLAN_IMAGE}/40655015/abcdeb107c03c152f1fa8ab2b6c52e04f2aeb711.png Welcome! We've just opened our first Hardcore servers in US, EU and ASIA regions! Myste"
+   ]
+  ]
+ }
+}
