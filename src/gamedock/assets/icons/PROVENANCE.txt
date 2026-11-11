@@ -2,3 +2,42 @@ Lucide icons copied unmodified from lucide-static 1.71.0
 (https://registry.npmjs.org/lucide-static/-/lucide-static-1.71.0.tgz,
 sha256 c53ba25989d0893250e1cb0a949e4ec04a4d9ed92bcc3f68246b2e1e31b78815).
 License: ISC (see LICENSE-lucide.txt). Recolored at render time only.
+
+Files (each `icons/<name>.svg` of that tarball):
+activity.svg
+arrow-down-to-line.svg
+arrow-up-down.svg
+check.svg
+chevron-down.svg
+chevron-left.svg
+chevron-right.svg
+circle-alert.svg
+circle-arrow-up.svg
+circle-help.svg
+cloud-download.svg
+compass.svg
+download-cloud.svg
+ellipsis.svg
+external-link.svg
+folder-open.svg
+gamepad-2.svg
+hammer.svg
+heart.svg
+image.svg
+info.svg
+languages.svg
+library-big.svg
+monitor.svg
+package-open.svg
+pencil.svg
+play.svg
+plus.svg
+refresh-cw.svg
+rotate-ccw.svg
+search.svg
+settings.svg
+square-plus.svg
+thumbs-up.svg
+trash-2.svg
+wrench.svg
+x.svg
