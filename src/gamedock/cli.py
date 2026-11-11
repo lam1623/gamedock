@@ -13,9 +13,34 @@ if TYPE_CHECKING:
     from gamedock.service import GameService
 
 
+def window_icon():
+    """The window icon: the bundled PNG of every size, so Qt picks the tuned 16-32 px marks."""
+    from PySide6.QtCore import QSize
+    from PySide6.QtGui import QIcon
+
+    from gamedock import desktop
+
+    icon = QIcon()
+    for size in desktop.APP_ICON_SIZES:
+        png = desktop.app_icon_png(size)
+        if png.is_file():
+            icon.addFile(str(png), QSize(size, size))
+    return icon
+
+
+def _install_theme_icon() -> None:
+    """Keep the hicolor theme icon current with this version; the dock falls back to Icon= paths."""
+    from gamedock import desktop
+    from gamedock.errors import GameDockError
+
+    try:
+        desktop.install_app_icon()
+    except (OSError, GameDockError):
+        pass
+
+
 def open_gui(service: GameService) -> int:
     """Open the actual native product surface, not a browser or API preview."""
-    from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
     from gamedock.ui import create_window
@@ -25,9 +50,8 @@ def open_gui(service: GameService) -> int:
     application.setApplicationDisplayName("GameDock")
     application.setApplicationVersion(__version__)
     application.setDesktopFileName("gamedock")
-    icon = Path(__file__).parent / "assets" / "gamedock.svg"
-    if icon.is_file():
-        application.setWindowIcon(QIcon(str(icon)))
+    application.setWindowIcon(window_icon())
+    _install_theme_icon()
     window = create_window(service, language="es")
     window.show()
     return application.exec()

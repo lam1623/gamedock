@@ -16,7 +16,7 @@ gamedock = "gamedock.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-gamedock = ["assets/*.svg", "assets/fonts/*", "assets/icons/*"]
+gamedock = ["assets/*.svg", "assets/fonts/*", "assets/icons/*", "assets/app-icon/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

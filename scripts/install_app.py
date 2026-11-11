@@ -8,6 +8,8 @@ import os
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 
@@ -21,7 +23,10 @@ def exec_argument(value: str) -> str:
     return '"' + escaped.replace("\\", "\\\\") + '"'
 
 
-def desktop_content(interpreter: Path, icon: Path) -> str:
+ICON_NAME = "gamedock"  # the hicolor theme icon that gamedock.desktop.install_app_icon() installs
+
+
+def desktop_content(interpreter: Path, icon: str | Path) -> str:
     command = " ".join(exec_argument(value) for value in (str(interpreter), "-m", "gamedock", "gui"))
     return (
         "[Desktop Entry]\nType=Application\nName=GameDock\n"
@@ -46,12 +51,27 @@ def desktop_directory(home: Path, config: Path) -> Path:
     return directory
 
 
+def _without_icon(text: str) -> str:
+    return re.sub(r"(?m)^Icon=.*$", "Icon=", text)
+
+
 def write_entry(path: Path, content: str) -> None:
     if path.is_symlink():
         raise FileExistsError(f"No se reemplaza un acceso enlazado: {path}")
     if path.exists():
-        if path.read_text() != content:
-            raise FileExistsError(f"Ya existe otro acceso en {path}")
+        current = path.read_text()
+        if current != content:
+            if _without_icon(current) != _without_icon(content):
+                raise FileExistsError(f"Ya existe otro acceso en {path}")
+            # GameDock's own entry from an earlier install that differs only in its icon: replace it.
+            fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                    stream.write(content)
+                os.replace(temporary, path)
+            except BaseException:
+                Path(temporary).unlink(missing_ok=True)
+                raise
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("x", encoding="utf-8") as stream:
@@ -77,14 +97,26 @@ def main(argv: list[str] | None = None) -> int:
     home = Path.home()
     data = Path(os.environ.get("XDG_DATA_HOME", home / ".local/share"))
     config = Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
-    icon = root / "src/gamedock/assets/gamedock.svg"
+    warnings = []
+    source = str(root / "src")
+    if source not in sys.path:
+        sys.path.insert(0, source)
+    from gamedock.desktop import install_app_icon  # standard library only: any Python 3 runs it
+    from gamedock.errors import GameDockError
+
+    try:
+        theme = install_app_icon(data)
+        icon: str | Path = ICON_NAME
+    except (OSError, GameDockError) as exc:  # keep the absolute path, which the dock can always draw
+        theme = {"error": str(exc)}
+        icon = root / "src/gamedock/assets/gamedock.svg"
+        warnings.append(f"No se instaló el icono del tema: {exc}")
     content = desktop_content(interpreter, icon)
     paths = [data / "applications/gamedock.desktop"]
     if not args.no_desktop:
         desktop = desktop_directory(home, config)
         if desktop != home:
             paths.append(desktop / "GameDock.desktop")
-    warnings = []
     for path in paths:
         write_entry(path, content)
         validator = shutil.which("desktop-file-validate")
@@ -103,7 +135,8 @@ def main(argv: list[str] | None = None) -> int:
                     warnings.append(trusted.stderr.strip() or "No se pudo marcar el acceso como confiable")
             else:
                 warnings.append("GIO no está disponible para confiar en el acceso")
-    print(json.dumps({"paths": [str(path) for path in paths], "warnings": warnings}, ensure_ascii=False, indent=2))
+    report = {"paths": [str(path) for path in paths], "icon": str(icon), "theme": theme, "warnings": warnings}
+    print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 
 

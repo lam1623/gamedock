@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import subprocess
 from pathlib import Path
 
@@ -73,3 +74,51 @@ def test_identical_entry_is_idempotent_and_executable(tmp_path):
     module.write_entry(path, text)
     assert path.read_text() == text
     assert path.stat().st_mode & 0o111
+
+
+def test_entry_names_the_theme_icon(tmp_path):
+    module = installer()
+    content = module.desktop_content(Path("/opt/python"), module.ICON_NAME)
+    assert "\nIcon=gamedock\n" in content
+    path = tmp_path / "gamedock.desktop"
+    path.write_text(content)
+    completed = subprocess.run(["desktop-file-validate", str(path)], capture_output=True, text=True)
+    assert completed.returncode == 0, completed.stderr
+
+
+def test_own_entry_with_an_older_icon_is_replaced(tmp_path):
+    module = installer()
+    path = tmp_path / "gamedock.desktop"
+    path.write_text(module.desktop_content(Path("/opt/python"), Path("/opt/old/gamedock.svg")))
+    new = module.desktop_content(Path("/opt/python"), module.ICON_NAME)
+    module.write_entry(path, new)
+    assert path.read_text() == new
+    assert path.stat().st_mode & 0o111
+    assert [entry.name for entry in tmp_path.iterdir()] == ["gamedock.desktop"]  # no temporary left
+
+
+def test_an_entry_that_differs_beyond_its_icon_is_kept(tmp_path):
+    module = installer()
+    path = tmp_path / "gamedock.desktop"
+    other = module.desktop_content(Path("/opt/other python"), Path("/opt/old.svg"))
+    path.write_text(other)
+    with pytest.raises(FileExistsError):
+        module.write_entry(path, module.desktop_content(Path("/opt/python"), module.ICON_NAME))
+    assert path.read_text() == other
+
+
+def test_install_writes_the_theme_icon_and_names_it(tmp_path, monkeypatch, capsys):
+    module = installer()
+    python = tmp_path / "python"
+    python.write_text("")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PATH", str(tmp_path / "empty-bin"))  # no uv, validator, gio or icon cache tool
+    assert module.main(["--python", str(python), "--skip-deps", "--no-desktop"]) == 0
+    entry = tmp_path / "data/applications/gamedock.desktop"
+    assert "\nIcon=gamedock\n" in entry.read_text()
+    assert (tmp_path / "data/icons/hicolor/48x48/apps/gamedock.png").is_file()
+    assert (tmp_path / "data/icons/hicolor/scalable/apps/gamedock.svg").is_file()
+    report = json.loads(capsys.readouterr().out)
+    assert report["icon"] == "gamedock" and report["theme"]["cache"] == "absent"
