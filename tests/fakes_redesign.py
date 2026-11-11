@@ -165,6 +165,13 @@ class FakeGameService:
             {**base, "id": "flatpak:Proton Hotfix", "name": "Proton Hotfix", "kind": "proton",
              "path": "/steam/steamapps/common/Proton Hotfix", "proton_path": "", "version": "", "wine": "",
              "dxvk": "", "vkd3d": "", "runtime": "", "available": False, "reason": "incomplete"},
+        ] + [
+            {**base, "id": f"flatpak:{folder}", "name": folder.removesuffix("-x86_64"), "kind": "ge-proton",
+             "source": "compatibilitytools.d", "folder": folder, "path": f"/steam/compatibilitytools.d/{folder}",
+             "proton_path": f"/steam/compatibilitytools.d/{folder}/proton", "version": folder.removesuffix("-x86_64"),
+             "wine": "11.0-GE", "dxvk": "v2.7.1", "vkd3d": "v2.14.1", "runtime": "SteamLinuxRuntime_sniper",
+             "available": True, "reason": ""}
+            for folder in getattr(self, "installed_runners", [])
         ]
 
     def software_inventory(self, *, cancel=None) -> dict:
@@ -204,6 +211,31 @@ class FakeGameService:
         self.calls.append(("set_game_software", game_id, runtime_id, renderer))
         values = {k: v for k, v in (("runtime_id", runtime_id), ("renderer", renderer)) if v is not None}
         return self.update_game(game_id, values)
+
+    def runner_releases(self, *, cancel=None) -> list[dict]:
+        self.calls.append(("runner_releases",))
+        installed = set(getattr(self, "installed_runners", []))
+        return [{"tag": tag, "name": tag, "date": date, "prerelease": False, "tarball_name": f"{tag}-x86_64.tar.gz",
+                 "tarball_url": "", "size": 566859228, "checksum_url": "", "sha256": "",
+                 "folder": f"{tag}-x86_64", "installed": f"{tag}-x86_64" in installed,
+                 "target": "/steam/compatibilitytools.d"}
+                for tag, date in (("GE-Proton11-12", "2026-11-03"), ("GE-Proton11-11", "2026-10-19"))]
+
+    def install_runner(self, tag: str, *, progress=None, cancel=None) -> dict:
+        self.calls.append(("install_runner", tag))
+        gate = getattr(self, "install_gate", None)
+        for phase, done in (("verify", 0), ("download", 283429614), ("download", 566859228), ("extract", 1)):
+            if progress:
+                progress({"phase": phase, "done": done, "total": 566859228 if phase == "download" else 1})
+            if gate is not None:
+                gate.wait(5)
+            if cancel is not None and cancel.is_set():
+                raise GameDockError("Cancelado")
+        if getattr(self, "install_error", ""):
+            raise GameDockError(self.install_error)
+        self.installed_runners = [*getattr(self, "installed_runners", []), f"{tag}-x86_64"]
+        return {**self._fake_runners()[0], "id": f"flatpak:{tag}-x86_64", "name": tag, "kind": "ge-proton",
+                "source": "compatibilitytools.d", "folder": f"{tag}-x86_64", "version": tag}
 
     def prepare_game(self, game_id: str) -> dict:
         self.calls.append(("prepare", game_id))

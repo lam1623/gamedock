@@ -9,9 +9,10 @@ Every service read runs on the widget's own :class:`TaskRunner`; results arrive 
 """
 from __future__ import annotations
 
+import threading
 from typing import Any
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QFont, QStandardItemModel
 from PySide6.QtWidgets import (
     QComboBox,
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QProgressBar,
     QScrollArea,
     QSizePolicy,
     QVBoxLayout,
@@ -28,7 +30,7 @@ from PySide6.QtWidgets import (
 from gamedock.ui import fonts
 from gamedock.ui import tokens as t
 from gamedock.ui.software_strings import STRINGS, SoftwareText, short_version
-from gamedock.ui.widgets import ElideLabel, StatusDot, icon_button
+from gamedock.ui.widgets import ElideLabel, StatusDot, icon_button, push
 from gamedock.ui.workers import UNSUPPORTED, TaskRunner, guarded, supports
 
 STATE_COLOR = {"ready": t.OK, "incomplete": t.TEXT_3, "runtime_missing": t.FAIL}
@@ -114,6 +116,12 @@ class SoftwarePage(QWidget):
         self.state_label = _label(text("sw.loading"), "secondary", name="softwareState")
         top.addWidget(self.state_label, 1)
         self.top_actions = top
+        self.more_button = push(text("sw.more"), "softwareMoreButton", icon_name="download",
+                                icon_color=t.TEXT_2)
+        self.more_button.setCheckable(True)
+        self.more_button.setVisible(supports(self.service, "runner_releases")
+                                    and supports(self.service, "install_runner"))
+        top.addWidget(self.more_button)
         self.refresh_button = icon_button("refresh", "softwareRefreshButton", text("sw.refresh"))
         self.refresh_button.clicked.connect(self.refresh)
         top.addWidget(self.refresh_button)
@@ -122,6 +130,11 @@ class SoftwarePage(QWidget):
         self.message = _label("", "message", name="softwareMessage", wrap=True, selectable=True)
         self.message.hide()
         column.addWidget(self.message)
+        self.more = MoreVersions(self.service, self.text, self)
+        self.more.hide()
+        self.more.installed.connect(lambda _runner: self.refresh())
+        self.more_button.toggled.connect(self._toggle_more)
+        column.addWidget(self.more)
 
         self.runners_title = _label(text("sw.runners"), "section", name="softwareRunnersTitle")
         column.addWidget(self.runners_title)
@@ -146,6 +159,11 @@ class SoftwarePage(QWidget):
         outer.addWidget(self.scroll)
         for widget in (self.runners_title, self.table, self.layers_title):
             widget.hide()
+
+    def _toggle_more(self, on: bool) -> None:
+        self.more.setVisible(on)
+        if on:
+            self.more.load()
 
     # --- data --------------------------------------------------------------------------
 
@@ -351,6 +369,187 @@ class SoftwarePage(QWidget):
             info.toggled.connect(detail.setVisible)
             box.addWidget(detail)
             self.layers_box.addWidget(card)
+
+
+class _Bridge(QObject):
+    snapshot = Signal(str, object)  # release tag, progress dict (from the install worker)
+
+
+class MoreVersions(QFrame):
+    """GE-Proton releases behind the page's "Más versiones" button: list, install, progress, cancel.
+
+    Listing reads only GitHub's release list; a download starts only from a row's Instalar click.
+    Progress arrives from the worker through a queued signal; Cancelar sets that install's Event.
+    """
+
+    installed = Signal(dict)
+
+    def __init__(self, service, text: SoftwareText, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("softwareMoreVersions")
+        self.setProperty("role", "card")
+        self.service = service
+        self.text = text
+        self.tasks = TaskRunner(self, max_threads=2)
+        self.releases: list[dict] | None = None
+        self.rows: dict[str, dict[str, QWidget]] = {}
+        self.cancels: dict[str, threading.Event] = {}
+        self.installing = ""
+        self._bridge = _Bridge(self)
+        self._bridge.snapshot.connect(self._on_progress)
+        box = QVBoxLayout(self)
+        box.setContentsMargins(16, 12, 12, 12)
+        box.setSpacing(8)
+        self.hint = _label(text("more.loading"), "secondary", name="moreVersionsHint", wrap=True)
+        box.addWidget(self.hint)
+        self.list_box = QVBoxLayout()
+        self.list_box.setSpacing(0)
+        box.addLayout(self.list_box)
+        self.status = _label("", "caption", name="moreVersionsStatus", wrap=True, selectable=True)
+        self.status.hide()
+        box.addWidget(self.status)
+
+    def load(self) -> None:
+        if self.releases is not None or self.tasks.is_busy("releases"):
+            return
+        self.hint.setText(self.text("more.loading"))
+        self.tasks.start("releases", lambda: self.service.runner_releases(), self._listed, self._list_failed)
+
+    def _listed(self, releases: Any) -> None:
+        self.releases = list(releases or [])
+        target = next((r.get("target") for r in self.releases if r.get("target")), "")
+        if not self.releases:
+            self.hint.setText(self.text("more.none"))
+        else:
+            self.hint.setText(self.text("more.hint", path=target) if target else self.text("more.hint.nowhere"))
+        self._render()
+
+    def _list_failed(self, message: str) -> None:
+        self.releases = None
+        self.hint.setText(self.text("more.error", message=message))
+
+    def _render(self) -> None:
+        text = self.text
+        _clear(self.list_box)
+        self.rows = {}
+        for index, release in enumerate(self.releases or []):
+            tag = release.get("tag", "")
+            if index:
+                self.list_box.addWidget(_hairline())
+            row = QWidget()
+            row.setProperty("role", "clear")
+            row.setObjectName(f"release:{tag}")
+            line = QHBoxLayout(row)
+            line.setContentsMargins(0, 6, 0, 6)
+            line.setSpacing(12)
+            name = _label(tag)
+            name.setFont(fonts.px_font(t.BODY_PX, QFont.Weight.DemiBold))
+            name.setMinimumWidth(170)
+            line.addWidget(name)
+            facts = [release.get("date", ""), text.size(release.get("size"))]
+            if release.get("prerelease"):
+                facts.append(text("more.prerelease"))
+            meta = _label(" · ".join(f for f in facts if f), "muted")
+            meta.setFont(fonts.numeric_font(t.SECONDARY_PX))
+            line.addWidget(meta)
+            phase = _label("", "secondary", name=f"releasePhase:{tag}")
+            line.addWidget(phase, 1)
+            bar = QProgressBar()
+            bar.setObjectName(f"releaseProgress:{tag}")
+            bar.setProperty("role", "thin")
+            bar.setTextVisible(False)
+            bar.setFixedWidth(160)
+            bar.setRange(0, 1000)
+            bar.hide()
+            line.addWidget(bar)
+            install = push(text("more.install"), f"releaseInstall:{tag}", height=30)
+            install.clicked.connect(lambda _=False, r=release: self.install(r))
+            cancel = push(text("more.cancel"), f"releaseCancel:{tag}", role="quiet", height=30)
+            cancel.clicked.connect(lambda _=False, key=tag: self.cancel(key))
+            cancel.hide()
+            done = _label(text("more.installed"), "muted", name=f"releaseInstalled:{tag}")
+            line.addWidget(install)
+            line.addWidget(cancel)
+            line.addWidget(done)
+            installed = bool(release.get("installed"))
+            install.setVisible(not installed)
+            install.setEnabled(not self.installing and bool(release.get("target")))
+            done.setVisible(installed)
+            self.rows[tag] = {"install": install, "cancel": cancel, "bar": bar, "phase": phase, "done": done}
+            self.list_box.addWidget(row)
+
+    def install(self, release: dict) -> None:
+        tag = release.get("tag", "")
+        if self.installing or tag not in self.rows:
+            return
+        self.installing = tag
+        cancel = threading.Event()
+        self.cancels[tag] = cancel
+        widgets = self.rows[tag]
+        for other in self.rows.values():
+            other["install"].setEnabled(False)
+        widgets["install"].hide()
+        widgets["cancel"].show()
+        widgets["bar"].setValue(0)
+        widgets["bar"].show()
+        widgets["phase"].setText(self.text("more.phase.verify"))
+        self.status.hide()
+        emit = self._bridge.snapshot.emit
+        self.tasks.start(f"install:{tag}",
+                         lambda: self.service.install_runner(tag, progress=lambda snap: emit(tag, snap),
+                                                             cancel=cancel),
+                         lambda runner: self._installed(tag, runner),
+                         lambda message: self._install_failed(tag, message))
+
+    def cancel(self, tag: str) -> None:
+        if tag in self.cancels:
+            self.cancels[tag].set()
+            self.rows[tag]["cancel"].setEnabled(False)
+
+    def _on_progress(self, tag: str, snap: object) -> None:
+        widgets = self.rows.get(tag)
+        if widgets is None or not isinstance(snap, dict):
+            return
+        phase = snap.get("phase", "")
+        done, total = int(snap.get("done") or 0), int(snap.get("total") or 0)
+        if phase == "download":
+            widgets["phase"].setText(self.text("more.phase.download", done=self.text.size(done),
+                                               total=self.text.size(total)))
+            widgets["bar"].setValue(int(1000 * done / total) if total else 0)
+        elif phase in ("verify", "extract", "done"):
+            widgets["phase"].setText(self.text(f"more.phase.{phase}"))
+            if phase == "extract" and total:
+                widgets["bar"].setValue(int(1000 * done / total))
+
+    def _finish(self, tag: str) -> None:
+        self.installing = ""
+        self.cancels.pop(tag, None)
+
+    def _installed(self, tag: str, runner: Any) -> None:
+        self._finish(tag)
+        for release in self.releases or []:
+            if release.get("tag") == tag:
+                release["installed"] = True
+        self._render()
+        name = runner.get("name", tag) if isinstance(runner, dict) else tag
+        self._set_status(self.text("more.done", name=name))
+        if isinstance(runner, dict):
+            self.installed.emit(runner)
+
+    def _install_failed(self, tag: str, message: str) -> None:
+        self._finish(tag)
+        self._render()
+        if message == "Cancelado":
+            self._set_status(self.text("more.cancelled", tag=tag))
+        else:
+            self._set_status(self.text("more.failed", tag=tag, message=message), error=True)
+
+    def _set_status(self, message: str, *, error: bool = False) -> None:
+        self.status.setText(message)
+        self.status.setProperty("role", "error" if error else "secondary")
+        self.status.style().unpolish(self.status)
+        self.status.style().polish(self.status)
+        self.status.show()
 
 
 class GameSoftwareSection(QWidget):

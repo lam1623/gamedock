@@ -270,7 +270,19 @@ GameSoftware = {"game_id", "platform", "engine", "runtime_id", "auto": bool,
                                                     "component": bool, "from_wine": bool, "how": "registry"}],
                                   "dlls": [{"family", "files", "native": [str],
                                             "origin": "wine" | "native" | "mixed", "how"}]}}
+Release = {"tag": "GE-Proton11-12", "name", "date": "2026-11-03", "prerelease": bool, "folder": str,
+           "tarball_name", "tarball_url", "size": int, "checksum_url", "sha256": str,   # "" when GitHub gives none
+           "installed": bool, "target": str}       # target: the compatibilitytools.d it would go to
+# install_runner progress: {"phase": "verify" | "download" | "extract" | "done", "done": int, "total": int};
+# cancel raises GameDockError("Cancelado"); failures leave nothing behind (no .part, no staging folder).
 ```
+
+`runner_releases` reads only GitHub's release list (`api.github.com`); `install_runner` downloads from the
+allow-listed hosts (`api.github.com`, `github.com`, `objects.githubusercontent.com`,
+`release-assets.githubusercontent.com`) through `catalog_http`, checks free space (4x the tarball), verifies the
+release's `.sha512sum` (and GitHub's sha256 digest), extracts member by member (one top folder, no `..`, no
+absolute or escaping links, no devices) into a staging folder and moves it into the `compatibilitytools.d` of
+the Steam whose runner "auto" resolves to. One install at a time per process.
 
 `list_runtimes()` also returns available runners from the Flatpak's `data/Steam/compatibilitytools.d`. Measured
 2026-11-10: "Proton Hotfix" on the owner's machine is a 40 KB leftover (no `proton` script, no `version`, no

@@ -11,13 +11,23 @@ game records store in ``runtime_id``; this module adds versions and the folders 
 
 from __future__ import annotations
 
+import hashlib
+import http.client
+import json
 import os
 import re
+import shutil
 import struct
+import tarfile
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin
 
-from . import runtimes
+from . import catalog_http, runtimes
+from .errors import GameDockError
 
 VERSION_MAX_BYTES = 4096
 NTDLL_MAX_BYTES = 32 * 1024 * 1024
@@ -131,7 +141,7 @@ def _wine_dir(tool: Path) -> Path | None:
 # ---- runners ------------------------------------------------------------------------------------
 
 
-def _steam_roots(home: Path, flatpak_available: bool) -> list[tuple[str, Path]]:
+def steam_roots(home: Path, flatpak_available: bool) -> list[tuple[str, Path]]:
     candidates = [
         ("flatpak", home / ".var" / "app" / runtimes.FLATPAK_APP / ".local/share/Steam"),
         ("native", home / ".local/share/Steam"),
@@ -269,7 +279,7 @@ def runners(home: Path | None = None, *, flatpak_available: bool = True) -> list
     home = Path(home) if home else Path.home()
     found: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for backend, root in _steam_roots(home, flatpak_available):
+    for backend, root in steam_roots(home, flatpak_available):
         libs = _libraries(root, backend)
         places = [(lib / "steamapps" / "common", "steam") for lib in libs]
         places += [(d, "compatibilitytools.d") for d in _compat_dirs(home, backend, root)]
@@ -615,3 +625,274 @@ def exe_direct3d(exe: Path | str, *, engine: str = "generic") -> dict[str, Any]:
         result["how"] = "runtime" if engine == "unreal" else "none"
         result["runtime_loaded"] = engine == "unreal"
     return result
+
+
+# ---- more runner versions: GE-Proton releases (milestone 4) -------------------------------------
+# Public GitHub API and release assets only, through the reviewed catalog transport (public
+# addresses, one budget per request) plus a host allowlist checked on every redirect hop. The
+# download is verified against the release's own .sha512sum file (and GitHub's sha256 digest when
+# the API gives one) before anything is extracted; extraction is validated member by member into a
+# staging folder and only then moved into place. Nothing downloaded is ever executed here.
+
+GE_RELEASES_URL = "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases?per_page=10"
+GE_HOSTS = frozenset({"api.github.com", "github.com", "objects.githubusercontent.com",
+                      "release-assets.githubusercontent.com"})
+GE_RELEASES_SHOWN = 5
+API_MAX_BYTES = 2 * 1024 * 1024
+CHECKSUM_MAX_BYTES = 4096
+DOWNLOAD_BUDGET = 4 * 3600.0  # wall clock for one tarball; the idle limit catches a stalled host
+DOWNLOAD_IDLE = 60.0
+EXTRACT_MAX_BYTES = 12 * 1024 ** 3
+EXTRACT_MAX_MEMBERS = 300_000
+SPACE_FACTOR = 4  # tarball + its extracted tree (about 2.7x) + margin
+PROGRESS_EVERY = 0.25
+_TAG_RE = re.compile(r"^GE-Proton[0-9A-Za-z.\-]{1,40}$")
+_SHA512_RE = re.compile(r"^([0-9a-fA-F]{128})\s+\*?(\S+)\s*$")
+
+
+class _AllowlistRedirect(catalog_http._Redirect):
+    """The catalog's redirect checks (public, budgeted) plus the GE host allowlist on every hop."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urljoin(req.full_url, newurl)
+        if catalog_http.host_of(target) not in GE_HOSTS:
+            fp.close()
+            raise GameDockError(f"Redirección a un servidor no permitido: {catalog_http.host_of(target)}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_GE_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), catalog_http._HTTPHandler,
+                                         catalog_http._HTTPSHandler, _AllowlistRedirect)
+
+
+def _ge_error(message: str) -> GameDockError:
+    return GameDockError(message)
+
+
+def _ge_open(url: str, budget, *, accept: str = ""):
+    """Open an allow-listed public URL under ``budget``; the caller closes the response."""
+    host = catalog_http.host_of(url)
+    if host not in GE_HOSTS:
+        raise _ge_error(f"Servidor no permitido: {host}")
+    budget.host = budget.host or host
+    catalog_http.check_url(url, budget)
+    headers = {"User-Agent": catalog_http.USER_AGENT}
+    if accept:
+        headers["Accept"] = accept
+    request = urllib.request.Request(url, headers=headers)
+    request.budget = budget
+    try:
+        response = _GE_OPENER.open(request, timeout=catalog_http.SLICE)
+    except (GameDockError, catalog_http.Cancelled):
+        raise
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        raise catalog_http.HTTPStatusError(f"{host} respondió HTTP {exc.code}", exc.code) from exc
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
+        raise _ge_error(f"No se pudo leer {host}: {getattr(exc, 'reason', exc)}") from exc
+    if catalog_http.host_of(response.geturl()) not in GE_HOSTS:
+        response.close()
+        raise _ge_error("La descarga terminó en un servidor no permitido")
+    return response
+
+
+def _ge_fetch(url: str, limit: int, cancel=None, *, accept: str = "") -> bytes:
+
+
+    budget = catalog_http.Budget(catalog_http.METADATA_BUDGET, cancel)
+    response = _ge_open(url, budget, accept=accept)
+    try:
+        return catalog_http.read_limited(response, limit)
+    except (OSError, http.client.HTTPException) as exc:
+        raise _ge_error(f"No se pudo leer {catalog_http.host_of(url)}: {exc}") from exc
+    finally:
+        response.close()
+
+
+def _cancelled():
+    return GameDockError("Cancelado")
+
+
+def ge_releases(*, cancel=None) -> list[dict[str, Any]]:
+    """The newest GE-Proton releases with an x86_64 tarball and its .sha512sum file."""
+
+
+    try:
+        data = json.loads(_ge_fetch(GE_RELEASES_URL, API_MAX_BYTES, cancel,
+                                    accept="application/vnd.github+json"))
+    except catalog_http.Cancelled:
+        raise _cancelled() from None
+    except ValueError as exc:
+        raise _ge_error("GitHub devolvió una lista de versiones no válida") from exc
+    releases = []
+    for item in data if isinstance(data, list) else []:
+        if not isinstance(item, dict) or item.get("draft"):
+            continue
+        tag = str(item.get("tag_name") or "")
+        if not _TAG_RE.match(tag):
+            continue
+        assets = {str(a.get("name")): a for a in item.get("assets") or [] if isinstance(a, dict)}
+        tarball = next((assets[n] for n in (f"{tag}-x86_64.tar.gz", f"{tag}.tar.gz") if n in assets), None)
+        if tarball is None:
+            continue
+        name = str(tarball["name"])
+        base = name[: -len(".tar.gz")]
+        checksum = assets.get(f"{base}.sha512sum")
+        if checksum is None:
+            continue  # never offer what cannot be verified
+        digest = str(tarball.get("digest") or "")
+        releases.append({
+            "tag": tag, "name": str(item.get("name") or tag), "date": str(item.get("published_at") or "")[:10],
+            "prerelease": bool(item.get("prerelease")), "tarball_name": name,
+            "tarball_url": str(tarball.get("browser_download_url") or ""),
+            "size": int(tarball.get("size") or 0), "checksum_url": str(checksum.get("browser_download_url") or ""),
+            "sha256": digest[7:].lower() if digest.startswith("sha256:") else "", "folder": base,
+        })
+        if len(releases) >= GE_RELEASES_SHOWN:
+            break
+    return releases
+
+
+def _expected_sha512(release: dict[str, Any], cancel) -> str:
+
+    try:
+        text = _ge_fetch(release["checksum_url"], CHECKSUM_MAX_BYTES, cancel).decode("ascii", errors="replace")
+    except catalog_http.Cancelled:
+        raise _cancelled() from None
+    for line in text.splitlines():
+        match = _SHA512_RE.match(line.strip())
+        if match and match.group(2).lstrip("*") == release["tarball_name"]:
+            return match.group(1).lower()
+    raise _ge_error("El archivo de comprobación de la versión no es válido")
+
+
+def _free_space(folder: Path) -> int:
+
+    probe = folder
+    while not probe.exists() and probe != probe.parent:
+        probe = probe.parent
+    return shutil.disk_usage(probe).free
+
+
+def _download(release: dict[str, Any], part: Path, progress, cancel) -> tuple[str, str]:
+    """Stream the tarball to ``part``; returns its (sha512, sha256)."""
+
+
+    budget = catalog_http.Budget(catalog_http.METADATA_BUDGET, cancel)
+    sha512, sha256 = hashlib.sha512(), hashlib.sha256()
+    total = int(release.get("size") or 0)
+    done = 0
+    last = 0.0
+    try:
+        response = _ge_open(release["tarball_url"], budget)
+        try:
+            budget.extend(DOWNLOAD_BUDGET, idle=DOWNLOAD_IDLE)
+            declared = response.headers.get("Content-Length")
+            if declared and declared.isdigit():
+                total = int(declared)
+            limit = (total or int(release.get("size") or 0)) + 1024 * 1024
+            with open(part, "wb") as out:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    done += len(chunk)
+                    if done > limit:
+                        raise _ge_error("La descarga es más grande de lo anunciado")
+                    out.write(chunk)
+                    sha512.update(chunk)
+                    sha256.update(chunk)
+                    now = time.monotonic()
+                    if progress and now - last >= PROGRESS_EVERY:
+                        last = now
+                        progress({"phase": "download", "done": done, "total": total})
+        finally:
+            response.close()
+    except catalog_http.Cancelled:
+        raise _cancelled() from None
+    except (OSError, http.client.HTTPException) as exc:
+        raise _ge_error(f"La descarga falló: {exc}") from exc
+    if total and done != total:
+        raise _ge_error("La descarga quedó incompleta")
+    if progress:
+        progress({"phase": "download", "done": done, "total": total or done})
+    return sha512.hexdigest(), sha256.hexdigest()
+
+
+def _extract(part: Path, staging: Path, folder: str, progress, cancel) -> None:
+
+    staging.mkdir(parents=True)
+    total = part.stat().st_size
+    last = 0.0
+    written = 0
+    count = 0
+    with open(part, "rb") as raw, tarfile.open(fileobj=raw, mode="r:gz") as tar:
+        for member in tar:
+            if cancel is not None and cancel.is_set():
+                raise _cancelled()
+            count += 1
+            written += max(0, member.size)
+            if count > EXTRACT_MAX_MEMBERS or written > EXTRACT_MAX_BYTES:
+                raise _ge_error("El archivo de la versión es demasiado grande")
+            name = member.name.rstrip("/")
+            parts = name.split("/")
+            if member.name.startswith("/") or any(p in ("", ".", "..") for p in parts) or parts[0] != folder:
+                raise _ge_error(f"El archivo contiene una ruta inesperada: {member.name}")
+            if not (member.isfile() or member.isdir() or member.issym() or member.islnk()):
+                raise _ge_error(f"El archivo contiene un tipo no permitido: {member.name}")
+            try:
+                tar.extract(member, staging, filter="data")  # no absolute, .., outside links, devices
+            except tarfile.FilterError as exc:
+                raise _ge_error(f"El archivo contiene una ruta no segura: {exc}") from exc
+            now = time.monotonic()
+            if progress and now - last >= PROGRESS_EVERY:
+                last = now
+                progress({"phase": "extract", "done": min(raw.tell(), total), "total": total})
+    if progress:
+        progress({"phase": "extract", "done": total, "total": total})
+
+
+def install_ge(release: dict[str, Any], target: Path | str, *, progress=None, cancel=None) -> Path:
+    """Download, verify and extract one GE-Proton release into ``target`` (a compatibilitytools.d).
+
+    Returns the installed folder. On any failure or cancel nothing is left behind but the folder as
+    it was: the partial download and the staging tree are removed.
+    """
+
+    target = Path(target)
+    folder = str(release.get("folder") or "")
+    if not _TAG_RE.match(str(release.get("tag") or "")) or not folder or "/" in folder or folder.startswith("."):
+        raise _ge_error("Versión no válida")
+    final = target / folder
+    if final.exists():
+        raise _ge_error(f"{folder} ya está instalado")
+    need = int(release.get("size") or 0) * SPACE_FACTOR
+    if need and _free_space(target) < need:
+        raise _ge_error(f"No hay espacio suficiente: hacen falta unos {need // 1024 ** 2} MB libres")
+    if cancel is not None and cancel.is_set():
+        raise _cancelled()
+    target.mkdir(parents=True, exist_ok=True)
+    part = target / f".gamedock-{folder}.tar.gz.part"
+    staging = target / f".gamedock-{folder}.extract"
+    shutil.rmtree(staging, ignore_errors=True)
+    try:
+        if progress:
+            progress({"phase": "verify", "done": 0, "total": 0})
+        expected = _expected_sha512(release, cancel)
+        got512, got256 = _download(release, part, progress, cancel)
+        if progress:
+            progress({"phase": "verify", "done": 0, "total": 0})
+        if got512 != expected or (release.get("sha256") and got256 != release["sha256"]):
+            raise _ge_error("La descarga no coincide con la suma de comprobación de la versión; no se instaló")
+        _extract(part, staging, folder, progress, cancel)
+        if not (staging / folder / "proton").is_file():
+            raise _ge_error("La versión descargada no trae el script proton; no se instaló")
+        if cancel is not None and cancel.is_set():
+            raise _cancelled()
+        (staging / folder).rename(final)
+    finally:
+        part.unlink(missing_ok=True)
+        shutil.rmtree(staging, ignore_errors=True)
+    if progress:
+        progress({"phase": "done", "done": 1, "total": 1})
+    return final

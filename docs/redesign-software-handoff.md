@@ -72,3 +72,29 @@ where choices made in the section reach `_command` (the launch command builder: 
 
 Request for #12 (game page): connect `GameSoftwareSection.record_changed` to the page's record update so the
 hero facts line ("Windows · Proton - Experimental · DirectX 12") follows a choice made in the section.
+
+## Milestone 4: more versions behind a click (GE-Proton)
+
+"Más versiones" on the Software page opens a card listing the five newest GE-Proton releases that ship an x86_64
+tarball and its `.sha512sum` (one GitHub API request; nothing is downloaded until Instalar). Instalar runs
+`install_runner(tag)` in a worker: free-space check (4x the tarball), checksum file, streamed download through
+`catalog_http` with the host allowlist checked on every redirect hop, sha512 (and GitHub's sha256 digest)
+verified, member-by-member extraction with the `data` filter plus our own path rules into a staging folder,
+then a rename into `compatibilitytools.d` of the Steam that runs games now (on his machine the Flatpak's). The
+row shows the phase ("Descargando 283 MB de 567 MB", "Comprobando", "Extrayendo"), a thin progress bar and
+Cancelar; one install at a time; any failure or cancel removes the partial download and the staging folder.
+When it ends the page re-reads the inventory and the new runner shows in the table and in every game's runner
+choices (both read fresh).
+
+Measured 2026-11-10 (bounded probes): the API lists `GE-Proton11-12-x86_64.tar.gz` (566,859,228 bytes) with
+`GE-Proton11-12-x86_64.sha512sum` and a `sha256:` digest; release downloads redirect from `github.com` to
+`release-assets.githubusercontent.com`; the tarball's first members (first 256 KB only) show one top folder
+named like the tarball (`GE-Proton11-12-x86_64/`) and relative symlinks. Older releases use `<tag>.tar.gz`;
+both namings are handled.
+
+Verified: `tests/test_runner_install.py` (16) with a local HTTP server on 127.0.0.1 and fixture tarballs
+(success, sha512 and sha256 mismatch, `..`, foreign top folder, absolute and escaping symlinks, a device node,
+no `proton` script, cancel during download, no space before any request, already installed, a redirect off the
+allowlist, end to end through `GameService` into the launch command); `tests/test_software_ui.py` (+5).
+Not verified: a real GE-Proton download and install on his machine (a 567 MB write into Steam's folder was not
+done without his click).

@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from collections.abc import Iterator
@@ -47,6 +48,7 @@ _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
 # Private hand-off from launch_game to its detached ``_run`` worker: the launch generation the
 # worker owns. Not part of the CLI contract; a bare ``_run ID`` is the direct synchronous path.
 RUN_GENERATION_ENV = "GAMEDOCK_RUN_GENERATION"
+_RUNNER_INSTALL = threading.Lock()  # one runner download at a time in this process (#13)
 
 
 class _Busy(GameDockError):
@@ -766,6 +768,44 @@ class GameService:
                 raise GameDockError(f"Este juego no admite ese modo gráfico: {renderer}")
             values["renderer"] = renderer
         return self.update_game(game_id, values) if values else game
+
+    def _runner_target(self) -> Path | None:
+        """compatibilitytools.d of the Steam that runs games now (the one "auto" resolves to)."""
+        found = self._runners()
+        usable = [r for r in found if r["available"]]
+        if usable or found:
+            return Path((usable or found)[0]["steam_root"]) / "compatibilitytools.d"
+        roots = components.steam_roots(Path.home(), shutil.which("flatpak") is not None)
+        return roots[0][1] / "compatibilitytools.d" if roots else None
+
+    def runner_releases(self, *, cancel=None) -> list[dict]:
+        """GE-Proton releases that can be installed with a click (nothing is downloaded here)."""
+        releases = components.ge_releases(cancel=cancel)
+        installed = {r["folder"] for r in self._runners()}
+        target = self._runner_target()
+        for release in releases:
+            release["installed"] = release["folder"] in installed
+            release["target"] = str(target) if target else ""
+        return releases
+
+    def install_runner(self, tag: str, *, progress=None, cancel=None) -> dict:
+        """Download, verify and extract GE-Proton ``tag`` into compatibilitytools.d; returns the runner."""
+        if not _RUNNER_INSTALL.acquire(blocking=False):
+            raise GameDockError("Ya se está instalando otra versión; espere a que termine")
+        try:
+            target = self._runner_target()
+            if target is None:
+                raise GameDockError("No se encontró Steam: instálelo para poder añadir versiones de Proton")
+            release = next((r for r in components.ge_releases(cancel=cancel) if r["tag"] == tag), None)
+            if release is None:
+                raise GameDockError(f"No se encontró la versión {tag}")
+            path = components.install_ge(release, target, progress=progress, cancel=cancel)
+        finally:
+            _RUNNER_INSTALL.release()
+        found = next((r for r in self._runners() if r["path"] == str(path)), None)
+        if found is None:
+            raise GameDockError(f"{path.name} se instaló pero Steam no lo reconoce como runner")
+        return found
 
     # ---- desktop ------------------------------------------------------------------------
 

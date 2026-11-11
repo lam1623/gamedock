@@ -18,6 +18,23 @@ STRINGS: dict[str, dict[str, str]] = {
         "sw.runners": "Runners",
         "sw.layers": "Capas de traducción",
         "sw.refresh": "Volver a leer",
+        "sw.more": "Más versiones",
+        "more.hint": "GE-Proton desde GitHub. Cada descarga se comprueba antes de instalarla en {path}.",
+        "more.hint.nowhere": "GE-Proton desde GitHub. Hace falta Steam para instalarlo.",
+        "more.loading": "Buscando versiones",
+        "more.error": "No se pudieron leer las versiones: {message}",
+        "more.none": "No hay versiones que se puedan comprobar.",
+        "more.install": "Instalar",
+        "more.installed": "Instalada",
+        "more.cancel": "Cancelar",
+        "more.prerelease": "prueba",
+        "more.phase.download": "Descargando {done} de {total}",
+        "more.phase.verify": "Comprobando",
+        "more.phase.extract": "Extrayendo",
+        "more.phase.done": "Instalada",
+        "more.done": "{name} instalado. Ya se puede elegir en cada juego.",
+        "more.failed": "No se instaló {tag}: {message}",
+        "more.cancelled": "Instalación de {tag} cancelada.",
         "sw.info": "Detalles",
         "sw.empty": "No hay runners. Instala Proton desde Steam.",
         "sw.error": "No se pudo leer el software: {message}",
@@ -115,6 +132,23 @@ STRINGS: dict[str, dict[str, str]] = {
         "sw.runners": "Runners",
         "sw.layers": "Translation layers",
         "sw.refresh": "Read again",
+        "sw.more": "More versions",
+        "more.hint": "GE-Proton from GitHub. Each download is checked before it is installed in {path}.",
+        "more.hint.nowhere": "GE-Proton from GitHub. Steam is needed to install it.",
+        "more.loading": "Looking for versions",
+        "more.error": "Could not read the versions: {message}",
+        "more.none": "No versions that can be checked.",
+        "more.install": "Install",
+        "more.installed": "Installed",
+        "more.cancel": "Cancel",
+        "more.prerelease": "test",
+        "more.phase.download": "Downloading {done} of {total}",
+        "more.phase.verify": "Checking",
+        "more.phase.extract": "Extracting",
+        "more.phase.done": "Installed",
+        "more.done": "{name} installed. It can be chosen in each game now.",
+        "more.failed": "{tag} was not installed: {message}",
+        "more.cancelled": "Installing {tag} was cancelled.",
         "sw.info": "Details",
         "sw.empty": "No runners. Install Proton from Steam.",
         "sw.error": "Could not read the software: {message}",
@@ -221,6 +255,18 @@ class SoftwareText:
     def count(self, key: str, count: int) -> str:
         """``key.one`` for 1, else ``key.many`` with ``count``."""
         return self(f"{key}.one") if count == 1 else self(f"{key}.many", count=count)
+
+    def size(self, value: int | None) -> str:
+        """Decimal sizes as downloads show them: 567 MB, 1,2 GB."""
+        if not value:
+            return "?"
+        amount = float(value)
+        for unit in ("B", "KB", "MB", "GB", "TB"):
+            if amount < 1000 or unit == "TB":
+                text = f"{int(round(amount))}" if unit in ("B", "KB", "MB") or amount >= 100 else f"{amount:.1f}"
+                return f"{text.replace('.', ',') if self.language == 'es' else text} {unit}"
+            amount /= 1000
+        return f"{value} B"  # pragma: no cover
 
     def join(self, items: list[str]) -> str:
         if len(items) <= 1:

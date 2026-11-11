@@ -180,3 +180,74 @@ def test_refresh_while_reading_does_not_start_a_second_read(qtbot, tmp_path):
     gate.set()
     qtbot.waitUntil(lambda: not page.tasks.is_busy("inventory"), timeout=5000)
     assert calls == [1]
+
+
+# ---- more versions (GE-Proton) ------------------------------------------------------------------
+
+
+def _open_more(qtbot, page: SoftwarePage):
+    button = _find(page, QPushButton, "softwareMoreButton")
+    assert button.isVisible()
+    button.click()
+    qtbot.waitUntil(lambda: page.more.releases is not None, timeout=5000)
+    return page.more
+
+
+def test_more_versions_lists_releases_and_downloads_nothing_before_a_click(qtbot, tmp_path):
+    service = FakeGameService(tmp_path, games=1)
+    page = _loaded(qtbot, _page(qtbot, service))
+    more = _open_more(qtbot, page)
+    assert more.isVisible()
+    assert "/steam/compatibilitytools.d" in more.hint.text() and "se comprueba" in more.hint.text()
+    assert set(more.rows) == {"GE-Proton11-12", "GE-Proton11-11"}
+    meta = [w.text() for w in _find(page, QWidget, "release:GE-Proton11-12").findChildren(QLabel)]
+    assert "2026-11-03 · 567 MB" in meta
+    assert [c for c in service.calls if c[0] in ("runner_releases", "install_runner")] == [("runner_releases",)]
+
+
+def test_installing_shows_progress_then_the_runner_appears(qtbot, tmp_path):
+    service = FakeGameService(tmp_path, games=1)
+    service.install_gate = threading.Event()
+    page = _loaded(qtbot, _page(qtbot, service))
+    more = _open_more(qtbot, page)
+    _find(page, QPushButton, "releaseInstall:GE-Proton11-12").click()
+    row = more.rows["GE-Proton11-12"]
+    assert row["bar"].isVisible() and row["cancel"].isVisible() and not row["install"].isVisible()
+    assert not more.rows["GE-Proton11-11"]["install"].isEnabled()  # one install at a time
+    qtbot.waitUntil(lambda: row["phase"].text().startswith("Descargando"), timeout=5000)
+    assert row["phase"].text() == "Descargando 283 MB de 567 MB" and row["bar"].value() == 500
+    service.install_gate.set()
+    qtbot.waitUntil(lambda: not more.installing, timeout=5000)
+    assert more.status.text() == "GE-Proton11-12 instalado. Ya se puede elegir en cada juego."
+    assert more.rows["GE-Proton11-12"]["done"].isVisible()
+    qtbot.waitUntil(lambda: not page.tasks.is_busy("inventory"), timeout=5000)
+    assert page.findChild(QWidget, "runnerRow:flatpak:GE-Proton11-12-x86_64") is not None
+
+
+def test_cancel_stops_the_install(qtbot, tmp_path):
+    service = FakeGameService(tmp_path, games=1)
+    service.install_gate = threading.Event()
+    page = _loaded(qtbot, _page(qtbot, service))
+    more = _open_more(qtbot, page)
+    _find(page, QPushButton, "releaseInstall:GE-Proton11-11").click()
+    _find(page, QPushButton, "releaseCancel:GE-Proton11-11").click()
+    service.install_gate.set()
+    qtbot.waitUntil(lambda: not more.installing, timeout=5000)
+    assert more.status.text() == "Instalación de GE-Proton11-11 cancelada."
+    assert more.rows["GE-Proton11-11"]["install"].isVisible()
+
+
+def test_a_failed_install_says_why(qtbot, tmp_path):
+    service = FakeGameService(tmp_path, games=1)
+    service.install_error = "La descarga no coincide con la suma de comprobación de la versión; no se instaló"
+    page = _loaded(qtbot, _page(qtbot, service))
+    more = _open_more(qtbot, page)
+    _find(page, QPushButton, "releaseInstall:GE-Proton11-12").click()
+    qtbot.waitUntil(lambda: not more.installing, timeout=5000)
+    assert more.status.property("role") == "error"
+    assert more.status.text().startswith("No se instaló GE-Proton11-12: La descarga no coincide")
+
+
+def test_more_versions_is_hidden_without_the_backend(qtbot):
+    page = _page(qtbot, object())
+    assert page.more_button.isHidden()
