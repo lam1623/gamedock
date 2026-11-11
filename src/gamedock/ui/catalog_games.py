@@ -16,7 +16,7 @@ from typing import Any
 
 import shiboken6
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QFont, QIcon, QKeySequence, QShortcut
+from PySide6.QtGui import QDesktopServices, QFont, QFontMetrics, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QBoxLayout,
     QButtonGroup,
@@ -1280,10 +1280,23 @@ class CatalogWorkspace(QWidget):
         self.message.setText(text)
         self.message.show()
 
+    def _reason(self, card: dict) -> str:
+        """«Porque te encanta Satisfactory»: why "Para ti" lists this card ("" outside "Para ti")."""
+        if not (self._for_you and card.get("reason_title")):
+            return ""
+        mark = "love" if card.get("reason_mark") == "love" else "like"
+        return self.text(f"foryou.reason.{mark}", title=card["reason_title"])
+
     def _caption(self, card: dict) -> str:
-        if self._for_you and card.get("reason_title"):
-            mark = "love" if card.get("reason_mark") == "love" else "like"
-            return self.text(f"foryou.reason.{mark}", title=card["reason_title"])
+        reason = self._reason(card)
+        if reason:
+            # the card is narrow: when the whole reason does not fit, «Como Satisfactory» keeps the game's name
+            # readable (the full reason stays in the tooltip and the accessible text)
+            width = self.grid.cover_size().width()
+            metrics = QFontMetrics(fonts.numeric_font(t.CAPTION_PX))
+            if metrics.horizontalAdvance(reason) <= width:
+                return reason
+            return self.text("foryou.reason.short", title=card["reason_title"])
         parts = [card.get("latest_label", "")]
         date = self.text.short_date(card.get("latest_date", ""))
         if date:
@@ -1295,6 +1308,10 @@ class CatalogWorkspace(QWidget):
             "installed" if card.get("installed_game_id") else "")
         covers.set_card(item, title=card.get("title", ""), caption=self._caption(card),
                         key=card["key"], badge=badge, language=self.language)
+        reason = self._reason(card)
+        if reason:
+            item.setToolTip(f"{card.get('title', '')}\n{reason}")
+            item.setData(Qt.ItemDataRole.AccessibleTextRole, f"{card.get('title', '')}, {reason}")
         self._set_art(item, card)
 
     def _set_art(self, item: QListWidgetItem, card: dict) -> None:
@@ -1311,7 +1328,10 @@ class CatalogWorkspace(QWidget):
             item = self.grid.item(row)
             card = self._cards.get(item.data(covers.KEY_ROLE))
             if card is not None:
-                self._set_art(item, card)
+                if self._for_you:
+                    self._fill_card(item, card)  # the reason's fit follows the card width
+                else:
+                    self._set_art(item, card)
 
     def _on_image(self, key: str) -> None:
         path = key.split("|", 2)[2]

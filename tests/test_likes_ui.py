@@ -134,10 +134,26 @@ def captions(panel) -> dict[str, str]:
     return out
 
 
+def reasons(panel) -> dict[str, str]:
+    """key -> the full reason of each card (its accessible text, and its tooltip, after the title)."""
+    grid: QListWidget = panel.grid
+    out = {}
+    for row in range(grid.count()):
+        item = grid.item(row)
+        if item.data(covers.KIND_ROLE) == "game":
+            title = item.data(covers.TITLE_ROLE)
+            accessible = item.data(Qt.ItemDataRole.AccessibleTextRole)
+            assert item.toolTip() == f"{title}\n{accessible.removeprefix(title + ', ')}"
+            out[item.data(covers.KEY_ROLE)] = accessible.removeprefix(f"{title}, ")
+    return out
+
+
 def wait_reasons(qtbot, panel, prefix: str) -> dict[str, str]:
+    """Every card captioned with its reason, whole when it fits the card, else «Como X» / «Similar to X»."""
+    short = {"Porque": "Como ", "Because": "Similar to "}[prefix]
     qtbot.waitUntil(lambda: bool(captions(panel)) and all(
-        c.startswith(prefix) for c in captions(panel).values()), timeout=3000)
-    return captions(panel)
+        c.startswith((prefix, short)) for c in captions(panel).values()), timeout=3000)
+    return reasons(panel)
 
 
 def test_para_ti_lists_recommendations_with_their_reason(harness, qtbot):
@@ -147,10 +163,12 @@ def test_para_ti_lists_recommendations_with_their_reason(harness, qtbot):
     button = child(panel, QPushButton, "catalogForYouButton")
     assert button.text() == "Para ti"
     qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
-    qtbot.waitUntil(lambda: bool(captions(panel)) and "game0" not in captions(panel), timeout=3000)
-    shown = captions(panel)
+    shown = wait_reasons(qtbot, panel, "Porque")
+    assert "game0" not in shown
     title = h.catalog.get_game("game0")["title"]
     assert set(shown.values()) == {f"Porque te encanta {title}"}
+    # "Northwind Foundry" is too long for the whole reason on a 1440 px card: the caption keeps the name
+    assert set(captions(panel).values()) == {f"Como {title}"}
     assert ("enrich",) in h.catalog.calls  # Steam data for the marks is fetched in a worker
     # one click back to every game
     qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
@@ -266,3 +284,13 @@ def test_closing_stops_the_steam_lookup_at_once(harness, qtbot):
     panel.cancel_all()
     qtbot.waitUntil(lambda: not panel.is_busy(), timeout=5000)
     assert time.monotonic() - start < 3
+
+
+def test_a_reason_that_fits_the_card_is_shown_whole(harness, qtbot):
+    h = harness(games=0, catalog_count=4)
+    h.catalog._games["game0"]["title"] = "Granite"
+    h.catalog.set_mark("game0", "love")
+    panel = open_catalog(qtbot, h)
+    qtbot.mouseClick(child(panel, QPushButton, "catalogForYouButton"), Qt.MouseButton.LeftButton)
+    wait_reasons(qtbot, panel, "Porque")
+    assert set(captions(panel).values()) == {"Porque te encanta Granite"}
