@@ -253,6 +253,9 @@ def compare_sheet() -> Image.Image:
 def build_sheets() -> list[dict]:
     states = [{"id": "compare", "dir": "all", "label": "Compare all", "img": "compare.png"}]
     compare_sheet().save(HERE / "compare.png", optimize=True)
+    if (HERE / "real/sidebar-compare-3x.png").is_file():  # written by capture_window.py, copied here
+        states.append({"id": "real-sidebar", "dir": "all", "label": "Real window: sidebar now and with Grid, 3x",
+                       "img": "real/sidebar-compare-3x.png"})
     for key in ORDER:
         makers = {
             "sizes-dark": lambda k=key: sizes_sheet(k, DARK, TEXT_D),
@@ -284,6 +287,11 @@ def write_index(states: list[dict]) -> None:
         "<a href=\"viewer.html\">Open the viewer</a> for one state at a time.</p>",
         f"<img src=\"{stamp('compare.png')}\" alt=\"All four directions\">",
     ]
+    for s in states:
+        if s["id"] == "real-sidebar":
+            parts.append("<p>The real window over a copy of the owner's library (capture_window.py): the sidebar "
+                         "today (left) and with the Grid mark drawn from its SVG (right), 3x.</p>"
+                         f"<img src=\"{stamp(s['img'])}\" alt=\"{html.escape(s['label'])}\">")
     for key in ORDER:
         d = DIRECTIONS[key]
         rec = " <span class=\"rec\">recommended, applied until the owner picks</span>" if key == RECOMMENDED else ""
