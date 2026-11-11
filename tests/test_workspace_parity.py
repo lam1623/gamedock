@@ -325,10 +325,6 @@ def test_refresh_shows_progress_then_searches_again(harness, qtbot):
     assert not bar.isVisible() and refresh.isEnabled()
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "#9 finding: the search a refresh starts hides the source-error message at once "
-    "(CatalogWorkspace._on_results calls message.hide()); the fix is in ui/catalog_games.py, "
-    "outside this child's files: requested in docs/redesign-legacy-handoff.md"))
 def test_refresh_source_errors_stay_visible_after_the_new_search(harness, qtbot):
     # was test_catalog_ui::test_completed_scan_shows_source_errors_and_refreshes (errors half)
     h = harness(catalog_count=6)
@@ -343,6 +339,8 @@ def test_refresh_source_errors_stay_visible_after_the_new_search(harness, qtbot)
     settle()
     message = child(panel, QWidget, "catalogMessage")
     assert message.isVisible() and "post-sitemap5.xml" in message.text()
+    panel.search()  # the reader's next search clears it: the line is kept once, not forever
+    qtbot.waitUntil(lambda: not message.isVisible(), timeout=3000)
 
 
 # --- Descargas -------------------------------------------------------------------------

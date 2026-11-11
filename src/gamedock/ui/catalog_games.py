@@ -1,8 +1,8 @@
 """The grouped catalog: a cover grid of games (not pages), the game page and the Descargas host.
 
-``CatalogWorkspace`` presents the same surface the window expects from the page-level catalog
-panel (``show_browse``, ``show_downloads``, ``is_busy``, ``cancel_all``, the ``game_added``,
-``idle``, ``page_changed`` and ``activity_changed`` signals) over the contract's
+``CatalogWorkspace`` is the catalog page the window mounts (``show_browse``, ``show_downloads``,
+``is_busy``, ``cancel_all``, the ``game_added``, ``idle``, ``page_changed`` and ``activity_changed``
+signals) over the contract's
 ``search_games`` / ``get_game`` / ``game_details`` / ``game_art`` API. Every backend call runs on
 a private pool; answers for a search or a page the reader has left are dropped by generation.
 """
@@ -846,6 +846,7 @@ class CatalogWorkspace(QWidget):
         self._loaded = 0
         self._total = 0
         self._loading_more = False
+        self._keep_message_once = False  # set when a refresh ends with errors: its reload keeps them shown
         self._cards: dict[str, dict] = {}
         self._library: list[dict] = []
         self._library_dirty = True
@@ -1099,7 +1100,10 @@ class CatalogWorkspace(QWidget):
                                            else "catalog.games.empty_index"))
         self.empty_label.setVisible(empty)
         self.grid.setVisible(not empty)
-        self.message.hide()
+        if replace and self._keep_message_once:
+            self._keep_message_once = False  # a refresh's own reload keeps the refresh's error line
+        else:
+            self.message.hide()
         QTimer.singleShot(0, self, self._queue_art)
         QTimer.singleShot(0, self, self._fill_viewport)
 
@@ -1354,6 +1358,7 @@ class CatalogWorkspace(QWidget):
             if errors:
                 self._show_message(self.text("catalog.scan.errors", count=len(errors),
                                              first=str(errors[0])))
+                self._keep_message_once = True
             self._load_age()
             self.search(keep=True)
 
