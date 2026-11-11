@@ -109,7 +109,7 @@ def main(source: str, scratch: str, out: str) -> None:
         old_in_batch = old_first["lastmod"][:16] in batches
         reason = ("old first dated by a site batch" if old_in_batch else
                   "new first dated later" if new_first["lastmod"] > old_first["lastmod"] else
-                  "old first's lastmod is in a game batch or later than the new first's evidence")
+                  "old first in a game batch, or the new first dated by its name or the build clock")
         reasons[reason] += 1
         examples.append({
             "game": key, "pages": len(items),

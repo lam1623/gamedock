@@ -159,6 +159,9 @@ GAME_BATCH_SECONDS = 600
 # each 100,000-build bucket (its 25th percentile, buckets of 10+ pages, fitted monotone). Median error 5 days.
 CLOCK_BUCKET = 100_000
 CLOCK_PAGES = 10
+# A build page posted more than this after its build's clock date is a re-date or an in-place update; measured on
+# ten such pages (headings read): six still held the old build, four had been updated in place.
+CLOCK_LATE = 60 * 86400
 
 
 def _grouping_stamp() -> str:
@@ -195,18 +198,42 @@ def _order_evidence(conn) -> tuple[frozenset, tuple[list[int], list[float]]]:
 
 
 def _clock_date(clock, build: str) -> int | None:
+    """The build clock's date for a Steam build number, or None outside the numbers the catalog dates (a 'build'
+    that is really a date, 29022024, or another store's number)."""
     numbers, dates = clock
     if not numbers or not build.isdigit() or len(build) < 7:
         return None
-    return int(dates[min(bisect.bisect_left(numbers, int(build) // CLOCK_BUCKET), len(numbers) - 1)])
+    bucket = int(build) // CLOCK_BUCKET
+    if not numbers[0] <= bucket <= numbers[-1]:
+        return None
+    return int(dates[bisect.bisect_left(numbers, bucket)])
+
+
+def _version_date(version: str) -> int | None:
+    """The day a date-named release (v20250503) carries in its own name."""
+    try:
+        return int(datetime.strptime(version, "%Y%m%d").replace(tzinfo=UTC).timestamp())
+    except ValueError:
+        return None
+
+
+def _stale(row) -> bool:
+    """True when the page's real heading was read and names the same build as its URL slug: the page still holds
+    that old build. (The site also updates pages in place under the old slug, Project Zomboid's v42.22.2: their
+    heading names the new release, so a late lastmod there is the update's own date.)"""
+    if not row["title_verified"]:
+        return False
+    return catalog_titles.parse_title(catalog_titles.slug_text(row["url"]), from_slug=True)["build"] == row["build"]
 
 
 def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
     """Newest-first sort text for every page of ONE game (descending string order = newest first).
 
     Inside one scheme (builds, dotted versions...) release identity decides, never the lastmod: the site re-dates
-    old pages. Across schemes, dated evidence decides: a page's lastmod when it is in no re-date batch (site-wide
-    minute or game run, see SITE_BATCH_PAGES), else for a build page its date on the build clock. A release is
+    old pages. Across schemes, dated evidence decides: a date-named release's own day (v20250503); else a page's
+    lastmod when it is in no re-date batch (site-wide minute or game run, see SITE_BATCH_PAGES), capped near its
+    build's clock date once its heading proved it an old build page (_stale); else for a build page its date on the
+    build clock. A release is
     placed at the earliest evidence of itself and every higher release of its scheme (a late date on an old page,
     a re-date no batch revealed, cannot lift it), and releases above every dated one at the latest evidence below
     them. That keeps the value order inside the scheme and makes the order total. Ties (no evidence at all) fall
@@ -227,12 +254,17 @@ def _rank_keys(rows, batches=frozenset(), clock=((), ())) -> dict[str, str]:
     evidence: dict[str, int] = {}
     for row in rows:
         entry, stamp = row["id"], stamps[row["id"]]
-        if stamp is not None and row["lastmod"][:16] not in batches and entry not in in_batch:
-            evidence[entry] = stamp
-        elif identity[entry][0] == "build":
-            date = _clock_date(clock, row["build"])
-            if date is not None:
-                evidence[entry] = date
+        scheme = identity[entry][0]
+        date = (_version_date(row["version"]) if scheme == "date"
+                else _clock_date(clock, row["build"]) if scheme == "build" else None)
+        trusted = stamp is not None and row["lastmod"][:16] not in batches and entry not in in_batch
+        if scheme == "date" and date is not None:  # the release's own day, in its name
+            evidence[entry] = date
+        elif trusted and stamp is not None:
+            # a heading that names the slug's own build proves an old page: its late lastmod is a re-date
+            evidence[entry] = min(stamp, date + CLOCK_LATE) if date is not None and _stale(row) else stamp
+        elif date is not None:
+            evidence[entry] = date
     stats: dict[str, list] = {}
     for row in rows:
         scheme = identity[row["id"]][0]
@@ -972,7 +1004,7 @@ class CatalogService:
 
     def _regroup(self, conn, keys) -> None:
         """Recompute the games rows of `keys` (None: every key) from their pages; artwork is kept."""
-        select = "SELECT id, game_key, game_title, title_verified, lastmod, version, build, label FROM entries"
+        select = "SELECT id, url, game_key, game_title, title_verified, lastmod, version, build, label FROM entries"
         if keys is None:
             rows = conn.execute(select).fetchall()
         else:

@@ -222,3 +222,45 @@ def test_build_pages_redated_in_a_batch_are_dated_by_the_build_clock(tmp_path):
                                              "batch-builds-build-22700000-free-download",
                                              "batch-builds-build-22600000-free-download",
                                              "batch-builds-v2-0-free-download"]
+
+
+def clock_pages(prefix: str, build_hundred_k: int, month: str, count: int = 12):
+    """`count` other games' build pages dated in no batch: the catalog's clock puts that 100,000-build bucket there."""
+    return [(f"{prefix}-{n}-build-{build_hundred_k}{n:05d}-free-download", f"{month}-{10 + n:02d}T08:00:00+00:00")
+            for n in range(count)]
+
+
+# Scene Investigators (real slugs): five date-named pages in the site batch of 2026-09-06, one build page dated
+# 2025-10-21 whose build 16448108 the clock dates 2024-11, and its heading (read 2026-11-11) names that same build.
+SCENE = [
+    ("scene-investigators-v20240708-p2p-free-download", "2026-09-06T07:11:43+00:00"),
+    ("scene-investigators-v20240830-p2p-free-download", "2026-09-06T07:11:43+00:00"),
+    ("scene-investigators-v20240325-p2p-free-download", "2026-09-06T07:11:43+00:00"),
+    ("scene-investigators-v20250503-tenoke-free-download", "2026-09-06T07:11:43+00:00"),
+    ("scene-investigators-v20250503-repack-free-download", "2026-09-06T07:11:43+00:00"),
+    ("scene-investigators-build-16448108-free-download", "2025-10-21T14:46:19+00:00"),
+    ("scene-investigators-v79275-free-download", "2025-02-01T17:45:15+00:00"),
+]
+
+
+def test_a_date_named_release_is_dated_by_its_name_and_a_read_old_build_page_by_the_clock(tmp_path):
+    svc = seeded(tmp_path, SCENE + clock_pages("clock-filler", 164, "2024-11")
+                 + site_batch("2026-09-06T07:11:43+00:00", 40))
+    build = "scene-investigators-build-16448108-free-download"
+    assert order(svc, "sceneinvestigators")[0] == build  # unread: its lastmod may be an in-place update
+    with svc.store.write() as conn:
+        conn.execute("UPDATE entries SET title=?, title_verified=1 WHERE id=?",
+                     ("Scene Investigators Build 16448108 Free Online Steam Games for PC", entry_id(svc, build)))
+    svc._reparse(entry_id(svc, build))
+    pages = order(svc, "sceneinvestigators")
+    assert pages[0].startswith("scene-investigators-v20250503-")  # 2025-05-03, after the build of 2024-11
+    assert pages[2:4] == ["scene-investigators-v79275-free-download", build]  # v79275 is dated 2025-02-01
+
+
+def test_a_build_number_outside_the_clock_gets_no_clock_date(tmp_path):
+    # Remnant 2's "Build 29022024" is a day (29 Feb 2024) written as a build: beyond every number the catalog dates
+    svc = seeded(tmp_path, clock_pages("clock-filler", 228, "2026-04") + [
+        ("day-build-build-29022024-0xdeadc0de-free-download", "2026-09-06T07:11:43+00:00"),
+        ("day-build-v1-0-free-download", "2025-01-10T10:00:00+00:00"),
+    ] + site_batch("2026-09-06T07:11:43+00:00", 40))
+    assert order(svc, "daybuild")[0] == "day-build-v1-0-free-download"
