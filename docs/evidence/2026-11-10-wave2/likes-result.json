@@ -1,0 +1,24 @@
+{
+  "child": "likes",
+  "branch": "feat/14-likes",
+  "head": "d3f9de3",
+  "tests": {
+    "scoped": {"passed": 63, "failed": 0},
+    "full": {"passed": 1052, "failed": 0}
+  },
+  "ruff": "ok",
+  "unverified": [
+    "A restart of the installed app (never run): marks checked across CatalogService instances and across separate capture processes on one copy",
+    "Me gusta on real data (only Me encanta captured); several marks at once on real Steam (one measured)",
+    "IStoreQueryService/Query sort 12 is undocumented: measured as best sellers first, may change",
+    "The weekly refresh of look-alikes in real time (unit tests cover the cache)",
+    "Exclusion of installed games on real data (his only library game is the marked one): fixtures only"
+  ],
+  "requests": [
+    "ui/window.py _build_game_page: set page.catalog_provider = self.catalog_service (GameView now finds it through self.window().catalog_service)",
+    "assets/icons/PROVENANCE.txt: thumbs-up.svg and heart.svg come from the same lucide-static-1.71.0.tgz (sha256 checked); list them if wanted",
+    "ui/covers.py: a two-line caption or a caption glyph would show 'Porque te encanta X' whole on 170 px cards instead of the 'Como X' fallback",
+    "Optional: store best-seller order as a ranking tie-breaker (Factorio above Chocolate Factory)",
+    "Post the M4 captures (paths in docs/redesign-likes-handoff.md) on issue #14"
+  ]
+}
