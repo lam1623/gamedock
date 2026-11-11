@@ -505,6 +505,7 @@ class MainWindow(QMainWindow):
         page.update_requested.connect(lambda: self._page_act(self.update_selected_game))
         page.open_folder_requested.connect(lambda: self._page_act(self.open_folder_selected))
         page.full_loader = self._load_full_shot  # the larger view's full-size picture (#15)
+        page.catalog_provider = self.catalog_service  # the Me gusta / Me encanta store (#14)
         # a runner or renderer chosen in the software section (#13) updates every facts line
         page.software.record_changed.connect(self._update_game)
         self.game_menu.aboutToShow.connect(self._page_select)

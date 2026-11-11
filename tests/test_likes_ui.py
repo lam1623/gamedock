@@ -294,3 +294,9 @@ def test_a_reason_that_fits_the_card_is_shown_whole(harness, qtbot):
     qtbot.mouseClick(child(panel, QPushButton, "catalogForYouButton"), Qt.MouseButton.LeftButton)
     wait_reasons(qtbot, panel, "Porque")
     assert set(captions(panel).values()) == {"Porque te encanta Granite"}
+
+
+def test_the_window_gives_the_library_page_its_catalog(harness):
+    h = harness(games=1, catalog_count=3)
+    assert h.window.game_page.catalog_provider == h.window.catalog_service
+
