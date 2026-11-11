@@ -215,3 +215,119 @@ def remove_entries(game_id: str, applications_dir: Path, desktop_dir: Path | Non
             path.unlink()
             removed.append(str(path))
     return removed
+
+
+# --- The app icon (#10) ---------------------------------------------------------------------------
+# GNOME Shell matches a window to its desktop entry by app id ("gamedock", set by setDesktopFileName)
+# and draws the entry's Icon=. A theme name (Icon=gamedock) lets it pick the tuned 16-32 px marks from
+# the hicolor sizes and the scalable SVG everywhere else; an absolute SVG path is always the full mark
+# scaled down.
+
+APP_ICON_NAME = "gamedock"
+APP_ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
+_ASSETS = Path(__file__).resolve().parent / "assets"
+_CACHE = "icon-theme.cache"
+
+
+def app_icon_source(size: int) -> Path:
+    """The bundled SVG drawn for ``size`` px: the 16 px mark, the small mark up to 32, else the full mark."""
+    if size <= 16:
+        return _ASSETS / "app-icon" / "gamedock-16.svg"
+    if size <= 32:
+        return _ASSETS / "app-icon" / "gamedock-small.svg"
+    return _ASSETS / "gamedock.svg"
+
+
+def app_icon_png(size: int) -> Path:
+    return _ASSETS / "app-icon" / f"gamedock-{size}.png"
+
+
+def app_icon_theme_files() -> dict[str, Path]:
+    """hicolor-relative path -> bundled file: one PNG per size plus the scalable full mark."""
+    files = {f"{s}x{s}/apps/{APP_ICON_NAME}.png": app_icon_png(s) for s in APP_ICON_SIZES}
+    files[f"scalable/apps/{APP_ICON_NAME}.svg"] = _ASSETS / "gamedock.svg"
+    return files
+
+
+def _publish_bytes(path: Path, payload: bytes, mode: int) -> None:
+    """Write ``payload`` atomically through an exclusively created temporary file (no symlink follow)."""
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        st = None
+    except OSError as exc:
+        raise GameDockError(f"No se puede leer {path}") from exc
+    if st is not None and not stat.S_ISREG(st.st_mode):
+        raise GameDockError(f"{path} no es un archivo normal; no se sobrescribe")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    except OSError as exc:
+        raise GameDockError(f"No se pudo escribir {path}: {exc}") from exc
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(payload)
+            fh.flush()
+            os.fchmod(fh.fileno(), mode)
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException as exc:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(tmp)
+        if isinstance(exc, OSError):
+            raise GameDockError(f"No se pudo escribir {path}: {exc}") from exc
+        raise
+
+
+def _same_file_bytes(path: Path, payload: bytes) -> bool:
+    try:
+        st = os.lstat(path)
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        raise GameDockError(f"No se puede leer {path}") from exc
+    if stat.S_ISLNK(st.st_mode):
+        raise GameDockError(f"{path} es un enlace simbólico; no se sobrescribe")
+    if not stat.S_ISREG(st.st_mode) or st.st_size != len(payload):
+        return False
+    try:
+        return path.read_bytes() == payload
+    except OSError as exc:
+        raise GameDockError(f"No se puede leer {path}") from exc
+
+
+def install_app_icon(data_home: Path | None = None) -> dict:
+    """Install the app icon as the hicolor theme icon ``gamedock`` under the user's data dir.
+
+    Writes only files whose bytes differ. GTK and GNOME Shell trust an ``icon-theme.cache`` that is not
+    older than the theme folder, and new files in ``48x48/apps`` do not change that folder's mtime, so a
+    stale cache would hide the icon: after a write the folder's mtime is bumped (an older cache is then
+    ignored) and an existing cache is rebuilt. No cache is created where there was none.
+    """
+    data = Path(data_home) if data_home else Path(
+        os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
+    )
+    theme = data / "icons" / "hicolor"
+    written: list[str] = []
+    for rel, source in app_icon_theme_files().items():
+        payload = source.read_bytes()
+        target = theme / rel
+        if _same_file_bytes(target, payload):
+            continue
+        _publish_bytes(target, payload, 0o644)
+        written.append(str(target))
+    if not written:
+        return {"theme": str(theme), "written": [], "cache": "unchanged"}
+    os.utime(theme)
+    if not (theme / _CACHE).is_file():
+        return {"theme": str(theme), "written": written, "cache": "absent"}
+    tool = shutil.which("gtk-update-icon-cache")
+    cache = "outdated"
+    if tool:
+        try:
+            subprocess.run([tool, "-q", "-t", "-f", str(theme)],
+                           capture_output=True, text=True, timeout=30, check=True)
+            cache = "refreshed"
+        except (OSError, subprocess.SubprocessError):
+            cache = "outdated"
+    return {"theme": str(theme), "written": written, "cache": cache}
