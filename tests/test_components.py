@@ -234,9 +234,9 @@ def test_prefix_says_which_proton_built_it_and_what_it_has(prefix):
     deps = {d["name"]: d for d in info["dependencies"]}
     redist = deps["Microsoft Visual C++ 2015-2022 Redistributable (x64) - 14.42.34438"]
     assert redist["version"] == "14.42.34438.0" and redist["component"] is False
-    assert redist["arch"] == "x86" and redist["how"] == "registry"  # under Wow6432Node
+    assert redist["view"] == "32" and redist["how"] == "registry"  # under Wow6432Node
     runtime = deps["Microsoft Visual C++ 2022 X64 Minimum Runtime - 14.42.34438"]
-    assert runtime["component"] is True and runtime["arch"] == "x64"
+    assert runtime["component"] is True and runtime["view"] == "64"
     assert deps["Wine Mono Windows Support"]["from_wine"] is True
     assert 'Café "Tool" 1.0' in deps  # Wine's escapes decoded
     assert "Not an uninstall key" not in deps and "Nobody" not in {d.get("publisher") for d in deps.values()}

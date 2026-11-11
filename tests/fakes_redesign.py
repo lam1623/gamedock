@@ -151,6 +151,60 @@ class FakeGameService:
     def list_runtimes(self) -> list[dict]:
         return [{"id": "flatpak:Proton - Experimental", "name": "Proton - Experimental", "backend": "flatpak"}]
 
+    # software (#13): real signatures and shapes (docs/redesign-contract.md, "Software")
+    def _fake_runners(self) -> list[dict]:
+        base = {"backend": "flatpak", "source": "steam", "steam_root": "/steam", "runtime_path": "",
+                "nvapi": "", "detected": {"version": "version file"}, "folder": ""}
+        return [
+            {**base, "id": "flatpak:Proton - Experimental", "name": "Proton - Experimental", "kind": "proton",
+             "path": "/steam/steamapps/common/Proton - Experimental",
+             "proton_path": "/steam/steamapps/common/Proton - Experimental/proton",
+             "version": "experimental-11.0-20261014", "wine": "11.0", "dxvk": "v3.1.1-97-ga78a467ca",
+             "vkd3d": "vkd3d-1.1-5656-g0bb64c56c", "runtime": "SteamLinuxRuntime_4", "available": True,
+             "reason": ""},
+            {**base, "id": "flatpak:Proton Hotfix", "name": "Proton Hotfix", "kind": "proton",
+             "path": "/steam/steamapps/common/Proton Hotfix", "proton_path": "", "version": "", "wine": "",
+             "dxvk": "", "vkd3d": "", "runtime": "", "available": False, "reason": "incomplete"},
+        ]
+
+    def software_inventory(self, *, cancel=None) -> dict:
+        runners = self._fake_runners()
+        windows = [g for g in self._games.values() if g["platform"] == "windows"]
+        runners[0]["games"] = [{"id": g["id"], "name": g["name"], "auto": g["runtime_id"] == "auto"}
+                               for g in windows]
+        runners[1]["games"] = []
+        return {"runners": runners, "unmatched": [], "scanned_at": time.time(), "layers": [
+            {"id": "dxvk", "name": "DXVK", "apis": ["dx9", "dx10", "dx11"], "target": "vulkan",
+             "versions": {runners[0]["id"]: runners[0]["dxvk"]}},
+            {"id": "vkd3d", "name": "VKD3D-Proton", "apis": ["dx12"], "target": "vulkan",
+             "versions": {runners[0]["id"]: runners[0]["vkd3d"]}}]}
+
+    def game_software(self, game_id: str) -> dict:
+        game = self.get_game(game_id)
+        runner = self._fake_runners()[0]
+        unreal = game["engine"] == "unreal"
+        return {
+            "game_id": game_id, "platform": game["platform"], "engine": game["engine"],
+            "runtime_id": game["runtime_id"], "auto": game["runtime_id"] == "auto", "runner": runner,
+            "runners": [{"id": runner["id"], "name": runner["name"], "version": runner["version"],
+                         "backend": "flatpak", "available": True}],
+            "renderer": game["renderer"], "renderers": ["auto", "dx11", "dx12", "vulkan"] if unreal else ["auto"],
+            "direct3d": {"exe": game["exe"], "imports": [], "apis": ["dx11", "dx12", "vulkan"] if unreal else ["dx11"],
+                         "renderers": ["dx11", "dx12", "vulkan"] if unreal else [], "runtime_loaded": unreal,
+                         "how": "unreal-rhi" if unreal else "imports", "error": ""},
+            "prefix": {"path": game["prefix_path"], "exists": True, "kind": "proton", "proton_version": "11.0-100",
+                       "built_by": "Proton - Experimental", "truncated": False, "detected": {},
+                       "dependencies": [{"name": "Microsoft Visual C++ 2015-2022 Redistributable (x64) - 14.42.34438",
+                                         "version": "14.42.34438.0", "publisher": "Microsoft Corporation",
+                                         "view": "32", "component": False, "from_wine": False, "how": "registry"}],
+                       "dlls": [{"family": "d3dx9", "files": 40, "native": [], "origin": "wine", "how": "PE header"}]},
+        }
+
+    def set_game_software(self, game_id: str, *, runtime_id=None, renderer=None) -> dict:
+        self.calls.append(("set_game_software", game_id, runtime_id, renderer))
+        values = {k: v for k, v in (("runtime_id", runtime_id), ("renderer", renderer)) if v is not None}
+        return self.update_game(game_id, values)
+
     def prepare_game(self, game_id: str) -> dict:
         self.calls.append(("prepare", game_id))
         self._games[game_id]["status"] = "prepared"

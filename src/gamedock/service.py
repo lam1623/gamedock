@@ -15,8 +15,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from . import components, runner, runtimes
 from . import desktop as desktop_mod
-from . import runner, runtimes
 from .errors import GameDockError
 from .storage import Storage
 
@@ -338,9 +338,16 @@ class GameService:
     # ---- runtimes -----------------------------------------------------------------------
 
     def list_runtimes(self) -> list[dict]:
-        return runtimes.discover(
-            home=Path.home(), flatpak_available=shutil.which("flatpak") is not None
-        )
+        flatpak = shutil.which("flatpak") is not None
+        found = runtimes.discover(home=Path.home(), flatpak_available=flatpak)
+        # #13: runners only the software inventory sees (the Flatpak's data/Steam/compatibilitytools.d)
+        known = {r["id"] for r in found}
+        for extra in components.runners(Path.home(), flatpak_available=flatpak):
+            if extra["available"] and extra["id"] not in known:
+                known.add(extra["id"])
+                found.append({key: extra[key] for key in (
+                    "id", "name", "backend", "proton_path", "runtime_path", "steam_root", "available")})
+        return found
 
     def _runtime_for(self, game: dict) -> dict:
         found = self.list_runtimes()
@@ -682,6 +689,83 @@ class GameService:
             "game_id": game_id, "checks": checks, "sandbox": sandbox,
             "log_tail": runner.tail(shown), "log_path": str(log_path),
         }
+
+    # ---- software (#13): runners, translation layers, a game's runner and renderer ----------
+
+    def _runners(self) -> list[dict]:
+        return components.runners(Path.home(), flatpak_available=shutil.which("flatpak") is not None)
+
+    @staticmethod
+    def _renderer_choices(game: dict, direct3d: dict) -> list[str]:
+        """Renderers the next launch can pass: Unreal's flags, limited to the RHIs the game ships."""
+        if game.get("engine") != "unreal" or game.get("platform") != "windows":
+            return ["auto"]
+        return ["auto", *(direct3d.get("renderers") or [r for r in _RENDERERS if r != "auto"])]
+
+    def software_inventory(self, *, cancel=None) -> dict:
+        """Every runner with its versions and the games that run on it, plus the translation layers."""
+        found = self._runners()
+        usable = self.list_runtimes()
+        by_id = {r["id"]: r for r in found}
+        for r in found:
+            r["games"] = []
+        unmatched = []
+        for game in self.list_games():
+            if cancel is not None and cancel.is_set():
+                raise GameDockError("Cancelado")
+            if game.get("platform") != "windows":
+                continue
+            picked = runtimes.pick(usable, game.get("runtime_id", "auto"))
+            entry = {"id": game["id"], "name": game["name"],
+                     "auto": game.get("runtime_id", "auto") in ("", "auto")}
+            if picked is not None and picked["id"] in by_id:
+                by_id[picked["id"]]["games"].append(entry)
+            else:
+                unmatched.append({**entry, "runtime_id": game.get("runtime_id", "")})
+        return {"runners": found, "layers": components.layers(found), "unmatched": unmatched,
+                "scanned_at": time.time()}
+
+    def game_software(self, game_id: str) -> dict:
+        """One game's software: runner and renderer in use (with versions), Direct3D, its prefix."""
+        game = self.get_game(game_id)
+        windows = game["platform"] == "windows"
+        direct3d = components.exe_direct3d(game["exe"], engine=game.get("engine", "generic"))
+        found = self._runners() if windows else []
+        usable = self.list_runtimes() if windows else []
+        picked = runtimes.pick(usable, game.get("runtime_id", "auto")) if windows else None
+        current = next((r for r in found if picked and r["id"] == picked["id"]), None)
+        choices = [{"id": r["id"], "name": r["name"], "version": r["version"], "backend": r["backend"],
+                    "available": True} for r in found if r["available"]]
+        configured = game.get("runtime_id", "auto")
+        if windows and configured not in ("", "auto") and configured not in {c["id"] for c in choices}:
+            choices.append({"id": configured, "name": configured.partition(":")[2] or configured,
+                            "version": "", "backend": configured.partition(":")[0], "available": False})
+        return {
+            "game_id": game_id, "platform": game["platform"], "engine": game.get("engine", "generic"),
+            "runtime_id": configured, "auto": configured in ("", "auto"), "runner": current,
+            "runners": choices, "renderer": game.get("renderer", "auto"),
+            "renderers": self._renderer_choices(game, direct3d), "direct3d": direct3d,
+            "prefix": components.prefix_info(game["prefix_path"]) if windows else None,
+        }
+
+    def set_game_software(self, game_id: str, *, runtime_id: str | None = None,
+                          renderer: str | None = None) -> dict:
+        """Save the runner and/or renderer the next Jugar and Preparar use; returns the record."""
+        game = self.get_game(game_id)
+        values: dict[str, Any] = {}
+        if runtime_id is not None:
+            if game["platform"] != "windows":
+                raise GameDockError("Este juego no usa Proton")
+            usable = [r["id"] for r in self.list_runtimes() if r.get("available")]
+            if runtime_id not in ("auto", *usable):
+                raise GameDockError(f"Ese runner no está disponible: {runtime_id}")
+            values["runtime_id"] = runtime_id
+        if renderer is not None:
+            direct3d = components.exe_direct3d(game["exe"], engine=game.get("engine", "generic"))
+            if renderer not in self._renderer_choices(game, direct3d):
+                raise GameDockError(f"Este juego no admite ese modo gráfico: {renderer}")
+            values["renderer"] = renderer
+        return self.update_game(game_id, values) if values else game
 
     # ---- desktop ------------------------------------------------------------------------
 
