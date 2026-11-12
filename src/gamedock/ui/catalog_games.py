@@ -1921,6 +1921,8 @@ class CatalogWorkspace(QWidget):
                     self._show_message(self.text("foryou.failed", message=message or str(errors[0])))
                     self._keep_message_once = True
                 self.search(keep=True)
+            else:  # #20: left before Steam answered: what it answered is ranked before "Para ti" opens again
+                self._prepare_for_you()
 
         if self._runner.start("enrich", guarded(lambda: catalog.enrich_recommendations(cancel=cancel)),
                               finished, lambda message: finished(None, message)):

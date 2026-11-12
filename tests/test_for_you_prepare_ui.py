@@ -84,6 +84,23 @@ def test_a_finished_classification_prepares_para_ti_again(harness, qtbot):
     qtbot.waitUntil(lambda: prepared(h) == 2, timeout=3000)
 
 
+def test_what_steam_answers_after_para_ti_was_left_is_prepared_too(harness, qtbot):
+    """Found in the live check on the installed build: Steam's answer to "Para ti" (descriptions, look-alikes) lands
+    after the reader left it, and the next opening ranked again (0.5 s on his catalog)."""
+    h = harness(games=0, catalog_count=5)
+    h.catalog.set_mark("game0", "love")
+    h.catalog.enrich_seconds = 0.6
+    panel = open_catalog(qtbot, h)
+    qtbot.waitUntil(lambda: prepared(h) == 1, timeout=3000)
+    button = child(panel, QPushButton, "catalogForYouButton")
+    qtbot.mouseClick(button, Qt.MouseButton.LeftButton)  # shown at once; Steam is asked for the marks
+    qtbot.waitUntil(lambda: ("enrich",) in h.catalog.calls and prepared(h) == 2, timeout=3000)
+    qtbot.mouseClick(button, Qt.MouseButton.LeftButton)  # left before Steam answers
+    assert not panel.for_you_shown()
+    qtbot.waitUntil(lambda: prepared(h) == 3, timeout=3000)  # Steam answered: ranked again in the background
+    assert not panel.for_you_shown()
+
+
 def test_closing_while_para_ti_is_ranked_stops_at_once(harness, qtbot):
     h = harness(games=0, catalog_count=3)
     h.catalog.set_mark("game0", "love")
