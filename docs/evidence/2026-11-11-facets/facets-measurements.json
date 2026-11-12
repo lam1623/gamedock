@@ -1,0 +1,919 @@
+{
+ "explore": {
+  "started": "2026-11-11 22:05:48",
+  "sorts_first_20": {
+   "None": {
+    "ids": [
+     1348060,
+     1408060,
+     1418020,
+     1664670,
+     1678140,
+     1702180,
+     1781160,
+     1818280,
+     1868300,
+     2211390,
+     2228390,
+     2240910,
+     2388460,
+     2522520,
+     2589050,
+     4756480,
+     5148990,
+     663210,
+     674960,
+     722990
+    ],
+    "names": [
+     "Bug Blast",
+     "Idle Armada",
+     "Tavern of Gods",
+     "Refactor",
+     "Shades of Sakura",
+     "Goat's Tale (Classic)",
+     "Electrician Simulator - First Shock",
+     "KallaX"
+    ],
+    "dates": [
+     1593206168,
+     1600866868,
+     1629475702,
+     1648536368,
+     1626977778,
+     1642413480,
+     1641484679,
+     1695048664
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "0": {
+    "ids": [
+     2398490,
+     2430990,
+     2635050,
+     2712580,
+     2741110,
+     2843640,
+     1021690,
+     1831480,
+     1960070,
+     927840,
+     927850,
+     927890,
+     927930,
+     927970,
+     928000,
+     928070,
+     928130,
+     928140,
+     928160,
+     928180
+    ],
+    "names": [
+     "Classic Marathon 2",
+     "Their Land",
+     "Sancticide",
+     "南栀 Unwavering love",
+     "Idle Nine Heavens",
+     "Idle Colony",
+     "Game Studio Simulator（我要做游戏）",
+     "Sandbox World"
+    ],
+    "dates": [
+     1720799256,
+     1686038300,
+     1773246478,
+     1709193563,
+     1707883223,
+     1734361265,
+     1551834244,
+     1724597841
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "1": {
+    "ids": [
+     396420,
+     2556940,
+     449940,
+     1287250,
+     866510,
+     4128010,
+     870990,
+     439260,
+     4260770,
+     388390,
+     1102740,
+     2243560,
+     1908870,
+     3165610,
+     3892800,
+     1377600,
+     2983840,
+     3342050,
+     861520,
+     493790
+    ],
+    "names": [
+     "",
+     "! Shakabula *",
+     "! That Bastard Is Trying To Steal Our Gold !",
+     "! Wild Russia !",
+     "!AnyWay!",
+     "!Dream",
+     "!LABrpgUP!",
+     "\"BUTTS: The VR Experience\""
+    ],
+    "dates": [
+     1478035243,
+     1697220377,
+     1457060858,
+     1588071676,
+     1528304400,
+     1777488203,
+     1528898767,
+     1454542080
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "2": {
+    "ids": [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80,
+     130,
+     220,
+     240,
+     300,
+     320,
+     360,
+     400,
+     440,
+     500,
+     550,
+     570,
+     620
+    ],
+    "names": [
+     "Counter-Strike",
+     "Team Fortress Classic",
+     "Day of Defeat",
+     "Deathmatch Classic",
+     "Half-Life: Opposing Force",
+     "Ricochet",
+     "Half-Life",
+     "Counter-Strike: Condition Zero"
+    ],
+    "dates": [
+     973065600,
+     922953600,
+     1051772400,
+     991378800,
+     941443200,
+     973065600,
+     911499840,
+     1078128000
+    ],
+    "ascending_ids": true,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "3": {
+    "ids": [
+     1091170,
+     1395330,
+     1528860,
+     1780940,
+     2414710,
+     290870,
+     3112010,
+     4708610,
+     552970,
+     595010,
+     803080,
+     12470,
+     1690,
+     209730,
+     23420,
+     235660,
+     249550,
+     258050,
+     315840,
+     375620
+    ],
+    "names": [
+     "Face Your Demons",
+     "Venture Valley",
+     "The Legend of Karl",
+     "Inquisitor’s Heart and Soul",
+     "Bee-Man",
+     "Steam Squad",
+     "Gumballs & Dungeons",
+     "PixelBoss: Shattered Depths"
+    ],
+    "dates": [
+     1565451840,
+     1674594279,
+     1613924422,
+     1763852942,
+     1686148414,
+     1469706406,
+     1741135678,
+     1792865439
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "4": {
+    "ids": [
+     1194330,
+     1232420,
+     1645980,
+     2544880,
+     2581200,
+     3063070,
+     386050,
+     393790,
+     435800,
+     475620,
+     512070,
+     529870,
+     563810,
+     977230,
+     248710,
+     260930,
+     269010,
+     278460,
+     279990,
+     283020
+    ],
+    "names": [
+     "Drone Combat",
+     "Atlantica Global",
+     "Zolaris",
+     "Dreamland",
+     "Dark Odyssey",
+     "Magical Animal Farm",
+     "Proto Raider",
+     "Rogue Operatives Hide and Seek"
+    ],
+    "dates": [
+     1575555600,
+     1589446651,
+     1624999010,
+     1710502320,
+     1695629292,
+     1749878026,
+     1440773948,
+     1475251080
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "5": {
+    "ids": [
+     200910,
+     61730,
+     98200,
+     253770,
+     255300,
+     259320,
+     286320,
+     300320,
+     325790,
+     333950,
+     340830,
+     344910,
+     346950,
+     349500,
+     349790,
+     355970,
+     371460,
+     379960,
+     407810,
+     407980
+    ],
+    "names": [
+     "Before the Echo",
+     "Critter Crunch",
+     "Frozen Synapse",
+     "Bus-Simulator 2012",
+     "Journey of a Roach",
+     "Heli Heroes",
+     "Oknytt",
+     "The Few"
+    ],
+    "dates": [
+     1319132940,
+     1347383700,
+     1306436280,
+     1385143577,
+     1383591300,
+     1383301582,
+     1396628770,
+     1403096081
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "6": {
+    "ids": [
+     17580,
+     204060,
+     223000,
+     23700,
+     284990,
+     308080,
+     311480,
+     314710,
+     316240,
+     323720,
+     325420,
+     326950,
+     331200,
+     343340,
+     368710,
+     3810,
+     381120,
+     383840,
+     60800,
+     65730
+    ],
+    "names": [
+     "Dystopia",
+     "Superbrothers: Sword & Sworcery EP",
+     "7 Wonders: Ancient Alien Makeover",
+     "Puzzle Kingdoms",
+     "Solarix",
+     "Wing Breakers",
+     "Vertical Drop Heroes HD",
+     "Mighty No. 9"
+    ],
+    "dates": [
+     1233950400,
+     1334595600,
+     1351115880,
+     1240858800,
+     1430395209,
+     1647013142,
+     1406332696,
+     1466528400
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "7": {
+    "ids": [
+     17580,
+     204060,
+     223000,
+     23700,
+     284990,
+     308080,
+     311480,
+     314710,
+     316240,
+     323720,
+     325420,
+     326950,
+     331200,
+     343340,
+     368710,
+     3810,
+     381120,
+     383840,
+     60800,
+     65730
+    ],
+    "names": [
+     "Dystopia",
+     "Superbrothers: Sword & Sworcery EP",
+     "7 Wonders: Ancient Alien Makeover",
+     "Puzzle Kingdoms",
+     "Solarix",
+     "Wing Breakers",
+     "Vertical Drop Heroes HD",
+     "Mighty No. 9"
+    ],
+    "dates": [
+     1233950400,
+     1334595600,
+     1351115880,
+     1240858800,
+     1430395209,
+     1647013142,
+     1406332696,
+     1466528400
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "8": {
+    "ids": [
+     1823170,
+     1826570,
+     1829650,
+     1837340,
+     1843470,
+     1844650,
+     1850550,
+     3640750,
+     840910,
+     841800,
+     841830,
+     841870,
+     841950,
+     841970,
+     841980,
+     841990,
+     842070,
+     842080,
+     842120,
+     842170
+    ],
+    "names": [
+     "Cosmos Bit",
+     "First Class Escape 2: Head in the Clouds",
+     "Sekai to Sekai no Mannaka de",
+     "Grimgrad",
+     "Dungeon Dreams 2",
+     "Krampus Kills",
+     "I'm on Observation Duty 5",
+     "This is Interesting"
+    ],
+    "dates": [
+     1646957030,
+     1644334419,
+     1644573553,
+     1680710065,
+     1707461165,
+     1670001454,
+     1652461281,
+     1745262042
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "9": {
+    "ids": [
+     506830,
+     2134330,
+     2158270,
+     315080,
+     315130,
+     315260,
+     315330,
+     315430,
+     315450,
+     315480,
+     315540,
+     315650,
+     315680,
+     315920,
+     316020,
+     316080,
+     316140,
+     316180,
+     2201930,
+     2230070
+    ],
+    "names": [
+     "Goo Saga",
+     "牌师",
+     "Quatro!",
+     "Foresight",
+     "CO-OP : Decrypted",
+     "Space Hack",
+     "All Guns On Deck",
+     "Polarity"
+    ],
+    "dates": [
+     1474879672,
+     1664186826,
+     1712859590,
+     1417199613,
+     1439820291,
+     1407275160,
+     1440781962,
+     1468626000
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "10": {
+    "ids": [
+     4435490,
+     3393110,
+     1973530,
+     1172470,
+     730,
+     216150,
+     3513350,
+     4262460,
+     2406770,
+     2767030,
+     230410,
+     236390,
+     4115450,
+     3669620,
+     1962663,
+     4576490,
+     1091500,
+     2357570,
+     381210,
+     39210
+    ],
+    "names": [
+     "Call of Duty®: Modern Warfare® 4",
+     "AION 2",
+     "Limbus Company",
+     "Apex Legends™",
+     "Counter-Strike 2",
+     "MapleStory",
+     "Wuthering Waves",
+     "ROB RUN"
+    ],
+    "dates": [
+     1792728000,
+     1791205224,
+     1677453900,
+     1604548800,
+     1345568400,
+     1344546240,
+     1745871301,
+     1793811650
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "11": {
+    "ids": [
+     1172470,
+     3393110,
+     730,
+     1973530,
+     4435490,
+     4530370,
+     570,
+     4115450,
+     227300,
+     216150,
+     4262460,
+     3513350,
+     578080,
+     230410,
+     2406770,
+     236390,
+     4348910,
+     3669620,
+     4080220,
+     1962663
+    ],
+    "names": [
+     "Apex Legends™",
+     "AION 2",
+     "Counter-Strike 2",
+     "Limbus Company",
+     "Call of Duty®: Modern Warfare® 4",
+     "Football Manager 27",
+     "Dota 2",
+     "Phantom Blade Zero"
+    ],
+    "dates": [
+     1604548800,
+     1791205224,
+     1345568400,
+     1677453900,
+     1792728000,
+     1794326463,
+     1373389200,
+     1793238343
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "12": {
+    "ids": [
+     4435490,
+     730,
+     1867240,
+     3393110,
+     2767030,
+     4115450,
+     230410,
+     4126040,
+     3010850,
+     4078430,
+     1172470,
+     2288340,
+     1091500,
+     570,
+     2357570,
+     3669870,
+     381210,
+     4080220,
+     553850,
+     216150
+    ],
+    "names": [
+     "Call of Duty®: Modern Warfare® 4",
+     "Counter-Strike 2",
+     "WARDOGS",
+     "AION 2",
+     "Marvel Rivals",
+     "Phantom Blade Zero",
+     "Warframe",
+     "Aniimo"
+    ],
+    "dates": [
+     1792728000,
+     1345568400,
+     1789055884,
+     1791205224,
+     1733443200,
+     1793238343,
+     1364234640,
+     1789523493
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "13": {
+    "ids": [
+     570,
+     4435490,
+     4115450,
+     730,
+     3393110,
+     578080,
+     4080220,
+     1867240,
+     1172470,
+     4126040,
+     1091500,
+     230410,
+     2288340,
+     381210,
+     2767030,
+     4530370,
+     4348910,
+     3010850,
+     3240220,
+     2357570
+    ],
+    "names": [
+     "Dota 2",
+     "Call of Duty®: Modern Warfare® 4",
+     "Phantom Blade Zero",
+     "Counter-Strike 2",
+     "AION 2",
+     "PUBG: BATTLEGROUNDS",
+     "EA SPORTS FC™ 27",
+     "WARDOGS"
+    ],
+    "dates": [
+     1373389200,
+     1792728000,
+     1793238343,
+     1345568400,
+     1791205224,
+     1513843500,
+     1790290781,
+     1789055884
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   }
+  },
+  "stability_1000": {
+   "None": {
+    "same_window_equal": false,
+    "same_window_overlap": 0,
+    "shifted_overlap_expected_500": 217,
+    "shifted_in_order": false,
+    "ids_ascending": false,
+    "seconds": [
+     0.41,
+     0.41,
+     0.38
+    ]
+   },
+   "2": {
+    "same_window_equal": true,
+    "same_window_overlap": 1000,
+    "shifted_overlap_expected_500": 500,
+    "shifted_in_order": true,
+    "ids_ascending": true,
+    "seconds": [
+     0.64,
+     0.31,
+     0.54
+    ]
+   }
+  },
+  "query_bytes_1000": {
+   "ids_only": {
+    "bytes": 17190,
+    "seconds": 0.37,
+    "items": 0,
+    "item_keys": []
+   },
+   "names": {
+    "bytes": 658804,
+    "seconds": 0.64,
+    "items": 1000,
+    "item_keys": [
+     "appid",
+     "categories",
+     "content_descriptorids",
+     "id",
+     "is_free",
+     "item_type",
+     "name",
+     "store_url_path",
+     "store_url_slug",
+     "success",
+     "type",
+     "visible"
+    ]
+   },
+   "release": {
+    "bytes": 698464,
+    "seconds": 17.07,
+    "items": 1000,
+    "item_keys": [
+     "appid",
+     "best_purchase_option",
+     "categories",
+     "id",
+     "item_type",
+     "name",
+     "release",
+     "store_url_path",
+     "store_url_slug",
+     "success",
+     "type",
+     "visible"
+    ]
+   },
+   "release_tags20": {
+    "bytes": 1042879,
+    "seconds": 2.5,
+    "items": 1000,
+    "item_keys": [
+     "appid",
+     "best_purchase_option",
+     "categories",
+     "id",
+     "item_type",
+     "name",
+     "release",
+     "store_url_path",
+     "store_url_slug",
+     "success",
+     "tagids",
+     "tags",
+     "type",
+     "visible"
+    ]
+   },
+   "facets": {
+    "bytes": 1185058,
+    "seconds": 0.81,
+    "items": 1000,
+    "item_keys": [
+     "appid",
+     "categories",
+     "content_descriptorids",
+     "id",
+     "is_free",
+     "item_type",
+     "name",
+     "release",
+     "reviews",
+     "store_url_path",
+     "store_url_slug",
+     "success",
+     "tagids",
+     "tags",
+     "type",
+     "visible"
+    ]
+   },
+   "facets_basic_info": {
+    "bytes": 1549911,
+    "seconds": 0.97,
+    "items": 1000,
+    "item_keys": [
+     "appid",
+     "basic_info",
+     "categories",
+     "content_descriptorids",
+     "id",
+     "is_free",
+     "item_type",
+     "name",
+     "release",
+     "reviews",
+     "store_url_path",
+     "store_url_slug",
+     "success",
+     "tagids",
+     "tags",
+     "type",
+     "visible"
+    ],
+    "sample": {
+     "appid": 2398490,
+     "name": "Classic Marathon 2",
+     "basic_info": {
+      "short_description": "From the team that brought you Aleph One, the classic sci-fi FPS Marathon 2: Durandal from Bungie on Mac revived for modern hardware by the fan community.",
+      "publishers": [
+       {
+        "name": "Aleph One Developers",
+        "creator_clan_account_id": 45064733
+       }
+      ],
+      "developers": [
+       {
+        "name": "Aleph One Developers",
+        "creator_clan_account_id": 45064733
+       }
+      ]
+     },
+     "release": {
+      "steam_release_date": 1720799256
+     },
+     "reviews": {
+      "summary_filtered": {
+       "review_count": 429,
+       "percent_positive": 91,
+       "review_score": 8,
+       "review_score_label": "Very Positive"
+      },
+      "counts_all_purchases": true
+     }
+    }
+   }
+  },
+  "getitems_basic_info_200": {
+   "bytes": 205540,
+   "seconds": 3.5,
+   "items": 200,
+   "url_chars": 6060,
+   "per_app": 1028
+  },
+  "getitems_basic_info_400": {
+   "error": "HTTPStatusError('api.steampowered.com respondió HTTP 400')"
+  },
+  "tags_spanish": {
+   "count": 429,
+   "bytes": 16340,
+   "seconds": 0.65
+  },
+  "tags_english": {
+   "count": 429,
+   "bytes": 15176,
+   "seconds": 0.33
+  },
+  "requests": 32
+ }
+}
