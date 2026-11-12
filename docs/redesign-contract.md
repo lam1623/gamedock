@@ -445,3 +445,43 @@ its own. No new runtime dependency; every shape above stays, with these addition
   with no mark and a game with its own runner as «<name> (propio)» («(own)»; parent, #13 review: «Satisfactory
   (local) (por defecto)» was cut at 1440 px). The edit dialog's first runtime choice and the help text say «Por
   defecto» too.
+
+## Genre, year, tags, rating and developer (#19, facets child)
+
+Lino, 2026-11-11: «permita organizar el catalogo por genero ano  y eso»; asked about developer and tags: «si estaru bien
+tambien». Additive API; every shape above stays.
+
+```python
+classify(progress=None, cancel=None) -> {"pages", "apps", "matched", "described", "requests": int, "complete": bool,
+                                          "busy": bool, "errors": [str]}          # worker only
+search_games(query="", *, sort="recent", offset=0, limit=60, filter="all", genre="", decade="", tags=()) -> ...
+facets(query="", *, filter="all", genre="", decade="", tags=()) -> {"total": int,
+        "genres": [{"id", "es", "en", "count"}], "decades": [{"id": "2020", "count"}], "tags": [{"id", "es", "en", "count"}],
+        "unclassified": {"genre": int, "decade": int}, "any": {"genre": int, "decade": int}}   # local only
+get_game(key) adds "genre_tags": [{"id", "es", "en"}], "year": int (0 unknown), "developers": [str],
+                    "developer": str, "rating": {"score": 0-9, "percent", "reviews"} | None
+```
+
+- `sort`: also `"newest"`, `"oldest"` (first release), `"rating"` (Steam review score, then review count) and
+  `"developer"` (A-Z, then title); games without the value come last, and the cards of these sorts carry `year`,
+  `rating` and `developer`. `genre`: a tag id of `catalog.GENRES` or `"none"` (no menu genre: unmatched games
+  included); `decade`: `"1990"`, `"2020"`... or `"none"` (no year); `tags`: tag ids a game must all carry (at most 20).
+- `catalog.GENRES` (parent's reading, his to change): Steam's genres without Indie, Early Access and Free to Play,
+  plus the sub-genres and themes his matched games carry most (20 entries, measured counts).
+- `classify`: one paged pass of `IStoreQueryService/Query` (keyless, `api.steampowered.com`; sort 2 = app ids
+  ascending, measured stable; 1,000 apps a request, release and reviews) into `steam_apps`, at most once a week and
+  resumable at its next page; catalog games without a Steam app are matched against that map with
+  `steam_store.match`'s tests (`steam_store.match_local`: two apps of one name are decided by a release after the
+  game's first catalog page, then five times the reviews, else unmatched); store-search matches are never replaced.
+  Then `IStoreBrowseService/GetItems` (200 apps a request) for the matched apps' 20 strongest tags, developers,
+  first release and reviews (`steam_facets`), and Steam's tag names in Spanish and English (meta). Store pace with
+  the background reserve; one run per database (a second caller gets `busy`). Progress: `{"phase": "facets",
+  "step": "store" | "match" | "describe" | "done", "done", "total", "message"}`.
+- `sync_index` runs `classify` (result key `"facets"`) once the catalog was classified, so the automatic and the
+  manual refresh both do. The UI starts it on the first catalog open of a session when `auto_refresh_catalog` is on,
+  and a manual refresh starts it when it never ran.
+- A first release is the earliest of `original_release_date`, `original_steam_release_date` and
+  `steam_release_date`; an app that left early access without an original date has an unknown one.
+- Measured on a copy of his catalog (`docs/evidence/2026-11-11-facets/`): 137,415 store apps in 138 requests, 22,047 of
+  27,668 games matched (79.7 %), 22,045 with tags and developers, 21,920 with a year; the classification took
+  8.3 min (cut and resumed once), 158.5 MB, the database grew by 17.9 MB.

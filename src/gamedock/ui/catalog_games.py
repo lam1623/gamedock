@@ -1293,7 +1293,7 @@ class CatalogWorkspace(QWidget):
         self.sync_note.setObjectName("catalogSyncNote")
         self.sync_note.setProperty("role", "muted")
         self.sync_note.setFont(fonts.numeric_font(t.SECONDARY_PX))
-        self.sync_note.setContentsMargins(PAD_X, 6, PAD_X, 2)
+        self.sync_note.setContentsMargins(PAD_X, 6, PAD_X, 10)
         self.sync_note.hide()
         column.addWidget(self.sync_note)
         self.message = ElideLabel("")
