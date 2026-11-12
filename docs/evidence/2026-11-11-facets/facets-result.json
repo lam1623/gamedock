@@ -1,0 +1,31 @@
+{
+ "child": "facets",
+ "branch": "feat/19-organize-catalog-by-genre-year",
+ "head": "aa325a2",
+ "tests": {
+  "scoped": {
+   "passed": 36,
+   "failed": 0
+  },
+  "full": {
+   "passed": 1183,
+   "failed": 0
+  }
+ },
+ "ruff": "ok",
+ "gate": "gdgate-facets-233555 (437 s, tree aa325a2 plus the handoff draft; base f076c36: 1147)",
+ "unverified": [
+  "the installed app was never run; the automatic refresh through updates.check_all on real data is covered by the sync_index hook test only, and that run shows no progress line in the catalog UI",
+  "the weekly re-pass in real time and the removal of apps the store dropped",
+  "Para ti after classification: enrich_recommendations will describe up to 200 matched apps per run, so its pool grows; not measured",
+  "Satisfactory reads 2024 (Steam gives only its 1.0 date)",
+  "the third store pass is fragments only (5 + 17 of 138 pages)",
+  "the sync-line spacing fix (10 px) was not re-captured"
+ ],
+ "requests": [
+  "ui/styles.py: a QTreeWidget::indicator rule so the tag picker's unchecked boxes are visible; optionally right-aligned counts in menus",
+  "tests/fakes_redesign.py: FakeCatalog.search_games gained genre/decade/tags (additive, ignored) because test_redesign_contract pins its signature; keep or redo",
+  "decide whether #14's steam_items should be fed from steam_facets so Para ti compares the whole matched catalog",
+  "post the captures in /home/lino/AI/personal/games/.tmp/gamedock-facets/cap/ on issue #19"
+ ]
+}
