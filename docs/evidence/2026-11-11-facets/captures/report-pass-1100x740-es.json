@@ -1,0 +1,15 @@
+{
+ "module": "/home/lino/AI/personal/games/apps/worktrees/gamedock/feat-19-organize-catalog-by-genre-year/src/gamedock/__init__.py",
+ "mode": "pass",
+ "size": "1100x740",
+ "language": "es",
+ "shots": {
+  "pass-running": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/pass-running-1100x740-es.png"
+ },
+ "first_results_s": 2.02,
+ "note_wait_s": 0.94,
+ "sync_note": "Clasificando con Steam: 5.000 de 137.418",
+ "grid_usable": true,
+ "pass_next": "5000",
+ "seconds": 9.2
+}

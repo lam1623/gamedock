@@ -1,0 +1,334 @@
+{
+ "started": "2026-11-11 22:57:17",
+ "cut": {
+  "error": "Cancelado",
+  "next": "30000",
+  "seconds": 58.8
+ },
+ "seconds": 497.7,
+ "result": {
+  "pages": 108,
+  "apps": 107418,
+  "matched": 21709,
+  "described": 22045,
+  "requests": 221,
+  "complete": true,
+  "busy": false,
+  "errors": []
+ },
+ "received": {
+  "bytes": 158530159,
+  "requests": 251
+ },
+ "db_bytes_before": 77475840,
+ "db_bytes_after": 95346688,
+ "rows": {
+  "steam_apps": 137415,
+  "steam_facets": 22045,
+  "steam_matches": 22069,
+  "games": 27668
+ },
+ "matched_games": 22047,
+ "timings_ms": {
+  "facets_all": 119.2,
+  "search_recent": 2.2,
+  "search_genre": 33.4,
+  "search_newest": 62.8,
+  "search_rating": 66.4,
+  "search_developer": 57.5,
+  "search_none": 37.4,
+  "facets_query": 11.4
+ },
+ "facets_all": {
+  "total": 27668,
+  "unclassified": {
+   "genre": 5643,
+   "decade": 5748
+  },
+  "genres": [
+   [
+    "Aventura",
+    10404
+   ],
+   [
+    "Acción",
+    9848
+   ],
+   [
+    "Casuales",
+    7437
+   ],
+   [
+    "Simulación",
+    6558
+   ],
+   [
+    "Exploración",
+    5647
+   ],
+   [
+    "Rol",
+    5606
+   ],
+   [
+    "Estrategia",
+    5214
+   ],
+   [
+    "Fantasía",
+    4210
+   ],
+   [
+    "Puzles",
+    3965
+   ],
+   [
+    "Terror",
+    3606
+   ],
+   [
+    "Anime",
+    3298
+   ],
+   [
+    "Ciencia ficción",
+    3000
+   ],
+   [
+    "Mundo abierto",
+    2809
+   ],
+   [
+    "Arcade",
+    2758
+   ],
+   [
+    "Disparos",
+    2676
+   ],
+   [
+    "Gestión",
+    2533
+   ],
+   [
+    "Sandbox",
+    2520
+   ],
+   [
+    "Deportes",
+    893
+   ],
+   [
+    "Carreras",
+    765
+   ],
+   [
+    "Multijugador masivo",
+    140
+   ]
+  ],
+  "decades": [
+   [
+    "2020",
+    17909
+   ],
+   [
+    "2010",
+    3640
+   ],
+   [
+    "2000",
+    308
+   ],
+   [
+    "1990",
+    61
+   ],
+   [
+    "1980",
+    2
+   ]
+  ],
+  "tags_top20": [
+   [
+    "Un jugador",
+    16973
+   ],
+   [
+    "Aventura",
+    10404
+   ],
+   [
+    "Indie",
+    10323
+   ],
+   [
+    "Acción",
+    9848
+   ],
+   [
+    "2D",
+    7555
+   ],
+   [
+    "Casuales",
+    7437
+   ],
+   [
+    "3D",
+    6695
+   ],
+   [
+    "Ambientales",
+    6656
+   ],
+   [
+    "Simulación",
+    6558
+   ],
+   [
+    "Buena trama",
+    6330
+   ],
+   [
+    "Exploración",
+    5647
+   ],
+   [
+    "Rol",
+    5606
+   ],
+   [
+    "Estrategia",
+    5214
+   ],
+   [
+    "Primera persona",
+    4806
+   ],
+   [
+    "Coloridos",
+    4623
+   ],
+   [
+    "Adorables",
+    4428
+   ],
+   [
+    "Pixelados",
+    4308
+   ],
+   [
+    "Fantasía",
+    4210
+   ],
+   [
+    "Multijugador",
+    3974
+   ],
+   [
+    "Puzles",
+    3965
+   ]
+  ],
+  "tags_with_names": 429
+ },
+ "totals": {
+  "search_recent": 27668,
+  "search_genre": 9848,
+  "search_newest": 27668,
+  "search_rating": 27668,
+  "search_developer": 27668,
+  "search_none": 5643
+ },
+ "satisfactory": {
+  "year": 2024,
+  "developers": [
+   "Coffee Stain Studios"
+  ],
+  "genre_tags": [
+   {
+    "id": "1695",
+    "es": "Mundo abierto",
+    "en": "Open World"
+   },
+   {
+    "id": "3810",
+    "es": "Sandbox",
+    "en": "Sandbox"
+   },
+   {
+    "id": "3834",
+    "es": "Exploración",
+    "en": "Exploration"
+   },
+   {
+    "id": "21",
+    "es": "Aventura",
+    "en": "Adventure"
+   },
+   {
+    "id": "599",
+    "es": "Simulación",
+    "en": "Simulation"
+   },
+   {
+    "id": "9",
+    "es": "Estrategia",
+    "en": "Strategy"
+   },
+   {
+    "id": "3942",
+    "es": "Ciencia ficción",
+    "en": "Sci-fi"
+   }
+  ],
+  "rating": {
+   "score": 9,
+   "percent": 97,
+   "reviews": 237502
+  }
+ },
+ "progress": [
+  "23:04:34 describe 14400/22045",
+  "23:04:35 describe 14600/22045",
+  "23:04:37 describe 14800/22045",
+  "23:04:41 describe 15000/22045",
+  "23:04:44 describe 15200/22045",
+  "23:04:48 describe 15400/22045",
+  "23:04:50 describe 15600/22045",
+  "23:04:52 describe 15800/22045",
+  "23:04:54 describe 16000/22045",
+  "23:04:56 describe 16200/22045",
+  "23:04:57 describe 16400/22045",
+  "23:04:58 describe 16600/22045",
+  "23:04:58 describe 16800/22045",
+  "23:04:59 describe 17000/22045",
+  "23:05:00 describe 17200/22045",
+  "23:05:01 describe 17400/22045",
+  "23:05:03 describe 17600/22045",
+  "23:05:03 describe 17800/22045",
+  "23:05:05 describe 18000/22045",
+  "23:05:05 describe 18200/22045",
+  "23:05:06 describe 18400/22045",
+  "23:05:08 describe 18600/22045",
+  "23:05:10 describe 18800/22045",
+  "23:05:14 describe 19000/22045",
+  "23:05:16 describe 19200/22045",
+  "23:05:18 describe 19400/22045",
+  "23:05:18 describe 19600/22045",
+  "23:05:20 describe 19800/22045",
+  "23:05:22 describe 20000/22045",
+  "23:05:23 describe 20200/22045",
+  "23:05:23 describe 20400/22045",
+  "23:05:24 describe 20600/22045",
+  "23:05:24 describe 20800/22045",
+  "23:05:26 describe 21000/22045",
+  "23:05:27 describe 21200/22045",
+  "23:05:28 describe 21400/22045",
+  "23:05:29 describe 21600/22045",
+  "23:05:31 describe 21800/22045",
+  "23:05:33 describe 22000/22045",
+  "23:05:35 done 1/1"
+ ]
+}

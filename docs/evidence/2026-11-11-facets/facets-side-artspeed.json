@@ -1,0 +1,47 @@
+{
+ "probe": "docs/evidence/2026-11-10-wave2/artspeed-probe.py copied, source site refused in-process",
+ "note": "before: fresh copy (338 search matches); after: same copy plus the classification's map, matches and facets. In the before run the automatic classification paged 17 store pages beside the card art. 'source_page' in by_kind is the probe's catch-all label: those 17 are IStoreQueryService/Query pages on api.steampowered.com; no request reached the catalog's source site.",
+ "before": {
+  "requests_total": 125,
+  "by_kind": {
+   "cdn_image": 73,
+   "source_page": 17,
+   "store_search": 25,
+   "store_items": 9,
+   "app_details": 1
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 15,
+   "first_image_s": 1.62,
+   "last_image_s": 4.49,
+   "with_art_at_5s": 15
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 11,
+   "last_image_s": 0.07
+  }
+ },
+ "after": {
+  "requests_total": 82,
+  "by_kind": {
+   "cdn_image": 69,
+   "store_items": 8,
+   "store_search": 4,
+   "app_details": 1
+  },
+  "first_screen": {
+   "visible": 18,
+   "with_art": 15,
+   "first_image_s": 0.84,
+   "last_image_s": 2.48,
+   "with_art_at_5s": 15
+  },
+  "second_screen": {
+   "visible": 12,
+   "with_art": 11,
+   "last_image_s": 0.07
+  }
+ }
+}

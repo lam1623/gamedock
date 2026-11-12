@@ -1,0 +1,2496 @@
+{
+ "explore": {
+  "started": "2026-11-11 22:05:48",
+  "sorts_first_20": {
+   "None": {
+    "ids": [
+     1348060,
+     1408060,
+     1418020,
+     1664670,
+     1678140,
+     1702180,
+     1781160,
+     1818280,
+     1868300,
+     2211390,
+     2228390,
+     2240910,
+     2388460,
+     2522520,
+     2589050,
+     4756480,
+     5148990,
+     663210,
+     674960,
+     722990
+    ],
+    "names": [
+     "Bug Blast",
+     "Idle Armada",
+     "Tavern of Gods",
+     "Refactor",
+     "Shades of Sakura",
+     "Goat's Tale (Classic)",
+     "Electrician Simulator - First Shock",
+     "KallaX"
+    ],
+    "dates": [
+     1593206168,
+     1600866868,
+     1629475702,
+     1648536368,
+     1626977778,
+     1642413480,
+     1641484679,
+     1695048664
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "0": {
+    "ids": [
+     2398490,
+     2430990,
+     2635050,
+     2712580,
+     2741110,
+     2843640,
+     1021690,
+     1831480,
+     1960070,
+     927840,
+     927850,
+     927890,
+     927930,
+     927970,
+     928000,
+     928070,
+     928130,
+     928140,
+     928160,
+     928180
+    ],
+    "names": [
+     "Classic Marathon 2",
+     "Their Land",
+     "Sancticide",
+     "南栀 Unwavering love",
+     "Idle Nine Heavens",
+     "Idle Colony",
+     "Game Studio Simulator（我要做游戏）",
+     "Sandbox World"
+    ],
+    "dates": [
+     1720799256,
+     1686038300,
+     1773246478,
+     1709193563,
+     1707883223,
+     1734361265,
+     1551834244,
+     1724597841
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "1": {
+    "ids": [
+     396420,
+     2556940,
+     449940,
+     1287250,
+     866510,
+     4128010,
+     870990,
+     439260,
+     4260770,
+     388390,
+     1102740,
+     2243560,
+     1908870,
+     3165610,
+     3892800,
+     1377600,
+     2983840,
+     3342050,
+     861520,
+     493790
+    ],
+    "names": [
+     "",
+     "! Shakabula *",
+     "! That Bastard Is Trying To Steal Our Gold !",
+     "! Wild Russia !",
+     "!AnyWay!",
+     "!Dream",
+     "!LABrpgUP!",
+     "\"BUTTS: The VR Experience\""
+    ],
+    "dates": [
+     1478035243,
+     1697220377,
+     1457060858,
+     1588071676,
+     1528304400,
+     1777488203,
+     1528898767,
+     1454542080
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "2": {
+    "ids": [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80,
+     130,
+     220,
+     240,
+     300,
+     320,
+     360,
+     400,
+     440,
+     500,
+     550,
+     570,
+     620
+    ],
+    "names": [
+     "Counter-Strike",
+     "Team Fortress Classic",
+     "Day of Defeat",
+     "Deathmatch Classic",
+     "Half-Life: Opposing Force",
+     "Ricochet",
+     "Half-Life",
+     "Counter-Strike: Condition Zero"
+    ],
+    "dates": [
+     973065600,
+     922953600,
+     1051772400,
+     991378800,
+     941443200,
+     973065600,
+     911499840,
+     1078128000
+    ],
+    "ascending_ids": true,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "3": {
+    "ids": [
+     1091170,
+     1395330,
+     1528860,
+     1780940,
+     2414710,
+     290870,
+     3112010,
+     4708610,
+     552970,
+     595010,
+     803080,
+     12470,
+     1690,
+     209730,
+     23420,
+     235660,
+     249550,
+     258050,
+     315840,
+     375620
+    ],
+    "names": [
+     "Face Your Demons",
+     "Venture Valley",
+     "The Legend of Karl",
+     "Inquisitor’s Heart and Soul",
+     "Bee-Man",
+     "Steam Squad",
+     "Gumballs & Dungeons",
+     "PixelBoss: Shattered Depths"
+    ],
+    "dates": [
+     1565451840,
+     1674594279,
+     1613924422,
+     1763852942,
+     1686148414,
+     1469706406,
+     1741135678,
+     1792865439
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "4": {
+    "ids": [
+     1194330,
+     1232420,
+     1645980,
+     2544880,
+     2581200,
+     3063070,
+     386050,
+     393790,
+     435800,
+     475620,
+     512070,
+     529870,
+     563810,
+     977230,
+     248710,
+     260930,
+     269010,
+     278460,
+     279990,
+     283020
+    ],
+    "names": [
+     "Drone Combat",
+     "Atlantica Global",
+     "Zolaris",
+     "Dreamland",
+     "Dark Odyssey",
+     "Magical Animal Farm",
+     "Proto Raider",
+     "Rogue Operatives Hide and Seek"
+    ],
+    "dates": [
+     1575555600,
+     1589446651,
+     1624999010,
+     1710502320,
+     1695629292,
+     1749878026,
+     1440773948,
+     1475251080
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "5": {
+    "ids": [
+     200910,
+     61730,
+     98200,
+     253770,
+     255300,
+     259320,
+     286320,
+     300320,
+     325790,
+     333950,
+     340830,
+     344910,
+     346950,
+     349500,
+     349790,
+     355970,
+     371460,
+     379960,
+     407810,
+     407980
+    ],
+    "names": [
+     "Before the Echo",
+     "Critter Crunch",
+     "Frozen Synapse",
+     "Bus-Simulator 2012",
+     "Journey of a Roach",
+     "Heli Heroes",
+     "Oknytt",
+     "The Few"
+    ],
+    "dates": [
+     1319132940,
+     1347383700,
+     1306436280,
+     1385143577,
+     1383591300,
+     1383301582,
+     1396628770,
+     1403096081
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "6": {
+    "ids": [
+     17580,
+     204060,
+     223000,
+     23700,
+     284990,
+     308080,
+     311480,
+     314710,
+     316240,
+     323720,
+     325420,
+     326950,
+     331200,
+     343340,
+     368710,
+     3810,
+     381120,
+     383840,
+     60800,
+     65730
+    ],
+    "names": [
+     "Dystopia",
+     "Superbrothers: Sword & Sworcery EP",
+     "7 Wonders: Ancient Alien Makeover",
+     "Puzzle Kingdoms",
+     "Solarix",
+     "Wing Breakers",
+     "Vertical Drop Heroes HD",
+     "Mighty No. 9"
+    ],
+    "dates": [
+     1233950400,
+     1334595600,
+     1351115880,
+     1240858800,
+     1430395209,
+     1647013142,
+     1406332696,
+     1466528400
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "7": {
+    "ids": [
+     17580,
+     204060,
+     223000,
+     23700,
+     284990,
+     308080,
+     311480,
+     314710,
+     316240,
+     323720,
+     325420,
+     326950,
+     331200,
+     343340,
+     368710,
+     3810,
+     381120,
+     383840,
+     60800,
+     65730
+    ],
+    "names": [
+     "Dystopia",
+     "Superbrothers: Sword & Sworcery EP",
+     "7 Wonders: Ancient Alien Makeover",
+     "Puzzle Kingdoms",
+     "Solarix",
+     "Wing Breakers",
+     "Vertical Drop Heroes HD",
+     "Mighty No. 9"
+    ],
+    "dates": [
+     1233950400,
+     1334595600,
+     1351115880,
+     1240858800,
+     1430395209,
+     1647013142,
+     1406332696,
+     1466528400
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "8": {
+    "ids": [
+     1823170,
+     1826570,
+     1829650,
+     1837340,
+     1843470,
+     1844650,
+     1850550,
+     3640750,
+     840910,
+     841800,
+     841830,
+     841870,
+     841950,
+     841970,
+     841980,
+     841990,
+     842070,
+     842080,
+     842120,
+     842170
+    ],
+    "names": [
+     "Cosmos Bit",
+     "First Class Escape 2: Head in the Clouds",
+     "Sekai to Sekai no Mannaka de",
+     "Grimgrad",
+     "Dungeon Dreams 2",
+     "Krampus Kills",
+     "I'm on Observation Duty 5",
+     "This is Interesting"
+    ],
+    "dates": [
+     1646957030,
+     1644334419,
+     1644573553,
+     1680710065,
+     1707461165,
+     1670001454,
+     1652461281,
+     1745262042
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "9": {
+    "ids": [
+     506830,
+     2134330,
+     2158270,
+     315080,
+     315130,
+     315260,
+     315330,
+     315430,
+     315450,
+     315480,
+     315540,
+     315650,
+     315680,
+     315920,
+     316020,
+     316080,
+     316140,
+     316180,
+     2201930,
+     2230070
+    ],
+    "names": [
+     "Goo Saga",
+     "牌师",
+     "Quatro!",
+     "Foresight",
+     "CO-OP : Decrypted",
+     "Space Hack",
+     "All Guns On Deck",
+     "Polarity"
+    ],
+    "dates": [
+     1474879672,
+     1664186826,
+     1712859590,
+     1417199613,
+     1439820291,
+     1407275160,
+     1440781962,
+     1468626000
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "10": {
+    "ids": [
+     4435490,
+     3393110,
+     1973530,
+     1172470,
+     730,
+     216150,
+     3513350,
+     4262460,
+     2406770,
+     2767030,
+     230410,
+     236390,
+     4115450,
+     3669620,
+     1962663,
+     4576490,
+     1091500,
+     2357570,
+     381210,
+     39210
+    ],
+    "names": [
+     "Call of Duty®: Modern Warfare® 4",
+     "AION 2",
+     "Limbus Company",
+     "Apex Legends™",
+     "Counter-Strike 2",
+     "MapleStory",
+     "Wuthering Waves",
+     "ROB RUN"
+    ],
+    "dates": [
+     1792728000,
+     1791205224,
+     1677453900,
+     1604548800,
+     1345568400,
+     1344546240,
+     1745871301,
+     1793811650
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "11": {
+    "ids": [
+     1172470,
+     3393110,
+     730,
+     1973530,
+     4435490,
+     4530370,
+     570,
+     4115450,
+     227300,
+     216150,
+     4262460,
+     3513350,
+     578080,
+     230410,
+     2406770,
+     236390,
+     4348910,
+     3669620,
+     4080220,
+     1962663
+    ],
+    "names": [
+     "Apex Legends™",
+     "AION 2",
+     "Counter-Strike 2",
+     "Limbus Company",
+     "Call of Duty®: Modern Warfare® 4",
+     "Football Manager 27",
+     "Dota 2",
+     "Phantom Blade Zero"
+    ],
+    "dates": [
+     1604548800,
+     1791205224,
+     1345568400,
+     1677453900,
+     1792728000,
+     1794326463,
+     1373389200,
+     1793238343
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "12": {
+    "ids": [
+     4435490,
+     730,
+     1867240,
+     3393110,
+     2767030,
+     4115450,
+     230410,
+     4126040,
+     3010850,
+     4078430,
+     1172470,
+     2288340,
+     1091500,
+     570,
+     2357570,
+     3669870,
+     381210,
+     4080220,
+     553850,
+     216150
+    ],
+    "names": [
+     "Call of Duty®: Modern Warfare® 4",
+     "Counter-Strike 2",
+     "WARDOGS",
+     "AION 2",
+     "Marvel Rivals",
+     "Phantom Blade Zero",
+     "Warframe",
+     "Aniimo"
+    ],
+    "dates": [
+     1792728000,
+     1345568400,
+     1789055884,
+     1791205224,
+     1733443200,
+     1793238343,
+     1364234640,
+     1789523493
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   },
+   "13": {
+    "ids": [
+     570,
+     4435490,
+     4115450,
+     730,
+     3393110,
+     578080,
+     4080220,
+     1867240,
+     1172470,
+     4126040,
+     1091500,
+     230410,
+     2288340,
+     381210,
+     2767030,
+     4530370,
+     4348910,
+     3010850,
+     3240220,
+     2357570
+    ],
+    "names": [
+     "Dota 2",
+     "Call of Duty®: Modern Warfare® 4",
+     "Phantom Blade Zero",
+     "Counter-Strike 2",
+     "AION 2",
+     "PUBG: BATTLEGROUNDS",
+     "EA SPORTS FC™ 27",
+     "WARDOGS"
+    ],
+    "dates": [
+     1373389200,
+     1792728000,
+     1793238343,
+     1345568400,
+     1791205224,
+     1513843500,
+     1790290781,
+     1789055884
+    ],
+    "ascending_ids": false,
+    "ascending_names": false,
+    "descending_dates": false,
+    "ascending_dates": false
+   }
+  },
+  "stability_1000": {
+   "None": {
+    "same_window_equal": false,
+    "same_window_overlap": 0,
+    "shifted_overlap_expected_500": 217,
+    "shifted_in_order": false,
+    "ids_ascending": false,
+    "seconds": [
+     0.41,
+     0.41,
+     0.38
+    ]
+   },
+   "2": {
+    "same_window_equal": true,
+    "same_window_overlap": 1000,
+    "shifted_overlap_expected_500": 500,
+    "shifted_in_order": true,
+    "ids_ascending": true,
+    "seconds": [
+     0.64,
+     0.31,
+     0.54
+    ]
+   }
+  },
+  "query_bytes_1000": {
+   "ids_only": {
+    "bytes": 17190,
+    "seconds": 0.37,
+    "items": 0,
+    "item_keys": []
+   },
+   "names": {
+    "bytes": 658804,
+    "seconds": 0.64,
+    "items": 1000,
+    "item_keys": [
+     "appid",
+     "categories",
+     "content_descriptorids",
+     "id",
+     "is_free",
+     "item_type",
+     "name",
+     "store_url_path",
+     "store_url_slug",
+     "success",
+     "type",
+     "visible"
+    ]
+   },
+   "release": {
+    "bytes": 698464,
+    "seconds": 17.07,
+    "items": 1000,
+    "item_keys": [
+     "appid",
+     "best_purchase_option",
+     "categories",
+     "id",
+     "item_type",
+     "name",
+     "release",
+     "store_url_path",
+     "store_url_slug",
+     "success",
+     "type",
+     "visible"
+    ]
+   },
+   "release_tags20": {
+    "bytes": 1042879,
+    "seconds": 2.5,
+    "items": 1000,
+    "item_keys": [
+     "appid",
+     "best_purchase_option",
+     "categories",
+     "id",
+     "item_type",
+     "name",
+     "release",
+     "store_url_path",
+     "store_url_slug",
+     "success",
+     "tagids",
+     "tags",
+     "type",
+     "visible"
+    ]
+   },
+   "facets": {
+    "bytes": 1185058,
+    "seconds": 0.81,
+    "items": 1000,
+    "item_keys": [
+     "appid",
+     "categories",
+     "content_descriptorids",
+     "id",
+     "is_free",
+     "item_type",
+     "name",
+     "release",
+     "reviews",
+     "store_url_path",
+     "store_url_slug",
+     "success",
+     "tagids",
+     "tags",
+     "type",
+     "visible"
+    ]
+   },
+   "facets_basic_info": {
+    "bytes": 1549911,
+    "seconds": 0.97,
+    "items": 1000,
+    "item_keys": [
+     "appid",
+     "basic_info",
+     "categories",
+     "content_descriptorids",
+     "id",
+     "is_free",
+     "item_type",
+     "name",
+     "release",
+     "reviews",
+     "store_url_path",
+     "store_url_slug",
+     "success",
+     "tagids",
+     "tags",
+     "type",
+     "visible"
+    ],
+    "sample": {
+     "appid": 2398490,
+     "name": "Classic Marathon 2",
+     "basic_info": {
+      "short_description": "From the team that brought you Aleph One, the classic sci-fi FPS Marathon 2: Durandal from Bungie on Mac revived for modern hardware by the fan community.",
+      "publishers": [
+       {
+        "name": "Aleph One Developers",
+        "creator_clan_account_id": 45064733
+       }
+      ],
+      "developers": [
+       {
+        "name": "Aleph One Developers",
+        "creator_clan_account_id": 45064733
+       }
+      ]
+     },
+     "release": {
+      "steam_release_date": 1720799256
+     },
+     "reviews": {
+      "summary_filtered": {
+       "review_count": 429,
+       "percent_positive": 91,
+       "review_score": 8,
+       "review_score_label": "Very Positive"
+      },
+      "counts_all_purchases": true
+     }
+    }
+   }
+  },
+  "getitems_basic_info_200": {
+   "bytes": 205540,
+   "seconds": 3.5,
+   "items": 200,
+   "url_chars": 6060,
+   "per_app": 1028
+  },
+  "getitems_basic_info_400": {
+   "error": "HTTPStatusError('api.steampowered.com respondió HTTP 400')"
+  },
+  "tags_spanish": {
+   "count": 429,
+   "bytes": 16340,
+   "seconds": 0.65
+  },
+  "tags_english": {
+   "count": 429,
+   "bytes": 15176,
+   "seconds": 0.33
+  },
+  "requests": 32
+ },
+ "pass_a": {
+  "sort": 2,
+  "count": 1000,
+  "data_request": {
+   "include_release": true,
+   "include_tag_count": 20,
+   "include_reviews": true
+  },
+  "total_first": 137415,
+  "total_after": 137415,
+  "ids": 137415,
+  "unique": 137415,
+  "repeated": 0,
+  "missing_vs_total": 0,
+  "seconds": 305.1,
+  "bytes": 187279148,
+  "transfer": 300.8,
+  "waited": 0.0,
+  "requests": 138,
+  "file": "/home/lino/AI/personal/games/.tmp/gamedock-facets/pass-a.jsonl",
+  "file_bytes": 184818628
+ },
+ "match_a": {
+  "apps": 137415,
+  "index_seconds": 3.5,
+  "games": 27668,
+  "matched_local": 22043,
+  "how": {
+   "exact": 21316,
+   "none": 5532,
+   "edition": 323,
+   "exact_reviews": 158,
+   "exact_release": 131,
+   "parsed": 115,
+   "exact_ambiguous": 92,
+   "parsed_ambiguous": 1
+  },
+  "searched": 338,
+  "search_agree": 334,
+  "search_differ": [],
+  "search_local_none": [
+   {
+    "key": "eurotrucksimulator2iceland",
+    "title": "Euro Truck Simulator 2 - Iceland",
+    "search": [
+     "3796990",
+     "Euro Truck Simulator 2 - Iceland"
+    ],
+    "how": "none"
+   },
+   {
+    "key": "projectmotorracingworldendurancepack",
+    "title": "Project Motor Racing: World Endurance Pack",
+    "search": [
+     "4840150",
+     "Project Motor Racing: World Endurance Pack"
+    ],
+    "how": "none"
+   },
+   {
+    "key": "coffeeshopsimulator",
+    "title": "CoffeeShop Simulator",
+    "search": [
+     "3162390",
+     "CoffeeShop Simulator"
+    ],
+    "how": "exact_ambiguous"
+   },
+   {
+    "key": "pathos",
+    "title": "Pathos",
+    "search": [
+     "5062560",
+     "Pathos"
+    ],
+    "how": "exact_ambiguous"
+   }
+  ],
+  "search_negatives": 20,
+  "negatives_found_locally": 0,
+  "art_appids": 224,
+  "art_differ": [],
+  "coverage": {
+   "with_appid": 22047,
+   "share": 0.7968,
+   "with_store_data": 22045,
+   "with_year": 21919,
+   "with_tags": 22045
+  },
+  "tags_per_app": {
+   "1": 3,
+   "2": 22,
+   "3": 47,
+   "4": 71,
+   "5": 124,
+   "6": 185,
+   "7": 214,
+   "8": 266,
+   "9": 259,
+   "10": 331,
+   "11": 357,
+   "12": 411,
+   "13": 455,
+   "14": 517,
+   "15": 553,
+   "16": 633,
+   "17": 667,
+   "18": 768,
+   "19": 846,
+   "20": 15316
+  },
+  "distinct_tags": {
+   "5": 426,
+   "10": 429,
+   "15": 429,
+   "20": 429
+  },
+  "decades": {
+   "1980": 2,
+   "1990": 61,
+   "2000": 308,
+   "2010": 3641,
+   "2020": 17907
+  },
+  "tags_top60": [
+   {
+    "tagid": 4182,
+    "es": "Un jugador",
+    "en": "Singleplayer",
+    "games_top20": 16971,
+    "games_top5": 1721,
+    "games_top10": 6344,
+    "games_top15": 11478
+   },
+   {
+    "tagid": 21,
+    "es": "Aventura",
+    "en": "Adventure",
+    "games_top20": 10405,
+    "games_top5": 4485,
+    "games_top10": 6598,
+    "games_top15": 8545
+   },
+   {
+    "tagid": 492,
+    "es": "Indie",
+    "en": "Indie",
+    "games_top20": 10322,
+    "games_top5": 2724,
+    "games_top10": 5017,
+    "games_top15": 7434
+   },
+   {
+    "tagid": 19,
+    "es": "Acción",
+    "en": "Action",
+    "games_top20": 9848,
+    "games_top5": 4703,
+    "games_top10": 6802,
+    "games_top15": 8627
+   },
+   {
+    "tagid": 3871,
+    "es": "2D",
+    "en": "2D",
+    "games_top20": 7555,
+    "games_top5": 1153,
+    "games_top10": 4313,
+    "games_top15": 6432
+   },
+   {
+    "tagid": 597,
+    "es": "Casuales",
+    "en": "Casual",
+    "games_top20": 7438,
+    "games_top5": 3091,
+    "games_top10": 4700,
+    "games_top15": 6250
+   },
+   {
+    "tagid": 4191,
+    "es": "3D",
+    "en": "3D",
+    "games_top20": 6695,
+    "games_top5": 985,
+    "games_top10": 3458,
+    "games_top15": 5427
+   },
+   {
+    "tagid": 4166,
+    "es": "Ambientales",
+    "en": "Atmospheric",
+    "games_top20": 6655,
+    "games_top5": 906,
+    "games_top10": 2696,
+    "games_top15": 4946
+   },
+   {
+    "tagid": 599,
+    "es": "Simulación",
+    "en": "Simulation",
+    "games_top20": 6556,
+    "games_top5": 3387,
+    "games_top10": 4601,
+    "games_top15": 5643
+   },
+   {
+    "tagid": 1742,
+    "es": "Buena trama",
+    "en": "Story Rich",
+    "games_top20": 6330,
+    "games_top5": 1400,
+    "games_top10": 3309,
+    "games_top15": 5125
+   },
+   {
+    "tagid": 3834,
+    "es": "Exploración",
+    "en": "Exploration",
+    "games_top20": 5647,
+    "games_top5": 1864,
+    "games_top10": 3711,
+    "games_top15": 4917
+   },
+   {
+    "tagid": 122,
+    "es": "Rol",
+    "en": "RPG",
+    "games_top20": 5606,
+    "games_top5": 2725,
+    "games_top10": 4050,
+    "games_top15": 4904
+   },
+   {
+    "tagid": 9,
+    "es": "Estrategia",
+    "en": "Strategy",
+    "games_top20": 5214,
+    "games_top5": 2727,
+    "games_top10": 3915,
+    "games_top15": 4678
+   },
+   {
+    "tagid": 3839,
+    "es": "Primera persona",
+    "en": "First-Person",
+    "games_top20": 4805,
+    "games_top5": 1018,
+    "games_top10": 3060,
+    "games_top15": 4265
+   },
+   {
+    "tagid": 4305,
+    "es": "Coloridos",
+    "en": "Colorful",
+    "games_top20": 4623,
+    "games_top5": 232,
+    "games_top10": 1453,
+    "games_top15": 3293
+   },
+   {
+    "tagid": 4726,
+    "es": "Adorables",
+    "en": "Cute",
+    "games_top20": 4428,
+    "games_top5": 810,
+    "games_top10": 2467,
+    "games_top15": 3736
+   },
+   {
+    "tagid": 3964,
+    "es": "Pixelados",
+    "en": "Pixel Graphics",
+    "games_top20": 4308,
+    "games_top5": 1318,
+    "games_top10": 2749,
+    "games_top15": 3793
+   },
+   {
+    "tagid": 1684,
+    "es": "Fantasía",
+    "en": "Fantasy",
+    "games_top20": 4210,
+    "games_top5": 457,
+    "games_top10": 1590,
+    "games_top15": 3180
+   },
+   {
+    "tagid": 3859,
+    "es": "Multijugador",
+    "en": "Multiplayer",
+    "games_top20": 3973,
+    "games_top5": 1233,
+    "games_top10": 2233,
+    "games_top15": 3038
+   },
+   {
+    "tagid": 1664,
+    "es": "Puzles",
+    "en": "Puzzle",
+    "games_top20": 3965,
+    "games_top5": 1998,
+    "games_top10": 2980,
+    "games_top15": 3541
+   },
+   {
+    "tagid": 1667,
+    "es": "Terror",
+    "en": "Horror",
+    "games_top20": 3606,
+    "games_top5": 1775,
+    "games_top10": 2619,
+    "games_top15": 3155
+   },
+   {
+    "tagid": 4136,
+    "es": "Divertidos",
+    "en": "Funny",
+    "games_top20": 3528,
+    "games_top5": 464,
+    "games_top10": 1500,
+    "games_top15": 2689
+   },
+   {
+    "tagid": 4106,
+    "es": "Acción y aventura",
+    "en": "Action-Adventure",
+    "games_top20": 3442,
+    "games_top5": 1142,
+    "games_top10": 2157,
+    "games_top15": 2872
+   },
+   {
+    "tagid": 4085,
+    "es": "Anime",
+    "en": "Anime",
+    "games_top20": 3298,
+    "games_top5": 1009,
+    "games_top10": 2081,
+    "games_top15": 2796
+   },
+   {
+    "tagid": 7208,
+    "es": "Protagonista femenina",
+    "en": "Female Protagonist",
+    "games_top20": 3239,
+    "games_top5": 942,
+    "games_top10": 1919,
+    "games_top15": 2595
+   },
+   {
+    "tagid": 1654,
+    "es": "Relajantes",
+    "en": "Relaxing",
+    "games_top20": 3055,
+    "games_top5": 661,
+    "games_top10": 1583,
+    "games_top15": 2527
+   },
+   {
+    "tagid": 3942,
+    "es": "Ciencia ficción",
+    "en": "Sci-fi",
+    "games_top20": 3000,
+    "games_top5": 541,
+    "games_top10": 1347,
+    "games_top15": 2322
+   },
+   {
+    "tagid": 7481,
+    "es": "Para mando",
+    "en": "Controller",
+    "games_top20": 2960,
+    "games_top5": 76,
+    "games_top10": 693,
+    "games_top15": 1822
+   },
+   {
+    "tagid": 4175,
+    "es": "Realistas",
+    "en": "Realistic",
+    "games_top20": 2852,
+    "games_top5": 383,
+    "games_top10": 1319,
+    "games_top15": 2219
+   },
+   {
+    "tagid": 4004,
+    "es": "Retro",
+    "en": "Retro",
+    "games_top20": 2846,
+    "games_top5": 466,
+    "games_top10": 1167,
+    "games_top15": 2022
+   },
+   {
+    "tagid": 1695,
+    "es": "Mundo abierto",
+    "en": "Open World",
+    "games_top20": 2809,
+    "games_top5": 847,
+    "games_top10": 1562,
+    "games_top15": 2205
+   },
+   {
+    "tagid": 4252,
+    "es": "Estilizados",
+    "en": "Stylized",
+    "games_top20": 2775,
+    "games_top5": 153,
+    "games_top10": 768,
+    "games_top15": 1881
+   },
+   {
+    "tagid": 1773,
+    "es": "Arcade",
+    "en": "Arcade",
+    "games_top20": 2758,
+    "games_top5": 1068,
+    "games_top10": 1946,
+    "games_top15": 2412
+   },
+   {
+    "tagid": 6426,
+    "es": "Las elecciones importan",
+    "en": "Choices Matter",
+    "games_top20": 2756,
+    "games_top5": 488,
+    "games_top10": 1273,
+    "games_top15": 2131
+   },
+   {
+    "tagid": 1697,
+    "es": "Tercera persona",
+    "en": "Third Person",
+    "games_top20": 2716,
+    "games_top5": 243,
+    "games_top10": 1217,
+    "games_top15": 2136
+   },
+   {
+    "tagid": 3993,
+    "es": "Combate",
+    "en": "Combat",
+    "games_top20": 2682,
+    "games_top5": 157,
+    "games_top10": 616,
+    "games_top15": 1523
+   },
+   {
+    "tagid": 1774,
+    "es": "Disparos",
+    "en": "Shooter",
+    "games_top20": 2676,
+    "games_top5": 931,
+    "games_top10": 1934,
+    "games_top15": 2399
+   },
+   {
+    "tagid": 1721,
+    "es": "Terror psicológico",
+    "en": "Psychological Horror",
+    "games_top20": 2645,
+    "games_top5": 1069,
+    "games_top10": 1692,
+    "games_top15": 2228
+   },
+   {
+    "tagid": 1685,
+    "es": "Cooperativos",
+    "en": "Co-op",
+    "games_top20": 2600,
+    "games_top5": 636,
+    "games_top10": 1272,
+    "games_top15": 1894
+   },
+   {
+    "tagid": 12472,
+    "es": "Gestión",
+    "en": "Management",
+    "games_top20": 2533,
+    "games_top5": 806,
+    "games_top10": 1570,
+    "games_top15": 2149
+   },
+   {
+    "tagid": 3810,
+    "es": "Sandbox",
+    "en": "Sandbox",
+    "games_top20": 2520,
+    "games_top5": 863,
+    "games_top10": 1698,
+    "games_top15": 2169
+   },
+   {
+    "tagid": 4342,
+    "es": "Oscuros",
+    "en": "Dark",
+    "games_top20": 2496,
+    "games_top5": 269,
+    "games_top10": 942,
+    "games_top15": 1733
+   },
+   {
+    "tagid": 5716,
+    "es": "Misterio",
+    "en": "Mystery",
+    "games_top20": 2454,
+    "games_top5": 465,
+    "games_top10": 1065,
+    "games_top15": 1829
+   },
+   {
+    "tagid": 5350,
+    "es": "Para toda la familia",
+    "en": "Family Friendly",
+    "games_top20": 2384,
+    "games_top5": 242,
+    "games_top10": 772,
+    "games_top15": 1659
+   },
+   {
+    "tagid": 6971,
+    "es": "Finales múltiples",
+    "en": "Multiple Endings",
+    "games_top20": 2383,
+    "games_top5": 261,
+    "games_top10": 949,
+    "games_top15": 1759
+   },
+   {
+    "tagid": 1716,
+    "es": "Roguelike",
+    "en": "Roguelike",
+    "games_top20": 2353,
+    "games_top5": 889,
+    "games_top10": 1689,
+    "games_top15": 2098
+   },
+   {
+    "tagid": 3959,
+    "es": "Roguelite",
+    "en": "Roguelite",
+    "games_top20": 2315,
+    "games_top5": 1036,
+    "games_top10": 1766,
+    "games_top15": 2100
+   },
+   {
+    "tagid": 4791,
+    "es": "De arriba a abajo",
+    "en": "Top-Down",
+    "games_top20": 2307,
+    "games_top5": 202,
+    "games_top10": 993,
+    "games_top15": 1817
+   },
+   {
+    "tagid": 1719,
+    "es": "Comedia",
+    "en": "Comedy",
+    "games_top20": 2266,
+    "games_top5": 380,
+    "games_top10": 956,
+    "games_top15": 1636
+   },
+   {
+    "tagid": 3799,
+    "es": "Novelas visuales",
+    "en": "Visual Novel",
+    "games_top20": 2248,
+    "games_top5": 1361,
+    "games_top10": 1849,
+    "games_top15": 2067
+   },
+   {
+    "tagid": 1662,
+    "es": "Supervivencia",
+    "en": "Survival",
+    "games_top20": 2157,
+    "games_top5": 664,
+    "games_top10": 1171,
+    "games_top15": 1667
+   },
+   {
+    "tagid": 1625,
+    "es": "Plataformas",
+    "en": "Platformer",
+    "games_top20": 2148,
+    "games_top5": 896,
+    "games_top10": 1598,
+    "games_top15": 1914
+   },
+   {
+    "tagid": 4026,
+    "es": "Implacables",
+    "en": "Difficult",
+    "games_top20": 2108,
+    "games_top5": 544,
+    "games_top10": 1141,
+    "games_top15": 1651
+   },
+   {
+    "tagid": 1643,
+    "es": "Construcción",
+    "en": "Building",
+    "games_top20": 2071,
+    "games_top5": 507,
+    "games_top10": 1207,
+    "games_top15": 1746
+   },
+   {
+    "tagid": 4747,
+    "es": "Personalización de personajes",
+    "en": "Character Customization",
+    "games_top20": 2025,
+    "games_top5": 294,
+    "games_top10": 905,
+    "games_top15": 1465
+   },
+   {
+    "tagid": 8945,
+    "es": "Gestión de recursos",
+    "en": "Resource Management",
+    "games_top20": 1936,
+    "games_top5": 282,
+    "games_top10": 802,
+    "games_top15": 1370
+   },
+   {
+    "tagid": 12095,
+    "es": "Contenido sexual",
+    "en": "Sexual Content",
+    "games_top20": 1880,
+    "games_top5": 1176,
+    "games_top10": 1355,
+    "games_top15": 1535
+   },
+   {
+    "tagid": 9204,
+    "es": "Simulador inmersivo",
+    "en": "Immersive Sim",
+    "games_top20": 1832,
+    "games_top5": 511,
+    "games_top10": 1079,
+    "games_top15": 1499
+   },
+   {
+    "tagid": 4231,
+    "es": "Rol de acción",
+    "en": "Action RPG",
+    "games_top20": 1797,
+    "games_top5": 642,
+    "games_top10": 1222,
+    "games_top15": 1559
+   },
+   {
+    "tagid": 4195,
+    "es": "Caricaturescos",
+    "en": "Cartoony",
+    "games_top20": 1783,
+    "games_top5": 120,
+    "games_top10": 604,
+    "games_top15": 1276
+   }
+  ],
+  "sample40": [
+   {
+    "key": "ayearofrain",
+    "title": "A Year Of Rain",
+    "appid": "319540",
+    "name": "A Year Of Rain",
+    "how": "exact",
+    "released": 1584109620
+   },
+   {
+    "key": "statecraftcorrupteddemocracy",
+    "title": "Statecraft Corrupted Democracy",
+    "appid": "2838620",
+    "name": "Statecraft: Corrupted Democracy",
+    "how": "exact",
+    "released": 1779818307
+   },
+   {
+    "key": "crystallium",
+    "title": "Crystallium",
+    "appid": "2863980",
+    "name": "Crystallium",
+    "how": "exact",
+    "released": 1793379614
+   },
+   {
+    "key": "spellcasteruniversity",
+    "title": "Spellcaster University",
+    "appid": "895620",
+    "name": "Spellcaster University",
+    "how": "exact",
+    "released": 1569340963
+   },
+   {
+    "key": "fifa22",
+    "title": "Fifa 22",
+    "appid": "1506830",
+    "name": "FIFA 22",
+    "how": "exact",
+    "released": 1633071600
+   },
+   {
+    "key": "oniroadtobethemightiestoni",
+    "title": "Oni Road To Be The Mightiest Oni",
+    "appid": "2101190",
+    "name": "ONI : Road to be the Mightiest Oni",
+    "how": "exact",
+    "released": 1678287619
+   },
+   {
+    "key": "midnightgtprimaryracer",
+    "title": "Midnight Gt Primary Racer",
+    "appid": "3600690",
+    "name": "Midnight GT: Primary Racer",
+    "how": "exact",
+    "released": 1744186458
+   },
+   {
+    "key": "succubus",
+    "title": "Succubus",
+    "appid": "985830",
+    "name": "SUCCUBUS",
+    "how": "exact",
+    "released": 1633453244
+   },
+   {
+    "key": "junkyardtruck",
+    "title": "Junkyard Truck",
+    "appid": "1697880",
+    "name": "Junkyard Truck",
+    "how": "exact",
+    "released": 1658927357
+   },
+   {
+    "key": "thetestamentofsherlockholmes",
+    "title": "The Testament Of Sherlock Holmes",
+    "appid": "205650",
+    "name": "The Testament of Sherlock Holmes",
+    "how": "exact",
+    "released": 1348596000
+   },
+   {
+    "key": "dinoducksdash",
+    "title": "Dino Ducks Dash",
+    "appid": "3323020",
+    "name": "Dino-Ducks Dash",
+    "how": "exact",
+    "released": 1734372133
+   },
+   {
+    "key": "titanicfallofalegend",
+    "title": "Titanic Fall Of A Legend",
+    "appid": "1835200",
+    "name": "Titanic: Fall Of A Legend",
+    "how": "exact",
+    "released": 1644617499
+   },
+   {
+    "key": "honeycombtheworldbeyond",
+    "title": "Honeycomb The World Beyond",
+    "appid": "1510440",
+    "name": "Honeycomb: The World Beyond",
+    "how": "exact",
+    "released": 1788883238
+   },
+   {
+    "key": "commandohero2firstblood",
+    "title": "Commando Hero 2 First Blood",
+    "appid": "2902830",
+    "name": "Commando Hero 2 : First Blood",
+    "how": "exact",
+    "released": 1723213359
+   },
+   {
+    "key": "homebytheriver",
+    "title": "Home By The River",
+    "appid": "2080020",
+    "name": "Home By The River",
+    "how": "exact",
+    "released": 1676462977
+   },
+   {
+    "key": "petitisland",
+    "title": "Petit Island",
+    "appid": "1744970",
+    "name": "Petit Island",
+    "how": "exact",
+    "released": 1731570339
+   },
+   {
+    "key": "lunarlux",
+    "title": "Lunarlux",
+    "appid": "1932680",
+    "name": "LunarLux",
+    "how": "exact",
+    "released": 1695657529
+   },
+   {
+    "key": "hyperdriveinn",
+    "title": "Hyperdrive Inn",
+    "appid": "2561260",
+    "name": "Hyperdrive Inn",
+    "how": "exact",
+    "released": 1730354909
+   },
+   {
+    "key": "commandocollection",
+    "title": "Commando Collection",
+    "appid": "3059010",
+    "name": "Commando Collection",
+    "how": "exact",
+    "released": 1721977369
+   },
+   {
+    "key": "luciddreamadventure",
+    "title": "Lucid Dream Adventure",
+    "appid": "773090",
+    "name": "Lucid Dream Adventure",
+    "how": "exact",
+    "released": 1522440420
+   },
+   {
+    "key": "letalis",
+    "title": "Letalis",
+    "appid": "2396200",
+    "name": "Letalis",
+    "how": "exact",
+    "released": 1732831235
+   },
+   {
+    "key": "angola86",
+    "title": "Angola 86",
+    "appid": "2233150",
+    "name": "Angola '86",
+    "how": "exact",
+    "released": 1700936841
+   },
+   {
+    "key": "thekillingstone",
+    "title": "The Killing Stone",
+    "appid": "2781470",
+    "name": "The Killing Stone",
+    "how": "exact",
+    "released": 1771423140
+   },
+   {
+    "key": "unherd",
+    "title": "Unherd",
+    "appid": "1193790",
+    "name": "UNHERD",
+    "how": "exact",
+    "released": 1613397360
+   },
+   {
+    "key": "findingteddy",
+    "title": "Finding Teddy",
+    "appid": "259600",
+    "name": "Finding Teddy",
+    "how": "exact",
+    "released": 1386065232
+   },
+   {
+    "key": "boppfile",
+    "title": "Bopp File",
+    "appid": "3016610",
+    "name": "Bopp File",
+    "how": "exact",
+    "released": 1723296418
+   },
+   {
+    "key": "firelookoutabandonedpost",
+    "title": "Fire Lookout Abandoned Post",
+    "appid": "4680960",
+    "name": "Fire Lookout: Abandoned Post",
+    "how": "exact",
+    "released": 1781283373
+   },
+   {
+    "key": "covenantofsolitude",
+    "title": "Covenant Of Solitude",
+    "appid": "3155580",
+    "name": "Covenant of Solitude",
+    "how": "exact",
+    "released": 1749168968
+   },
+   {
+    "key": "takemetothedungeon",
+    "title": "Take Me To The Dungeon",
+    "appid": "1793250",
+    "name": "Take Me To The Dungeon!!",
+    "how": "exact",
+    "released": 1688004125
+   },
+   {
+    "key": "ritualofraven",
+    "title": "Ritual Of Raven",
+    "appid": "2066520",
+    "name": "Ritual of Raven",
+    "how": "exact",
+    "released": 1754575177
+   },
+   {
+    "key": "oddroom",
+    "title": "Oddroom",
+    "appid": "2795230",
+    "name": "ODDRooM",
+    "how": "exact",
+    "released": 1742194790
+   },
+   {
+    "key": "breakinggates",
+    "title": "Breaking Gates",
+    "appid": "1248550",
+    "name": "Breaking Gates",
+    "how": "exact",
+    "released": 1605608963
+   },
+   {
+    "key": "chrysalis",
+    "title": "Chrysalis",
+    "appid": "1594210",
+    "name": "Chrysalis",
+    "how": "exact",
+    "released": 1733752862
+   },
+   {
+    "key": "pileupboxbybox",
+    "title": "Pile Up Box By Box",
+    "appid": "1109820",
+    "name": "Pile Up! Box by Box",
+    "how": "exact",
+    "released": 1616076013
+   },
+   {
+    "key": "alicesworld",
+    "title": "Alices World",
+    "appid": "2439560",
+    "name": "Alice's World",
+    "how": "exact",
+    "released": 1764068378
+   },
+   {
+    "key": "circusofthemoon",
+    "title": "Circus Of The Moon",
+    "appid": "2381570",
+    "name": "Circus of the Moon",
+    "how": "exact",
+    "released": 1777041658
+   },
+   {
+    "key": "theratline",
+    "title": "The Ratline",
+    "appid": "3756940",
+    "name": "The Ratline",
+    "how": "exact",
+    "released": 1773763116
+   },
+   {
+    "key": "portroyale3",
+    "title": "Port Royale 3",
+    "appid": "205610",
+    "name": "Port Royale 3",
+    "how": "exact",
+    "released": 1336150740
+   },
+   {
+    "key": "orcsmustdie",
+    "title": "Orcs Must Die",
+    "appid": "102600",
+    "name": "Orcs Must Die!",
+    "how": "exact",
+    "released": 1318350600
+   },
+   {
+    "key": "ratchetandclankriftapart",
+    "title": "Ratchet And Clank Rift Apart",
+    "appid": "1895880",
+    "name": "Ratchet & Clank: Rift Apart",
+    "how": "exact",
+    "released": 1690383503
+   }
+  ],
+  "seconds": 8.3
+ },
+ "check_a": {
+  "requests": 50,
+  "agree": 40,
+  "search_none": 0,
+  "rows": [
+   {
+    "key": "ayearofrain",
+    "title": "A Year Of Rain",
+    "appid": "319540",
+    "name": "A Year Of Rain",
+    "how": "exact",
+    "released": 1584109620,
+    "search": [
+     "319540",
+     "A Year Of Rain"
+    ],
+    "agree": true,
+    "year_local": 2020,
+    "store_release_date": "13 MAR 2020"
+   },
+   {
+    "key": "statecraftcorrupteddemocracy",
+    "title": "Statecraft Corrupted Democracy",
+    "appid": "2838620",
+    "name": "Statecraft: Corrupted Democracy",
+    "how": "exact",
+    "released": 1779818307,
+    "search": [
+     "2838620",
+     "Statecraft: Corrupted Democracy"
+    ],
+    "agree": true,
+    "year_local": 2026,
+    "store_release_date": "26 MAY 2026"
+   },
+   {
+    "key": "crystallium",
+    "title": "Crystallium",
+    "appid": "2863980",
+    "name": "Crystallium",
+    "how": "exact",
+    "released": 1793379614,
+    "search": [
+     "2863980",
+     "Crystallium"
+    ],
+    "agree": true,
+    "year_local": 2026,
+    "store_release_date": "30 OCT 2026"
+   },
+   {
+    "key": "spellcasteruniversity",
+    "title": "Spellcaster University",
+    "appid": "895620",
+    "name": "Spellcaster University",
+    "how": "exact",
+    "released": 1569340963,
+    "search": [
+     "895620",
+     "Spellcaster University"
+    ],
+    "agree": true,
+    "year_local": 2019,
+    "store_release_date": "15 JUN 2021"
+   },
+   {
+    "key": "fifa22",
+    "title": "Fifa 22",
+    "appid": "1506830",
+    "name": "FIFA 22",
+    "how": "exact",
+    "released": 1633071600,
+    "search": [
+     "1506830",
+     "FIFA 22"
+    ],
+    "agree": true,
+    "year_local": 2021,
+    "store_release_date": "1 OCT 2021"
+   },
+   {
+    "key": "oniroadtobethemightiestoni",
+    "title": "Oni Road To Be The Mightiest Oni",
+    "appid": "2101190",
+    "name": "ONI : Road to be the Mightiest Oni",
+    "how": "exact",
+    "released": 1678287619,
+    "search": [
+     "2101190",
+     "ONI : Road to be the Mightiest Oni"
+    ],
+    "agree": true,
+    "year_local": 2023,
+    "store_release_date": "8 MAR 2023"
+   },
+   {
+    "key": "midnightgtprimaryracer",
+    "title": "Midnight Gt Primary Racer",
+    "appid": "3600690",
+    "name": "Midnight GT: Primary Racer",
+    "how": "exact",
+    "released": 1744186458,
+    "search": [
+     "3600690",
+     "Midnight GT: Primary Racer"
+    ],
+    "agree": true,
+    "year_local": 2025,
+    "store_release_date": "9 ABR 2025"
+   },
+   {
+    "key": "succubus",
+    "title": "Succubus",
+    "appid": "985830",
+    "name": "SUCCUBUS",
+    "how": "exact",
+    "released": 1633453244,
+    "search": [
+     "985830",
+     "SUCCUBUS"
+    ],
+    "agree": true,
+    "year_local": 2021,
+    "store_release_date": "5 OCT 2021"
+   },
+   {
+    "key": "junkyardtruck",
+    "title": "Junkyard Truck",
+    "appid": "1697880",
+    "name": "Junkyard Truck",
+    "how": "exact",
+    "released": 1658927357,
+    "search": [
+     "1697880",
+     "Junkyard Truck"
+    ],
+    "agree": true,
+    "year_local": 2022
+   },
+   {
+    "key": "thetestamentofsherlockholmes",
+    "title": "The Testament Of Sherlock Holmes",
+    "appid": "205650",
+    "name": "The Testament of Sherlock Holmes",
+    "how": "exact",
+    "released": 1348596000,
+    "search": [
+     "205650",
+     "The Testament of Sherlock Holmes"
+    ],
+    "agree": true,
+    "year_local": 2012
+   },
+   {
+    "key": "dinoducksdash",
+    "title": "Dino Ducks Dash",
+    "appid": "3323020",
+    "name": "Dino-Ducks Dash",
+    "how": "exact",
+    "released": 1734372133,
+    "search": [
+     "3323020",
+     "Dino-Ducks Dash"
+    ],
+    "agree": true,
+    "year_local": 2024
+   },
+   {
+    "key": "titanicfallofalegend",
+    "title": "Titanic Fall Of A Legend",
+    "appid": "1835200",
+    "name": "Titanic: Fall Of A Legend",
+    "how": "exact",
+    "released": 1644617499,
+    "search": [
+     "1835200",
+     "Titanic: Fall Of A Legend"
+    ],
+    "agree": true,
+    "year_local": 2022
+   },
+   {
+    "key": "honeycombtheworldbeyond",
+    "title": "Honeycomb The World Beyond",
+    "appid": "1510440",
+    "name": "Honeycomb: The World Beyond",
+    "how": "exact",
+    "released": 1788883238,
+    "search": [
+     "1510440",
+     "Honeycomb: The World Beyond"
+    ],
+    "agree": true,
+    "year_local": 2026
+   },
+   {
+    "key": "commandohero2firstblood",
+    "title": "Commando Hero 2 First Blood",
+    "appid": "2902830",
+    "name": "Commando Hero 2 : First Blood",
+    "how": "exact",
+    "released": 1723213359,
+    "search": [
+     "2902830",
+     "Commando Hero 2 : First Blood"
+    ],
+    "agree": true,
+    "year_local": 2024
+   },
+   {
+    "key": "homebytheriver",
+    "title": "Home By The River",
+    "appid": "2080020",
+    "name": "Home By The River",
+    "how": "exact",
+    "released": 1676462977,
+    "search": [
+     "2080020",
+     "Home By The River"
+    ],
+    "agree": true,
+    "year_local": 2023
+   },
+   {
+    "key": "petitisland",
+    "title": "Petit Island",
+    "appid": "1744970",
+    "name": "Petit Island",
+    "how": "exact",
+    "released": 1731570339,
+    "search": [
+     "1744970",
+     "Petit Island"
+    ],
+    "agree": true,
+    "year_local": 2024
+   },
+   {
+    "key": "lunarlux",
+    "title": "Lunarlux",
+    "appid": "1932680",
+    "name": "LunarLux",
+    "how": "exact",
+    "released": 1695657529,
+    "search": [
+     "1932680",
+     "LunarLux"
+    ],
+    "agree": true,
+    "year_local": 2023
+   },
+   {
+    "key": "hyperdriveinn",
+    "title": "Hyperdrive Inn",
+    "appid": "2561260",
+    "name": "Hyperdrive Inn",
+    "how": "exact",
+    "released": 1730354909,
+    "search": [
+     "2561260",
+     "Hyperdrive Inn"
+    ],
+    "agree": true,
+    "year_local": 2024
+   },
+   {
+    "key": "commandocollection",
+    "title": "Commando Collection",
+    "appid": "3059010",
+    "name": "Commando Collection",
+    "how": "exact",
+    "released": 1721977369,
+    "search": [
+     "3059010",
+     "Commando Collection"
+    ],
+    "agree": true,
+    "year_local": 2024
+   },
+   {
+    "key": "luciddreamadventure",
+    "title": "Lucid Dream Adventure",
+    "appid": "773090",
+    "name": "Lucid Dream Adventure",
+    "how": "exact",
+    "released": 1522440420,
+    "search": [
+     "773090",
+     "Lucid Dream Adventure"
+    ],
+    "agree": true,
+    "year_local": 2018
+   },
+   {
+    "key": "letalis",
+    "title": "Letalis",
+    "appid": "2396200",
+    "name": "Letalis",
+    "how": "exact",
+    "released": 1732831235,
+    "search": [
+     "2396200",
+     "Letalis"
+    ],
+    "agree": true,
+    "year_local": 2024
+   },
+   {
+    "key": "angola86",
+    "title": "Angola 86",
+    "appid": "2233150",
+    "name": "Angola '86",
+    "how": "exact",
+    "released": 1700936841,
+    "search": [
+     "2233150",
+     "Angola '86"
+    ],
+    "agree": true,
+    "year_local": 2023
+   },
+   {
+    "key": "thekillingstone",
+    "title": "The Killing Stone",
+    "appid": "2781470",
+    "name": "The Killing Stone",
+    "how": "exact",
+    "released": 1771423140,
+    "search": [
+     "2781470",
+     "The Killing Stone"
+    ],
+    "agree": true,
+    "year_local": 2026
+   },
+   {
+    "key": "unherd",
+    "title": "Unherd",
+    "appid": "1193790",
+    "name": "UNHERD",
+    "how": "exact",
+    "released": 1613397360,
+    "search": [
+     "1193790",
+     "UNHERD"
+    ],
+    "agree": true,
+    "year_local": 2021
+   },
+   {
+    "key": "findingteddy",
+    "title": "Finding Teddy",
+    "appid": "259600",
+    "name": "Finding Teddy",
+    "how": "exact",
+    "released": 1386065232,
+    "search": [
+     "259600",
+     "Finding Teddy"
+    ],
+    "agree": true,
+    "year_local": 2013
+   },
+   {
+    "key": "boppfile",
+    "title": "Bopp File",
+    "appid": "3016610",
+    "name": "Bopp File",
+    "how": "exact",
+    "released": 1723296418,
+    "search": [
+     "3016610",
+     "Bopp File"
+    ],
+    "agree": true,
+    "year_local": 2024
+   },
+   {
+    "key": "firelookoutabandonedpost",
+    "title": "Fire Lookout Abandoned Post",
+    "appid": "4680960",
+    "name": "Fire Lookout: Abandoned Post",
+    "how": "exact",
+    "released": 1781283373,
+    "search": [
+     "4680960",
+     "Fire Lookout: Abandoned Post"
+    ],
+    "agree": true,
+    "year_local": 2026
+   },
+   {
+    "key": "covenantofsolitude",
+    "title": "Covenant Of Solitude",
+    "appid": "3155580",
+    "name": "Covenant of Solitude",
+    "how": "exact",
+    "released": 1749168968,
+    "search": [
+     "3155580",
+     "Covenant of Solitude"
+    ],
+    "agree": true,
+    "year_local": 2025
+   },
+   {
+    "key": "takemetothedungeon",
+    "title": "Take Me To The Dungeon",
+    "appid": "1793250",
+    "name": "Take Me To The Dungeon!!",
+    "how": "exact",
+    "released": 1688004125,
+    "search": [
+     "1793250",
+     "Take Me To The Dungeon!!"
+    ],
+    "agree": true,
+    "year_local": 2023
+   },
+   {
+    "key": "ritualofraven",
+    "title": "Ritual Of Raven",
+    "appid": "2066520",
+    "name": "Ritual of Raven",
+    "how": "exact",
+    "released": 1754575177,
+    "search": [
+     "2066520",
+     "Ritual of Raven"
+    ],
+    "agree": true,
+    "year_local": 2025
+   },
+   {
+    "key": "oddroom",
+    "title": "Oddroom",
+    "appid": "2795230",
+    "name": "ODDRooM",
+    "how": "exact",
+    "released": 1742194790,
+    "search": [
+     "2795230",
+     "ODDRooM"
+    ],
+    "agree": true,
+    "year_local": 2025
+   },
+   {
+    "key": "breakinggates",
+    "title": "Breaking Gates",
+    "appid": "1248550",
+    "name": "Breaking Gates",
+    "how": "exact",
+    "released": 1605608963,
+    "search": [
+     "1248550",
+     "Breaking Gates"
+    ],
+    "agree": true,
+    "year_local": 2020
+   },
+   {
+    "key": "chrysalis",
+    "title": "Chrysalis",
+    "appid": "1594210",
+    "name": "Chrysalis",
+    "how": "exact",
+    "released": 1733752862,
+    "search": [
+     "1594210",
+     "Chrysalis"
+    ],
+    "agree": true,
+    "year_local": 2024
+   },
+   {
+    "key": "pileupboxbybox",
+    "title": "Pile Up Box By Box",
+    "appid": "1109820",
+    "name": "Pile Up! Box by Box",
+    "how": "exact",
+    "released": 1616076013,
+    "search": [
+     "1109820",
+     "Pile Up! Box by Box"
+    ],
+    "agree": true,
+    "year_local": 2021
+   },
+   {
+    "key": "alicesworld",
+    "title": "Alices World",
+    "appid": "2439560",
+    "name": "Alice's World",
+    "how": "exact",
+    "released": 1764068378,
+    "search": [
+     "2439560",
+     "Alice's World"
+    ],
+    "agree": true,
+    "year_local": 2025
+   },
+   {
+    "key": "circusofthemoon",
+    "title": "Circus Of The Moon",
+    "appid": "2381570",
+    "name": "Circus of the Moon",
+    "how": "exact",
+    "released": 1777041658,
+    "search": [
+     "2381570",
+     "Circus of the Moon"
+    ],
+    "agree": true,
+    "year_local": 2026
+   },
+   {
+    "key": "theratline",
+    "title": "The Ratline",
+    "appid": "3756940",
+    "name": "The Ratline",
+    "how": "exact",
+    "released": 1773763116,
+    "search": [
+     "3756940",
+     "The Ratline"
+    ],
+    "agree": true,
+    "year_local": 2026
+   },
+   {
+    "key": "portroyale3",
+    "title": "Port Royale 3",
+    "appid": "205610",
+    "name": "Port Royale 3",
+    "how": "exact",
+    "released": 1336150740,
+    "search": [
+     "205610",
+     "Port Royale 3"
+    ],
+    "agree": true,
+    "year_local": 2012
+   },
+   {
+    "key": "orcsmustdie",
+    "title": "Orcs Must Die",
+    "appid": "102600",
+    "name": "Orcs Must Die!",
+    "how": "exact",
+    "released": 1318350600,
+    "search": [
+     "102600",
+     "Orcs Must Die!"
+    ],
+    "agree": true,
+    "year_local": 2011
+   },
+   {
+    "key": "ratchetandclankriftapart",
+    "title": "Ratchet And Clank Rift Apart",
+    "appid": "1895880",
+    "name": "Ratchet & Clank: Rift Apart",
+    "how": "exact",
+    "released": 1690383503,
+    "search": [
+     "1895880",
+     "Ratchet & Clank: Rift Apart"
+    ],
+    "agree": true,
+    "year_local": 2023
+   },
+   {
+    "appid": "2615540",
+    "title": "Voidbreaker",
+    "released": 0,
+    "store_release_date": "4 NOV 2026"
+   },
+   {
+    "appid": "3535050",
+    "title": "Voidbreaker",
+    "released": 0,
+    "store_release_date": "4 MAR 2025"
+   }
+  ]
+ }
+}

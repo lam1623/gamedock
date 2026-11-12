@@ -1,0 +1,218 @@
+{
+ "module": "/home/lino/AI/personal/games/apps/worktrees/gamedock/feat-19-organize-catalog-by-genre-year/src/gamedock/__init__.py",
+ "mode": "classified",
+ "size": "1440x900",
+ "language": "es",
+ "shots": {
+  "catalog": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/catalog-1440x900-es.png",
+  "menu-genre": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/menu-genre-1440x900-es.png",
+  "menu-decade": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/menu-decade-1440x900-es.png",
+  "genre-decade": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/genre-decade-1440x900-es.png",
+  "menu-tags": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/menu-tags-1440x900-es.png",
+  "tags-grid": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/tags-grid-1440x900-es.png",
+  "sort-newest": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/sort-newest-1440x900-es.png",
+  "sort-rating": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/sort-rating-1440x900-es.png",
+  "sort-developer": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/sort-developer-1440x900-es.png",
+  "unclassified": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/unclassified-1440x900-es.png",
+  "game-page": "/home/lino/AI/personal/games/.tmp/gamedock-facets/cap/game-page-1440x900-es.png"
+ },
+ "toolbar_rows": 1,
+ "menu-genre": [
+  "Todos = 27.668",
+  "Aventura = 10.404",
+  "Acción = 9.848",
+  "Casuales = 7.437",
+  "Simulación = 6.558",
+  "Exploración = 5.647",
+  "Rol = 5.606",
+  "Estrategia = 5.214",
+  "Fantasía = 4.210",
+  "Puzles = 3.965",
+  "Terror = 3.606",
+  "Anime = 3.298",
+  "Ciencia ficción = 3.000",
+  "Mundo abierto = 2.809",
+  "Arcade = 2.758",
+  "Disparos = 2.676",
+  "Gestión = 2.533",
+  "Sandbox = 2.520",
+  "Deportes = 893",
+  "Carreras = 765",
+  "Multijugador masivo = 140",
+  "Sin clasificar = 5.643"
+ ],
+ "menu-decade": [
+  "Todos = 27.668",
+  "2020-2029 = 17.909",
+  "2010-2019 = 3.640",
+  "2000-2009 = 308",
+  "1990-1999 = 61",
+  "1980-1989 = 2",
+  "Sin clasificar = 5.748"
+ ],
+ "genre_decade": {
+  "genre": "Simulación",
+  "decade": "2010-2019",
+  "count": "962 juegos",
+  "grid": [
+   "Sid Meiers Civilization VI | v1.0.12.72 · 11 nov",
+   "Project Zomboid | Build 23177452 · 10 nov",
+   "Hegemony III Clash Of The Ancients | v3.3.6.4 · 9 nov",
+   "Poly Bridge | v1.1.1 · 9 nov",
+   "Hegemony Gold Wars Of Ancient Greece | v1693607 · 9 nov",
+   "Cooking Simulator | v7.4.0 · 9 nov",
+   "The Sims 4 | v1.124.63.1020 · 9 nov",
+   "Beamng Drive | v0.38.6.0 · 8 nov",
+   "Case 2 Animatronics Survival | Build 19741837 · 7 nov",
+   "Foundation | Build 24718934 · 7 nov",
+   "Brick Rigs | v1.10.6 · 7 nov",
+   "Rimworld | v1.6.4633 · 7 nov"
+  ]
+ },
+ "tags": {
+  "button": "Etiquetas (2)",
+  "count": "66 juegos",
+  "rows": [
+   [
+    "Construcción de bases",
+    "66"
+   ],
+   [
+    "Gestión de recursos",
+    "66"
+   ],
+   [
+    "Simulación",
+    "66"
+   ],
+   [
+    "Estrategia",
+    "62"
+   ],
+   [
+    "Un jugador",
+    "59"
+   ],
+   [
+    "Gestión",
+    "57"
+   ],
+   [
+    "Construcción",
+    "56"
+   ],
+   [
+    "Sandbox",
+    "52"
+   ],
+   [
+    "Construcción de ciudades",
+    "48"
+   ],
+   [
+    "Indie",
+    "43"
+   ],
+   [
+    "Economía",
+    "39"
+   ],
+   [
+    "Supervivencia",
+    "37"
+   ]
+  ],
+  "grid": [
+   "Foundation | Build 24718934 · 7 nov",
+   "Empires of the Undergrowth | v1.200003 · 5 nov",
+   "Gnomoria | v2.0.0.2 · 2 nov",
+   "The Colonists | v1.9.22 · 2 nov",
+   "Factorio | v2.0.77 · 30 oct",
+   "Spellcaster University | Build 22947465 · 22 oct",
+   "Northgard | v4.3.24.43334 · 28 ago",
+   "Anno 2205™ | v1.8.3741.13270 · 27 ago",
+   "Founders' Fortune | Build 20365942 · 27 ago",
+   "Gunsmith | Build 18387723 · 27 ago",
+   "Little Big Workshop | Build 20299241 · 27 ago",
+   "Workers And Resources Soviet Republic | v1.1.1.8a · 21 jun"
+  ]
+ },
+ "sort-newest": {
+  "sort": "Lanzamiento: más nuevos",
+  "count": "6.558 juegos",
+  "grid": [
+   "Wall World Strategy | 2026",
+   "Euro Truck Simulator 2 - Iceland | 2026",
+   "Never Sort By Color | 2026",
+   "Football Manager 27 | 2026",
+   "Ashes of the Singularity II | 2026",
+   "Project Motor Racing: World Endurance Pack | 2026",
+   "What the Buck?! | 2026",
+   "Vena: Hex Automation Roguelike | 2026",
+   "Supercar Collection Together | 2026",
+   "Waifu Curator | 2026",
+   "Casualties Unknown | 2026",
+   "Dreadmoor | 2026"
+  ]
+ },
+ "sort-rating": {
+  "sort": "Mejor valorados",
+  "count": "6.558 juegos",
+  "grid": [
+   "Garrys Mod | 96 % · 1.100.942 reseñas",
+   "Stardew Valley | 98 % · 904.427 reseñas",
+   "Euro Truck Simulator 2 | 97 % · 766.800 reseñas",
+   "The Forest | 95 % · 585.635 reseñas",
+   "BeamNG.drive | 97 % · 399.002 reseñas",
+   "People Playground | 97 % · 302.404 reseñas",
+   "Schedule I | 97 % · 294.463 reseñas",
+   "Satisfactory | 97 % · 237.502 reseñas",
+   "RimWorld | 97 % · 211.576 reseñas",
+   "Factorio | 97 % · 193.701 reseñas",
+   "American Truck Simulator | 97 % · 168.126 reseñas",
+   "Totally Accurate Battle Simulator | 97 % · 145.415 reseñas"
+  ]
+ },
+ "sort-developer": {
+  "sort": "Desarrollador",
+  "count": "6.558 juegos",
+  "grid": [
+   "Little Sim World | .GRAVITY",
+   "Delivery Hot | 02 studios",
+   "Meowjiro | 02GAMES",
+   "Tollway Tycoon | 10ft Games",
+   "Dysmantle | 10tons Ltd",
+   "Frostpunk | 11 bit studios",
+   "Frostpunk 2 | 11 bit studios",
+   "This War of Mine | 11 bit studios",
+   "Korean Rail Driving Tour Lrt Uijeongbu | 14Dimension Enterprise",
+   "Il 2 Sturmovik 1946 | 1C: Maddox Games",
+   "Il 2 Sturmovik Cliffs Of Dover | 1C: Maddox Games",
+   "Majesty 2 | 1C:InoCo"
+  ]
+ },
+ "unclassified": {
+  "button": "Sin clasificar",
+  "count": "5.643 juegos",
+  "grid": [
+   "Submarine Operators Not Actually | v1.0.6.0-0xdeadcode · 11 nov",
+   "Mudborne | Build 24649183 · 11 nov",
+   "Good Pizza Great Pizza | v5.60.0 · 11 nov",
+   "Songs Of Glimmerwick B | v1.09 · 11 nov",
+   "Verho | Build 21745390 · 11 nov",
+   "You Are Empty | Absolute Edition · 11 nov",
+   "Rhythm Animal Cafe | Build 26155069 · 11 nov",
+   "Nordic Ashes | v3.2.0 · 11 nov",
+   "Hackhub | Build 24668144 · 11 nov",
+   "Lost and Found Co a | v12.2 · 11 nov",
+   "VasterClaws 3 | v2.03 · 11 nov",
+   "ServiceIT b | v1.2.5 · 11 nov"
+  ]
+ },
+ "game_page": {
+  "key": "factorio",
+  "facts": "Sandbox, Estrategia, Gestión  ·  2016  ·  Wube Software LTD.  ·  63 versiones",
+  "title": "Factorio"
+ },
+ "seconds": 169.1
+}
