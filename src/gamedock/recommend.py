@@ -49,6 +49,15 @@ GENERIC_GENRES = frozenset({"indie", "acceso anticipado", "early access", "free 
                             "multijugador masivo", "massively multiplayer"})
 
 
+# Parent decision in the #20 review (2026-11-12), not the owner's: a marked game takes its turns in the shared list
+# (see share) only with games alike enough to it: score in its mark's weight (an identical game scores 1, more when it
+# also resembles other marks) at least this. On his catalog, with three loved Battlefields, a liked Battlefield 4 was
+# left only games 0.25-0.29 alike to it (its real look-alikes count for the loved ones, which weigh twice), such as
+# the RTS 8-Bit Invaders, and its turns put them 8th, 16th, 24th...; a liked Stardew Valley's first look-alikes are
+# 0.84-0.94 alike and keep their share. Games below it follow the shared list in score order.
+SHARE_SIMILARITY = 0.5
+
+
 class Cancelled(Exception):
     """The caller's cancel event was set while :func:`rank` ran."""
 
@@ -172,6 +181,9 @@ def share(ranked: list[dict], weights: dict[str, float]) -> list[dict]:
     Parent decision in the #14 review (2026-11-10), not the owner's: with the plain score order, a loved
     factory game filled the visible rows and the first game like the liked Stardew Valley was 28th on his
     catalog, so the "Me gusta" mark looked like it did nothing. One marked game: the order is unchanged.
+
+    #20: a reason takes turns only while its next game is alike enough to it (SHARE_SIMILARITY); what is left of
+    every reason then follows in score order, so a mark whose look-alikes the others took lifts no stranger.
     """
     queues: dict[str, list[dict]] = {}
     for row in ranked:
@@ -180,8 +192,15 @@ def share(ranked: list[dict], weights: dict[str, float]) -> list[dict]:
         return ranked
     taken = dict.fromkeys(queues, 0)
     out: list[dict] = []
-    while len(out) < len(ranked):
-        live = [reason for reason in queues if taken[reason] < len(queues[reason])]
+
+    def alike(row: dict) -> bool:
+        return row["score"] / WEIGHTS.get(row.get("reason_mark", ""), 1.0) >= SHARE_SIMILARITY
+
+    while True:
+        live = [reason for reason in queues if taken[reason] < len(queues[reason])
+                and alike(queues[reason][taken[reason]])]
+        if not live:
+            break
 
         def turn(reason: str) -> tuple:
             head = queues[reason][taken[reason]]
@@ -191,4 +210,5 @@ def share(ranked: list[dict], weights: dict[str, float]) -> list[dict]:
         reason = min(live, key=turn)
         out.append(queues[reason][taken[reason]])
         taken[reason] += 1
-    return out
+    rest = [row for reason, queue in queues.items() for row in queue[taken[reason]:]]
+    return out + sorted(rest, key=lambda r: (-r["score"], r["key"]))

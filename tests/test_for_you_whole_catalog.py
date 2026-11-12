@@ -179,3 +179,34 @@ def test_the_ranking_checks_for_cancel_while_it_runs():
         recommend.rank(candidates, {"m": ("love", item)}, cancel=Watch())
     assert 1 < len(seen) < 5000  # checked now and then, not once per game
     assert recommend.rank(candidates, {"m": ("love", item)}, 2, cancel=stop)  # an unset event changes nothing
+
+
+# ---- the share of each mark with the whole catalog -------------------------------------------------------
+
+
+def test_a_mark_left_only_barely_alike_games_takes_no_turns():
+    """#20 on a copy of his catalog: with three loved Battlefields, a liked Battlefield 4 was left only games 0.25-0.29
+    alike to it (its real look-alikes count for the loved ones, which weigh twice), such as the RTS 8-Bit Invaders,
+    and its share of the list put them 8th, 16th, 24th... A liked game of another genre keeps its share."""
+    feat = recommend.features
+    marked = {"a": ("love", feat(tags={"1": 100})),
+              "b": ("like", feat(tags={"1": 100, "3": 40})),  # like "a": its look-alikes are a's
+              "c": ("like", feat(tags={"7": 100}))}  # another genre
+    candidates = {f"a{i}": feat(tags={"1": 100, f"9{i}": 10 * i}) for i in range(1, 7)}
+    candidates |= {f"c{i}": feat(tags={"7": 100, f"6{i}": 10 * i}) for i in range(1, 3)}
+    candidates["w"] = feat(tags={"3": 100, "8": 100})  # 0.26 alike to "b", nothing to the others
+    ranked = [r["key"] for r in recommend.rank(candidates, marked)]
+    assert ranked == ["a1", "a2", "c1", "a3", "a4", "c2", "a5", "a6", "w"]  # "w" by its score, after the rest
+
+
+def test_alike_enough_counts_every_mark_a_game_resembles():
+    """Guard for the rule above: a game somewhat like all three loved games (0.41 each) scores above one quite like a
+    single one (0.61) and keeps its place in its mark's turns; judged by its single best mark it would stop them and
+    send both after the liked game's look-alikes."""
+    feat = recommend.features
+    loved = {k: ("love", feat(tags={"1": 100, t: 100})) for k, t in (("x", "2"), ("y", "3"), ("z", "4"))}
+    marked = {**loved, "s": ("like", feat(tags={"5": 100}))}
+    candidates = {"wide": feat(tags={"1": 100, "6": 140}),  # 0.41 to x, y and z
+                  "single": feat(tags={"2": 100, "7": 60}),  # 0.61 to x only
+                  "s1": feat(tags={"5": 100, "8": 10}), "s2": feat(tags={"5": 100, "8": 20})}
+    assert [r["key"] for r in recommend.rank(candidates, marked)] == ["wide", "single", "s1", "s2"]
