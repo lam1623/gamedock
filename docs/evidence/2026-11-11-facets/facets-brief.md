@@ -56,9 +56,11 @@ Scratch dir: `/home/lino/AI/personal/games/.tmp/gamedock-facets/` (the parent's 
    `original_release_date` when set and earlier, else `steam_release_date`; check a few against the store) and the
    rating (review score, then review count).
 3. **Background job**: on the first catalog open after the update and with each catalog refresh, honouring
-   `auto_refresh_catalog` as the refresh does; a full store pass at most once a week, new catalog titles matched
-   against the stored map in between; resumable after a cancel or a close (pages done are kept); progress as one line
-   in the catalog's sync bar; the grid stays usable meanwhile.
+   `auto_refresh_catalog` as the refresh does (the automatic refresh is decided in `updates.py`, lines 59-72, with
+   `catalog_max_age_hours`; hook the job where the automatic and the manual refresh both pass, inside the catalog
+   service, and ask in the handoff if that is impossible); a full store pass at most once a week, new catalog titles
+   matched against the stored map in between; resumable after a cancel or a close (pages done are kept); progress as
+   one line in the catalog's sync bar; the grid stays usable meanwhile.
 4. **Catalog UI**: «Género» and «Año» (decades) as single choices beside the sort, each entry with its count for the
    current search, the active choice on its button, «Todos» first to return; sorts «Lanzamiento: más nuevos»,
    «Lanzamiento: más antiguos» and «Mejor valorados» beside «Más recientes» and «A-Z» (parent's reading of «y eso»);
