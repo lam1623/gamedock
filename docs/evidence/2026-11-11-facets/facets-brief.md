@@ -2,6 +2,8 @@
 
 Issue: https://gitlab.arclightcraft.com/lino/gamedock/-/work_items/19 (read its description and acceptance first).
 Lino, 2026-11-11: «permita organizar el catalogo por genero ano  y eso»
+Then the parent asked whether «y eso» also meant sorting by developer or filtering by tags; Lino: «si estaru bien
+tambien» ("sí, estaría bien también"). Items 6 and 7 below come from that answer.
 
 Read `docs/evidence/2026-11-10-redesign/COMMON.md` (environment, tests, git, handoff, safety), then the rules of
 `docs/evidence/2026-11-10-wave2/WAVE.md` (copies only, no windows, his app may be open; its baseline and ownership
@@ -69,6 +71,19 @@ Scratch dir: `/home/lino/AI/personal/games/.tmp/gamedock-facets/` (the parent's 
    decide whether the filters apply inside it or are disabled while it is on, and record why.
 5. Spanish first, English parity, short labels (the toolbar must fit at 1100x740 beside the search field), the
    existing chip and combo styles, no new accent colour, every control reachable by keyboard.
+6. **Etiquetas** (his answer): choose one or more of the Steam tags the catalog's games carry, the most frequent
+   first, each with its count for the current search, findable by name (429 tags exist); a game shows when it has
+   every chosen tag, as in Steam's store. Keep per game the tags Steam weighs highest (measure how many are worth
+   keeping), names from Steam in Spanish and English.
+7. **Developer** (his answer): a sort by developer (A-Z by developer, then title); the catalog game page names the
+   developer. Developers come with `include_basic_info` (Query or GetItems): measure the bytes of each way and take
+   the lighter one.
+8. Parent's reading for 4, 6 and 7: under the release, rating and developer sorts each card shows the value it is
+   sorted by (the year, the rating, the developer) where it shows its second line today, so the order reads at a
+   glance.
+
+Priority when time runs short: 1-5 first (the classification, Género, Año, the release and rating sorts, «Sin
+clasificar»), then 6, then 7 and 8; what is left goes in the handoff.
 
 Smallest change that satisfies this; no new module, flag or guard without a failing test that needs it. Never move
 the release order of #16-#18, the marks and "Para ti" of #14, or a cover #15 already resolved.
@@ -84,10 +99,11 @@ change `artwork.py`.
    backup API): one full Query pass (at most two more during the whole work), page-order check, local matching,
    coverage (matched share, with genres, with a year), 40 random matches checked by hand against the store (at most
    60 extra Steam requests in total, at the app's pace), the 160 existing matches compared, the genre list from the
-   counts. 2. RED tests (recorded fixtures), the pass, matching and storage, GREEN. 3. `search_games` filters and
-   sorts plus the per-entry counts, GREEN. 4. The UI, GREEN, with fit tests at 1100x740, 1440x900 and 1920x1080 in both
+   counts. 2. RED tests (recorded fixtures), the pass, matching and storage, GREEN. 3. `search_games` filters
+   (genre, decade, tags) and sorts (release, rating, developer) plus the per-entry counts, GREEN. 4. The UI, GREEN, with fit tests at 1100x740, 1440x900 and 1920x1080 in both
    languages. 5. Captures over a copy of his data after a real classification pass: the toolbar with a genre and a
-   decade chosen, each menu open, a game page with genres and year, «Sin clasificar», the sync line while the pass
+   decade chosen, each menu open (Etiquetas with two tags chosen), the grid under the release and developer sorts with
+   each card's value, a game page with genres, year and developer, «Sin clasificar», the sync line while the pass
    runs; look at every capture and score it honestly. 6. Full suite through the gate, ruff, handoff, result. Stop at a
    clean commit at about five hours, whatever is left, with the handoff saying what is.
 
