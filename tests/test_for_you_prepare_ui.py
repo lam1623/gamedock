@@ -127,7 +127,8 @@ def test_closing_while_para_ti_is_ranked_stops_at_once(harness, qtbot):
 
 def test_the_app_lets_the_ui_thread_in_often(monkeypatch):
     """#20 live check on a copy of his catalog: while "Para ti" was ranked in a worker, the UI thread's longest gap
-    went from 6.6 ms to 26-32 ms at Python's default 5 ms thread switch interval, and to 15-16 ms at 1 ms."""
+    went from 6.6 ms to 26-32 ms at Python's default 5 ms thread switch interval, and to 15-16 ms at 1 ms; right after
+    a mark on a game page, up to 113 ms at 1 ms and 80 ms at 0.5 ms (cli.UI_SWITCH_INTERVAL)."""
     import sys
     from types import SimpleNamespace
 
@@ -152,6 +153,6 @@ def test_the_app_lets_the_ui_thread_in_often(monkeypatch):
     try:
         sys.setswitchinterval(0.005)
         assert cli.open_gui(SimpleNamespace()) == 0
-        assert sys.getswitchinterval() == pytest.approx(0.001)
+        assert sys.getswitchinterval() == pytest.approx(0.0005)
     finally:
         sys.setswitchinterval(before)

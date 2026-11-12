@@ -2145,29 +2145,43 @@ class CatalogService:
         return result
 
     def _rank_for_you(self, marks: dict[str, str], excluded: set[str], cancel=None) -> dict:
-        """{"ranked": the MAX_GAME_LIMIT best look-alikes (recommend.rank rows), "pending", "scored"}."""
+        """{"ranked": the MAX_GAME_LIMIT best look-alikes (recommend.rank rows), "pending", "scored"}.
+
+        The compared data of every classified game (about 22,000 on the owner's catalog) is read row by row and freed
+        game by game: freed in one go it held the interpreter 50 ms, a stall of the window each time "Para ti" was
+        prepared (#20 live check), while a loop lets the UI thread in between games.
+        """
         def check() -> None:
             if cancel is not None and cancel.is_set():
                 raise GameDockError("Cancelado")
 
-        with self.store.connect() as conn:
-            rows = conn.execute(
-                f"{self._FEATURE_SELECT} WHERE g.genres NOT IN ('', '[]') OR si.appid IS NOT NULL"
-                " OR sf.appid IS NOT NULL OR g.key IN (SELECT key FROM marks)").fetchall()
-        check()
-        found = {row["key"]: self._features(row) for row in rows}
-        check()
-        scored = sum(1 for item in found.values() if recommend.comparable(item))
-        marked = {key: (mark, found.get(key) or recommend.features()) for key, mark in marks.items()}
-        pending = sum(1 for _mark, item in marked.values() if not recommend.comparable(item))
-        if not marks:
-            return {"ranked": [], "pending": pending, "scored": scored}
-        candidates = {key: item for key, item in found.items() if key not in excluded}
+        found: dict[str, dict] = {}
+        candidates: dict[str, dict] = {}
         try:
-            ranked = recommend.rank(candidates, marked, MAX_GAME_LIMIT, cancel=cancel)
-        except recommend.Cancelled as exc:
-            raise GameDockError("Cancelado") from exc
-        return {"ranked": ranked, "pending": pending, "scored": scored}
+            with self.store.connect() as conn:
+                rows = conn.execute(
+                    f"{self._FEATURE_SELECT} WHERE g.genres NOT IN ('', '[]') OR si.appid IS NOT NULL"
+                    " OR sf.appid IS NOT NULL OR g.key IN (SELECT key FROM marks)")
+                for index, row in enumerate(rows):
+                    if index % recommend.CANCEL_EVERY == 0:
+                        check()
+                    found[row["key"]] = self._features(row)
+            check()
+            scored = sum(1 for item in found.values() if recommend.comparable(item))
+            marked = {key: (mark, found.get(key) or recommend.features()) for key, mark in marks.items()}
+            pending = sum(1 for _mark, item in marked.values() if not recommend.comparable(item))
+            if not marks:
+                return {"ranked": [], "pending": pending, "scored": scored}
+            candidates = {key: item for key, item in found.items() if key not in excluded}
+            try:
+                ranked = recommend.rank(candidates, marked, MAX_GAME_LIMIT, cancel=cancel)
+            except recommend.Cancelled as exc:
+                raise GameDockError("Cancelado") from exc
+            return {"ranked": ranked, "pending": pending, "scored": scored}
+        finally:
+            candidates.clear()  # references only: the games themselves are freed below
+            while found:  # one game at a time
+                found.popitem()
 
     def _appid_of(self, key: str) -> str:
         with self.store.connect() as conn:
