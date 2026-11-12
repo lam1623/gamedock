@@ -1,0 +1,90 @@
+{
+ "mode": "open",
+ "module": "/home/lino/AI/personal/games/apps/gamedock/src/gamedock/__init__.py",
+ "first_screen_s": 0.587,
+ "prepare": {
+  "none": true,
+  "ui_longest_gap_ms_next_1s": 28.6
+ },
+ "idle_longest_gap_ms": 28.6,
+ "open_for_you": {
+  "cards_after_s": 0.042,
+  "count": "60 para ti",
+  "ranking_took_s": 0.04,
+  "ui_longest_gap_ms": 8.8,
+  "first": [
+   "Battlefield 4™ | Como Battlefield 3™",
+   "Medal of Honor™ | Como Battlefield™ 6",
+   "Battlefield™ 1 | Como Battlefield™ V",
+   "Battlefield™ 2042 | Como Battlefield 3™",
+   "Call of Duty®: Modern Warfare® III | Como Battlefield™ 6",
+   "Day of Defeat: Source | Como Battlefield™ V",
+   "Battlefield™ Hardline | Como Battlefield 3™",
+   "Call of Duty® | Como Battlefield™ 6"
+  ]
+ },
+ "open_again": {
+  "cards_after_s": 0.044,
+  "count": "60 para ti",
+  "ranking_took_s": 0.041,
+  "ui_longest_gap_ms": 14.3,
+  "first": [
+   "Battlefield 4™ | Como Battlefield 3™",
+   "Medal of Honor™ | Como Battlefield™ 6",
+   "Battlefield™ 1 | Como Battlefield™ V",
+   "Battlefield™ 2042 | Como Battlefield 3™",
+   "Call of Duty®: Modern Warfare® III | Como Battlefield™ 6",
+   "Day of Defeat: Source | Como Battlefield™ V",
+   "Battlefield™ Hardline | Como Battlefield 3™",
+   "Call of Duty® | Como Battlefield™ 6"
+  ]
+ },
+ "after_mark": {
+  "marks": {
+   "battlefieldv": "love",
+   "battlefield3": "love",
+   "battlefield6": "love",
+   "battlefield4": "like"
+  },
+  "prepare": {
+   "none": true,
+   "ui_longest_gap_ms_next_1s": 11.2
+  },
+  "open_for_you": {
+   "cards_after_s": 0.061,
+   "count": "60 para ti",
+   "ranking_took_s": 0.056,
+   "ui_longest_gap_ms": 14.9,
+   "first": [
+    "Battlefield™ 2042 | Como Battlefield 3™",
+    "Medal of Honor™ | Como Battlefield™ 6",
+    "Battlefield™ 1 | Como Battlefield™ V",
+    "Battlefield™ Hardline | Como Battlefield 3™",
+    "Call of Duty®: Modern Warfare® III | Como Battlefield™ 6",
+    "Day of Defeat: Source | Como Battlefield™ V",
+    "Call of Duty®: Modern Warfare® 2 (2009) | Como Battlefield 3™",
+    "Call of Duty® | Como Battlefield™ 6"
+   ]
+  }
+ },
+ "calls": [
+  {
+   "start_s": 9.59,
+   "took_s": 0.04,
+   "thread": "Dummy-1",
+   "scored": 336
+  },
+  {
+   "start_s": 11.01,
+   "took_s": 0.041,
+   "thread": "Dummy-2",
+   "scored": 386
+  },
+  {
+   "start_s": 18.68,
+   "took_s": 0.056,
+   "thread": "Dummy-4",
+   "scored": 536
+  }
+ ]
+}

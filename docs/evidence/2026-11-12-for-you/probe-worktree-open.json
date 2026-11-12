@@ -1,0 +1,108 @@
+{
+ "mode": "open",
+ "module": "/home/lino/AI/personal/games/apps/worktrees/gamedock/feat-20-para-ti-whole-classified-catalog/src/gamedock/__init__.py",
+ "first_screen_s": 0.597,
+ "prepare": {
+  "started_after_s": 3.02,
+  "took_s": 0.657,
+  "thread": "Dummy-1",
+  "scored": 22047,
+  "ui_longest_gap_ms": 42.2
+ },
+ "idle_longest_gap_ms": 6.5,
+ "open_for_you": {
+  "cards_after_s": 0.019,
+  "count": "60 para ti",
+  "ranking_took_s": 0.012,
+  "ui_longest_gap_ms": 12.7,
+  "first": [
+   "Battlefield 4™ | Como Battlefield 3™",
+   "Medal of Honor™ | Como Battlefield™ 6",
+   "Battlefield™ 1 | Como Battlefield™ V",
+   "Battlefield™ 2042 | Como Battlefield 3™",
+   "Call of Duty®: Modern Warfare® III | Como Battlefield™ 6",
+   "Day of Defeat: Source | Como Battlefield™ V",
+   "Battlefield™ Hardline | Como Battlefield 3™",
+   "Call of Duty® | Como Battlefield™ 6"
+  ]
+ },
+ "open_again": {
+  "cards_after_s": 0.023,
+  "count": "60 para ti",
+  "ranking_took_s": 0.014,
+  "ui_longest_gap_ms": 6.4,
+  "first": [
+   "Battlefield 4™ | Como Battlefield 3™",
+   "Medal of Honor™ | Como Battlefield™ 6",
+   "Battlefield™ 1 | Como Battlefield™ V",
+   "Battlefield™ 2042 | Como Battlefield 3™",
+   "Call of Duty®: Modern Warfare® III | Como Battlefield™ 6",
+   "Day of Defeat: Source | Como Battlefield™ V",
+   "Battlefield™ Hardline | Como Battlefield 3™",
+   "Call of Duty® | Como Battlefield™ 6"
+  ]
+ },
+ "after_mark": {
+  "marks": {
+   "battlefieldv": "love",
+   "battlefield3": "love",
+   "battlefield6": "love",
+   "battlefield4": "like"
+  },
+  "prepare": {
+   "started_after_s": 0.02,
+   "took_s": 0.815,
+   "thread": "Dummy-5",
+   "scored": 22047,
+   "ui_longest_gap_ms": 70.9
+  },
+  "open_for_you": {
+   "cards_after_s": 0.025,
+   "count": "60 para ti",
+   "ranking_took_s": 0.015,
+   "ui_longest_gap_ms": 6.4,
+   "first": [
+    "Battlefield™ 2042 | Como Battlefield 3™",
+    "Medal of Honor™ | Como Battlefield™ 6",
+    "Battlefield™ 1 | Como Battlefield™ V",
+    "Battlefield™ Hardline | Como Battlefield 3™",
+    "Call of Duty®: Modern Warfare® III | Como Battlefield™ 6",
+    "Day of Defeat: Source | Como Battlefield™ V",
+    "8 Bit Invaders | Porque te gusta Battlefield 4™",
+    "Call of Duty®: Modern Warfare® 2 (2009) | Como Battlefield 3™"
+   ]
+  }
+ },
+ "calls": [
+  {
+   "start_s": 3.62,
+   "took_s": 0.657,
+   "thread": "Dummy-1",
+   "scored": 22047
+  },
+  {
+   "start_s": 5.28,
+   "took_s": 0.012,
+   "thread": "Dummy-2",
+   "scored": 22047
+  },
+  {
+   "start_s": 6.76,
+   "took_s": 0.014,
+   "thread": "Dummy-3",
+   "scored": 22047
+  },
+  {
+   "start_s": 7.39,
+   "took_s": 0.815,
+   "thread": "Dummy-5",
+   "scored": 22047
+  },
+  {
+   "start_s": 9.23,
+   "took_s": 0.015,
+   "thread": "Dummy-6",
+   "scored": 22047
+  }
+ ]
+}
