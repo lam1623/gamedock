@@ -49,3 +49,28 @@ Steam app, which was part of the kept ranking's stamp. Fixed (`test_covers_found
 - `PROBE_SWITCH_MS=1` (`probe-worktree-restart-switch1ms.json`): 14.7-16.1 ms, the preparation as fast
   (0.66-0.69 s against 0.70-0.84 s). The GUI now sets 1 ms (`cli.UI_SWITCH_INTERVAL`).
 - The installed build's own gap after the first screen (covers arriving): 28.6 ms with no ranking at all.
+
+## Live check on the installed builds (`live20.sh`, `probe20.py`)
+
+- `646dcaf`, his first open of the new build (fresh copy, automatic refresh on): the catalog classified itself in
+  531 s with its progress line, storing 22,045 facets and 22,045 weighted descriptions; at its end "Para ti" was
+  prepared (0.69 s, 22,047 games, UI gap 13.5 ms) and opened in 0.011 s, again in 0.019 s; restart 0.024 s.
+- `646dcaf`, a catalog classified by `6ab2948`: 22,047 games compared at once by tag order, opened in 0.007 s.
+- Two defects found there, fixed in `b189a20`: Steam's answer after "Para ti" was left was not prepared (the next
+  opening ranked again, 0.578 s; now 0.012 s), and a liked Battlefield 4 whose look-alikes the loved Battlefields
+  take put 8 barely alike games in the first 60 (`share-check-*.json`; `share_rules.py` compares the share rules).
+
+## The UI thread after a mark on a game page (`gapdiag2.sh`, `gapdiag3.sh`)
+
+Longest gap in the second after "Me gusta" on Insurgency: Sandstorm (Steam answering in the background too):
+
+| | runs | median | max |
+|---|---|---|---|
+| no ranking at all (`PROBE_NO_PREPARE`) | 5 | 28.5 ms | 55.4 ms |
+| ranking at 1 ms switch interval | 8 | 38 ms | 113.4 ms |
+| ranking at 0.5 ms | 8 | 21.0 ms | 79.6 ms |
+| ranking at 0.2 ms | 4 | 21.8 ms | 29.1 ms (the ranking up to 0.9 s) |
+
+Freeing the compared data of 22,047 games in one go took 50 ms (`feat_mem.py`); keeping it between rankings would
+hold 58 MB. The ranking now frees it game by game (the catalog page's gap while it is prepared: 7-11 ms) and the GUI
+uses 0.5 ms.

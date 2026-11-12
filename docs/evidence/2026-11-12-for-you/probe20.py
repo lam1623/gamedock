@@ -29,9 +29,12 @@ if mode == "open":
         dst.parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect((source / rel).as_uri() + "?mode=ro", uri=True) as s, sqlite3.connect(dst) as d:
             s.backup(d)
-    (state / "settings.json").write_text(json.dumps({  # no update check, no refresh: only what is measured runs
+    # no update check; the automatic refresh only with PROBE_AUTO=1 (the catalog then classifies itself on open, as
+    # on his first open of the new build), the index young enough that it is not synced
+    (state / "settings.json").write_text(json.dumps({
         "language": "es", "check_app_updates": False, "auto_apply_app_updates": False,
-        "check_game_updates": False, "auto_refresh_catalog": False}))
+        "check_game_updates": False, "auto_refresh_catalog": bool(os.environ.get("PROBE_AUTO")),
+        "catalog_max_age_hours": 720}))
 else:
     state, out, tree = (Path(a).resolve() for a in sys.argv[2:5])
 out.mkdir(parents=True, exist_ok=True)
@@ -78,6 +81,10 @@ def recorded(self, *args, **kwargs):
 
 
 CatalogService.recommend_games = recorded
+if os.environ.get("PROBE_NO_PREPARE"):  # diagnostic: the same flow without #20's background preparation
+    from gamedock.ui import catalog_games as _cg
+
+    _cg.CatalogWorkspace._prepare_for_you = lambda self: None
 app = QApplication([])
 ticks: list[float] = []
 timer = QTimer()
@@ -166,6 +173,26 @@ if not report["prepare"].get("none"):
     report["idle_longest_gap_ms"] = longest_gap(max(first_screen_at, start_prep - 1.5), start_prep)
 else:
     report["idle_longest_gap_ms"] = longest_gap(first_screen_at, time.monotonic())
+if os.environ.get("PROBE_AUTO"):  # the catalog classifies itself; the preparation follows its end
+    report["classify_started_s"] = settle(30, lambda: panel.classifying())
+    started = time.monotonic()
+    notes: list[str] = []
+
+    def watch() -> bool:
+        note = panel.findChild(QLabel, "catalogSyncNote")
+        if note is not None and note.isVisible() and note.text() and (not notes or notes[-1] != note.text()):
+            notes.append(note.text())
+        return not panel.classifying()
+
+    settle(1800, watch)
+    ended = time.monotonic()
+    report["classify_s"] = round(ended - started, 1)
+    report["classify_notes"] = notes[:2] + notes[-2:]
+    report["prepare_after_classify"] = prepared_after(ended - 1.0, 20)
+    with sqlite3.connect((state / "catalog/catalog.sqlite3").as_uri() + "?mode=ro", uri=True) as db:
+        report["db_after_classify"] = {
+            "steam_facets": db.execute("SELECT COUNT(*) FROM steam_facets").fetchone()[0],
+            "steam_items": db.execute("SELECT COUNT(*) FROM steam_items").fetchone()[0]}
 settle(1.0)
 report["open_for_you"] = open_for_you()
 window.grab().save(str(out / "para-ti.png"))
@@ -178,25 +205,38 @@ settle(20, lambda: grid_ready() and "para ti" not in count_text().casefold())
 
 if mode == "open":
     # a new mark from a game page, with "Para ti" off: the preparation follows it in the background
-    panel.search_input.setText("Battlefield 4")
-    settle(20, lambda: grid_ready() and any(panel.grid.item(r).data(covers.KEY_ROLE) == "battlefield4"
+    mark_text, mark_key = os.environ.get("PROBE_MARK", "Battlefield 4|battlefield4").split("|")
+    report["mark_key"] = mark_key
+    panel.search_input.setText(mark_text)
+    settle(20, lambda: grid_ready() and any(panel.grid.item(r).data(covers.KEY_ROLE) == mark_key
                                             for r in range(panel.grid.count())))
     item = next(panel.grid.item(r) for r in range(panel.grid.count())
-                if panel.grid.item(r).data(covers.KEY_ROLE) == "battlefield4")
+                if panel.grid.item(r).data(covers.KEY_ROLE) == mark_key)
     panel.grid.itemClicked.emit(item)
     page = panel.game_page
     settle(10, lambda: bool(page.findChildren(QPushButton, "versionRow")))
     marked_at = time.monotonic()
     page.findChild(QPushButton, "catalogLikeButton").click()
-    settle(10, lambda: catalog.marks().get("battlefield4") == "like")
-    report["after_mark"] = {"marks": catalog.marks(), "prepare": prepared_after(marked_at, 6)}
+    settle(10, lambda: catalog.marks().get(mark_key) == "like")
+    report["after_mark"] = {"marks": catalog.marks(), "prepare": prepared_after(marked_at, 6),
+                            "gap_first_1s_ms": longest_gap(marked_at, marked_at + 1.0)}
     page.findChild(QPushButton, "catalogBackButton").click()
     settle(5, grid_ready)
     panel.search_input.setText("")
-    settle(20, lambda: grid_ready() and "Battlefield 4" not in panel.search_input.text())
+    settle(20, lambda: grid_ready() and not panel.search_input.text())
     settle(1.0)
     report["after_mark"]["open_for_you"] = open_for_you()
     window.grab().save(str(out / "para-ti-after-mark.png"))
+    panel.for_you.click()  # left while Steam is asked about the new mark (its look-alikes)
+    left_at = time.monotonic()
+    report["after_mark"]["left_while_steam_answers"] = bool(getattr(panel, "_enriching", False))
+    settle(20, lambda: grid_ready() and "para ti" not in count_text().casefold())
+    settle(40, lambda: not getattr(panel, "_enriching", False))
+    answered_at = time.monotonic()
+    report["after_mark"]["steam_answered_after_s"] = round(answered_at - left_at, 2)
+    report["after_mark"]["prepare_after_steam"] = prepared_after(answered_at - 0.5, 6)
+    settle(1.0)
+    report["after_mark"]["open_after_steam"] = open_for_you()
     panel.for_you.click()
     settle(20, lambda: grid_ready() and "para ti" not in count_text().casefold())
 
