@@ -475,7 +475,7 @@ class FakeCatalog:
             marks.pop(key, None)
         return {"key": key, "mark": mark}
 
-    def recommend_games(self, *, limit: int = 30) -> dict:
+    def recommend_games(self, *, limit: int = 30, cancel=None) -> dict:
         """Every unmarked, uninstalled game is "like" the loved game (else the liked one) with the lowest key."""
         self.calls.append(("recommend_games",))
         marks = self.marks()

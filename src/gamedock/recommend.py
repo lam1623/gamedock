@@ -13,6 +13,10 @@ games it resembles enough, of the similarity times the mark's weight ("Me encant
 best sellers then orders games that are nearly as alike (at most POPULARITY_WEIGHT): the well-known one
 goes first, a clearly less alike one is never lifted above. Finally the list is shared between the marked
 games in proportion to their marks, so every mark shows near the top (see :func:`share`).
+
+#20: the catalog's classification describes every matched app, so a whole catalog (about 22,000 games on the
+owner's) is ranked at once; a catalog classified before the weights were kept compares by Steam's tag order
+(:func:`order_weights`). Ranking that many takes a moment: :func:`rank` checks a cancel event now and then.
 """
 
 from __future__ import annotations
@@ -43,6 +47,21 @@ GENERIC_TAGS = frozenset({
 })
 GENERIC_GENRES = frozenset({"indie", "acceso anticipado", "early access", "free to play", "gratuito",
                             "multijugador masivo", "massively multiplayer"})
+
+
+class Cancelled(Exception):
+    """The caller's cancel event was set while :func:`rank` ran."""
+
+
+CANCEL_EVERY = 256  # candidates between two looks at the cancel event
+
+
+def order_weights(tag_ids) -> dict[str, float]:
+    """Weights for tags known only in Steam's order, strongest first (a catalog classified before #20 kept no
+    weights): the first of n tags weighs n, the last 1. Measured on the owner's 336 described apps: Steam's
+    order is the weight order in every one."""
+    ids = [str(tag) for tag in tag_ids if str(tag)]
+    return {tag: float(len(ids) - index) for index, tag in enumerate(ids)}
 
 
 def features(*, tags: dict | None = None, genres=(), developers=(), publishers=(),
@@ -111,16 +130,20 @@ def similarity(a: dict, b: dict) -> float:
     return min(1.0, base)
 
 
-def rank(candidates: dict[str, dict], marked: dict[str, tuple[str, dict]], limit: int | None = None) -> list[dict]:
+def rank(candidates: dict[str, dict], marked: dict[str, tuple[str, dict]], limit: int | None = None,
+         cancel=None) -> list[dict]:
     """Candidates that resemble a marked game, best first: [{"key", "score", "reason_key", "reason_mark"}].
 
     ``marked`` maps a game key to ``(mark, features)``; marked games are never candidates. Ties are broken
-    by key so the order is stable.
+    by key so the order is stable. ``cancel`` (an event) is looked at every CANCEL_EVERY candidates; once it
+    is set, :class:`Cancelled` is raised.
     """
     sources = [(key, mark, item) for key, (mark, item) in sorted(marked.items())
                if mark in WEIGHTS and comparable(item)]
     out = []
-    for key, item in candidates.items():
+    for index, (key, item) in enumerate(candidates.items()):
+        if cancel is not None and index % CANCEL_EVERY == 0 and cancel.is_set():
+            raise Cancelled
         if key in marked or not comparable(item):
             continue
         score = 0.0

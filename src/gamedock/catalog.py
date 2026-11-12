@@ -510,6 +510,9 @@ class CatalogService:
         self._games_lock = threading.Lock()
         self._games_ready = False
         self._library: list[dict] = []
+        # #20: "Para ti" ranked once and kept until what it compares changes; one ranking at a time
+        self._for_you_lock = threading.Lock()
+        self._for_you_cache: tuple[tuple, dict] | None = None
 
     # ---- robots -------------------------------------------------------------------------
 
@@ -2041,10 +2044,12 @@ class CatalogService:
 
     _FEATURE_SELECT = (
         "SELECT g.key, g.title, g.genres, COALESCE(NULLIF(g.art_appid, ''), sm.appid, '') AS appid,"
-        " si.tags, si.developers, si.publishers, sr.position FROM games g"
+        " si.tags, si.developers, si.publishers, sr.position, sf.tags AS facet_tags,"
+        " sf.developers AS facet_developers FROM games g"
         " LEFT JOIN steam_matches sm ON sm.key = g.key AND sm.appid != ''"
         " LEFT JOIN steam_items si ON si.appid = COALESCE(NULLIF(g.art_appid, ''), sm.appid)"
         " LEFT JOIN steam_rank sr ON sr.appid = COALESCE(NULLIF(g.art_appid, ''), sm.appid)"
+        " LEFT JOIN steam_facets sf ON sf.appid = CAST(COALESCE(NULLIF(g.art_appid, ''), sm.appid) AS INTEGER)"
     )
 
     @staticmethod
@@ -2053,13 +2058,29 @@ class CatalogService:
             tags = json.loads(row["tags"]) if row["tags"] else {}
         except ValueError:
             tags = {}
+        if not (isinstance(tags, dict) and tags) and row["facet_tags"]:
+            # #20: classified before the weights were kept: Steam's order (strongest first) stands for them
+            tags = recommend.order_weights(row["facet_tags"].strip(",").split(","))
         position = row["position"]
         # first in the store's best sellers for a marked game's tags = 1, the last of a page near 0
         popularity = 1.0 - position / steam_store.QUERY_COUNT if isinstance(position, int) else 0.0
+        developers = _json_strings(row["developers"] or "[]") or _json_strings(row["facet_developers"] or "[]")
         return recommend.features(
             tags=tags if isinstance(tags, dict) else {}, genres=_json_strings(row["genres"]),
-            developers=_json_strings(row["developers"] or "[]"), publishers=_json_strings(row["publishers"] or "[]"),
-            popularity=popularity)
+            developers=developers, publishers=_json_strings(row["publishers"] or "[]"), popularity=popularity)
+
+    @staticmethod
+    def _for_you_stamp(conn) -> tuple:
+        """What a ranking compares besides the marks and the library, in a few counts: the stored Steam
+        descriptions and best-seller places (another service of the catalog, such as the update check's refresh,
+        writes them too). Covers found while browsing record a game's Steam app and store matches, which change
+        nothing compared (an app is compared once described), so they are left out: counted, they made every
+        opening of "Para ti" rank again (#20 live check). A game newly matched to an app described for another one
+        is seen with the next description."""
+        return tuple(conn.execute(
+            "SELECT (SELECT COUNT(*) || ':' || COALESCE(MAX(tried), 0) FROM steam_items),"
+            " (SELECT COUNT(*) || ':' || COALESCE(MAX(tried), 0) FROM steam_facets),"
+            " (SELECT COUNT(*) || ':' || COALESCE(MAX(tried), 0) FROM steam_rank)").fetchone())
 
     def _installed_keys(self) -> set[str]:
         """Catalog keys of the library records given to set_library: their source key, else the key of
@@ -2077,7 +2098,7 @@ class CatalogService:
                     keys.add(key)
         return keys
 
-    def recommend_games(self, *, limit: int = 30) -> dict:
+    def recommend_games(self, *, limit: int = 30, cancel=None) -> dict:
         """"Para ti": catalog games like the marked ones, best first. Local only (no network).
 
         A look-alike's place in the store's best sellers orders near-equals (recommend.POPULARITY_WEIGHT).
@@ -2085,24 +2106,26 @@ class CatalogService:
         "marked": int, "pending": int, "scored": int}: ``pending`` counts marked games with nothing to
         compare yet (enrich_recommendations fetches it), ``scored`` the catalog games that have data to
         compare (the recommender's coverage). Installed and marked games are never items.
+
+        #20: every classified game is compared (its tag weights from the classification, else Steam's tag
+        order). The ranking is kept until a mark, the library or the stored Steam data changes, so opening
+        "Para ti" again ranks nothing; one ranking runs at a time and a second caller gets the first one's.
+        ``cancel`` (an event) stops a ranking under way with ``GameDockError("Cancelado")``.
         """
         limit = max(1, min(int(limit), MAX_GAME_LIMIT))
         self._ensure_games()
-        marks = self.marks()
-        with self.store.connect() as conn:
-            rows = conn.execute(
-                f"{self._FEATURE_SELECT} WHERE g.genres NOT IN ('', '[]') OR si.appid IS NOT NULL"
-                " OR g.key IN (SELECT key FROM marks)").fetchall()
-        found = {row["key"]: (row, self._features(row)) for row in rows}
-        scored = sum(1 for _row, item in found.values() if recommend.comparable(item))
-        marked = {key: (mark, found[key][1] if key in found else recommend.features()) for key, mark in marks.items()}
-        pending = sum(1 for _mark, item in marked.values() if not recommend.comparable(item))
-        result = {"items": [], "marked": len(marks), "pending": pending, "scored": scored}
-        if not marks:
-            return result
-        excluded = self._installed_keys() | set(marks)
-        candidates = {key: item for key, (_row, item) in found.items() if key not in excluded}
-        ranked = recommend.rank(candidates, marked, limit)
+        with self._for_you_lock:
+            marks = self.marks()
+            excluded = self._installed_keys() | set(marks)
+            with self.store.connect() as conn:
+                depends = (tuple(sorted(marks.items())), frozenset(excluded), self._for_you_stamp(conn))
+            if self._for_you_cache is not None and self._for_you_cache[0] == depends:
+                ranking = self._for_you_cache[1]
+            else:
+                ranking = self._rank_for_you(marks, excluded, cancel)
+                self._for_you_cache = (depends, ranking)
+        result = {"items": [], "marked": len(marks), "pending": ranking["pending"], "scored": ranking["scored"]}
+        ranked = ranking["ranked"][:limit]
         if not ranked:
             return result
         keys = [r["key"] for r in ranked]
@@ -2120,6 +2143,31 @@ class CatalogService:
                                     "reason_title": titles.get(entry["reason_key"], ""),
                                     "reason_mark": entry["reason_mark"], "score": entry["score"]})
         return result
+
+    def _rank_for_you(self, marks: dict[str, str], excluded: set[str], cancel=None) -> dict:
+        """{"ranked": the MAX_GAME_LIMIT best look-alikes (recommend.rank rows), "pending", "scored"}."""
+        def check() -> None:
+            if cancel is not None and cancel.is_set():
+                raise GameDockError("Cancelado")
+
+        with self.store.connect() as conn:
+            rows = conn.execute(
+                f"{self._FEATURE_SELECT} WHERE g.genres NOT IN ('', '[]') OR si.appid IS NOT NULL"
+                " OR sf.appid IS NOT NULL OR g.key IN (SELECT key FROM marks)").fetchall()
+        check()
+        found = {row["key"]: self._features(row) for row in rows}
+        check()
+        scored = sum(1 for item in found.values() if recommend.comparable(item))
+        marked = {key: (mark, found.get(key) or recommend.features()) for key, mark in marks.items()}
+        pending = sum(1 for _mark, item in marked.values() if not recommend.comparable(item))
+        if not marks:
+            return {"ranked": [], "pending": pending, "scored": scored}
+        candidates = {key: item for key, item in found.items() if key not in excluded}
+        try:
+            ranked = recommend.rank(candidates, marked, MAX_GAME_LIMIT, cancel=cancel)
+        except recommend.Cancelled as exc:
+            raise GameDockError("Cancelado") from exc
+        return {"ranked": ranked, "pending": pending, "scored": scored}
 
     def _appid_of(self, key: str) -> str:
         with self.store.connect() as conn:
@@ -2354,6 +2402,13 @@ class CatalogService:
                 " developer=excluded.developer, developers=excluded.developers, released=excluded.released,"
                 " score=excluded.score, percent=excluded.percent, reviews=excluded.reviews, tried=excluded.tried",
                 rows)
+        # #20: the same answer carries what "Para ti" compares (tag weights, studios): kept as the enrichment
+        # keeps it, so every classified game is compared without asking Steam again
+        described = {appid: {"tags": item.get("weights") or {}, "developers": item.get("developers") or [],
+                             "publishers": item.get("publishers") or []}
+                     for appid, item in found.items() if appid in batch and item.get("weights")}
+        if described:
+            self._save_steam_items(described, stamp)
 
     def classify(self, progress=None, cancel=None) -> dict:
         """Classify the catalog by Steam's genres, tags, first release, rating and developer (run it in a worker).

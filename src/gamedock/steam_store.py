@@ -498,9 +498,10 @@ class SteamStore:
                 "ids": len(response.get("ids") or [])}
 
     def facets(self, appids, cancel=None) -> dict[str, dict]:
-        """{appid: {"tags": [tagid], "developers": [str], "released": int, "score", "percent", "reviews"}} of
-        at most FACET_COUNT apps (one GetItems request): Steam's TAG_COUNT strongest tags in its order, the
-        studios, the first release and the review summary (score 0-9, % positive, count)."""
+        """{appid: {"tags": [tagid], "weights": {tagid: weight}, "developers": [str], "publishers": [str],
+        "released": int, "score", "percent", "reviews"}} of at most FACET_COUNT apps (one GetItems request):
+        Steam's TAG_COUNT strongest tags in its order with their vote weights (what "Para ti" compares, #20),
+        the studios, the first release and the review summary (score 0-9, % positive, count)."""
         ids = list(dict.fromkeys(valid_appid(a) for a in appids))[:FACET_COUNT]
         if not ids:
             return {}
@@ -519,7 +520,8 @@ class SteamStore:
                 continue
             item = self._described(entry)
             if item["id"] in ids:
-                out[item["id"]] = {"tags": list(item["tags"]), "developers": item["developers"],
+                out[item["id"]] = {"tags": list(item["tags"]), "weights": dict(item["tags"]),
+                                   "developers": item["developers"], "publishers": item["publishers"],
                                    "released": first_release(entry.get("release")), **_reviews(entry)}
         return out
 
