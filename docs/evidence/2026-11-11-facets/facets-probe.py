@@ -186,9 +186,207 @@ def copy_catalog() -> Path:
     return dst
 
 
+def _stamp(text: str) -> int:
+    try:
+        from datetime import datetime
+        return int(datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp())
+    except (TypeError, ValueError):
+        return 0
+
+
+def released(item: dict) -> int:
+    """Earliest release timestamp the store gives (0 when none). An app that left early access without an original
+    date only says when it left (VOID/BREAKER: 2026, in early access since 2023): its first release is unknown."""
+    release = item.get("release") or {}
+    originals = [release.get(k) for k in ("original_release_date", "original_steam_release_date")]
+    originals = [int(v) for v in originals if isinstance(v, int) and v > 0]
+    if release.get("release_from_early_access_date") and not originals:
+        return 0
+    values = originals + [v for v in [release.get("steam_release_date")] if isinstance(v, int) and v > 0]
+    return min(values) if values else 0
+
+
+def load_apps(name: str) -> list[dict]:
+    apps = []
+    with (SCRATCH / f"pass-{name}.jsonl").open() as fh:
+        for line in fh:
+            item = json.loads(line)
+            reviews = ((item.get("reviews") or {}).get("summary_filtered") or {})
+            apps.append({"appid": str(item["appid"]), "name": " ".join(str(item.get("name") or "").split()),
+                         "released": released(item), "reviews": int(reviews.get("review_count") or 0),
+                         "score": int(reviews.get("review_score") or 0),
+                         "percent": int(reviews.get("percent_positive") or 0),
+                         "tags": [t["tagid"] for t in item.get("tags") or []],
+                         "weights": [t["weight"] for t in item.get("tags") or []]})
+    return apps
+
+
+def catalog_games(path: Path) -> list[dict]:
+    conn = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute(
+        "SELECT g.key, g.title, g.art_appid, g.genres, g.release_date, e.edition,"
+        " (SELECT MIN(lastmod) FROM entries x WHERE x.game_key = g.key AND x.lastmod != '') AS first_page"
+        " FROM games g LEFT JOIN entries e ON e.id = g.latest_entry").fetchall()
+    matches = {r["key"]: (r["appid"], r["name"], r["tried"]) for r in conn.execute("SELECT * FROM steam_matches")}
+    out = []
+    for r in rows:
+        sm = matches.get(r["key"])
+        out.append({"key": r["key"], "title": r["title"], "edition": r["edition"] or "", "art_appid": r["art_appid"],
+                    "first_page": _stamp(r["first_page"] or ""), "search_appid": sm[0] if sm else None,
+                    "search_name": sm[1] if sm else None, "genres": r["genres"], "release_date": r["release_date"]})
+    conn.close()
+    return out
+
+
+def local_match(index: dict, pindex: dict, title: str, edition: str, first_page: int):
+    """(app or None, how): steam_store.match's three tests over every app, evidence for several apps."""
+    key = catalog_titles.game_key(title)
+    if not key:
+        return None, "no_key"
+    with_edition = catalog_titles.game_key(f"{title} {edition}") if edition else ""
+    pool = {a["appid"]: a for a in index.get(key, []) + (index.get(with_edition, []) if with_edition else [])
+            + pindex.get(key, [])}
+    usable = [a for a in pool.values() if steam_store._names_the_game(a["name"], title)]
+    for how, test in (("exact", lambda a: catalog_titles.game_key(a["name"]) == key),
+                      ("edition", lambda a: bool(with_edition) and catalog_titles.game_key(a["name"]) == with_edition),
+                      ("parsed", lambda a: catalog_titles.parse_title(a["name"])["key"] == key)):
+        hits = [a for a in usable if test(a)]
+        if len(hits) == 1:
+            return hits[0], how
+        if len(hits) > 1:
+            # an app released after the game's first catalog page cannot be it (unknown release: kept)
+            before = [a for a in hits if not (a["released"] and first_page and a["released"] > first_page)]
+            if len(before) == 1:
+                return before[0], f"{how}_release"
+            pool2 = sorted(before or hits, key=lambda a: -a["reviews"])
+            if pool2[0]["reviews"] >= 5 * max(1, pool2[1]["reviews"]):
+                return pool2[0], f"{how}_reviews"
+            return None, f"{how}_ambiguous"
+    return None, "none"
+
+
+def match_step(name: str) -> None:
+    t0 = time.monotonic()
+    apps = load_apps(name)
+    index: dict[str, list] = {}
+    pindex: dict[str, list] = {}
+    for app in apps:
+        index.setdefault(catalog_titles.game_key(app["name"]), []).append(app)
+        pkey = catalog_titles.parse_title(app["name"])["key"]
+        pindex.setdefault(pkey, []).append(app)
+    built = time.monotonic() - t0
+    games = catalog_games(copy_catalog())
+    hows = Counter()
+    results = {}
+    for game in games:
+        app, how = local_match(index, pindex, game["title"], game["edition"], game["first_page"])
+        hows[how] += 1
+        results[game["key"]] = (app, how)
+    matched = {k: a for k, (a, _h) in results.items() if a}
+    # the games already matched by store search keep their appid: compare
+    searched = [g for g in games if g["search_appid"]]
+    agree = [g for g in searched if matched.get(g["key"]) and matched[g["key"]]["appid"] == g["search_appid"]]
+    differ = [{"key": g["key"], "title": g["title"], "search": [g["search_appid"], g["search_name"]],
+               "local": [matched[g["key"]]["appid"], matched[g["key"]]["name"]], "how": results[g["key"]][1]}
+              for g in searched if matched.get(g["key"]) and matched[g["key"]]["appid"] != g["search_appid"]]
+    local_none = [{"key": g["key"], "title": g["title"], "search": [g["search_appid"], g["search_name"]],
+                   "how": results[g["key"]][1]} for g in searched if not matched.get(g["key"])]
+    negatives = [g for g in games if g["search_appid"] == ""]
+    neg_found = [g["key"] for g in negatives if matched.get(g["key"])]
+    art = [g for g in games if g["art_appid"]]
+    art_differ = [{"key": g["key"], "art": g["art_appid"], "local": matched[g["key"]]["appid"]}
+                  for g in art if matched.get(g["key"]) and matched[g["key"]]["appid"] != g["art_appid"]]
+    # coverage: with the search matches kept, plus art ids
+    final = {}
+    by_id = {a["appid"]: a for a in apps}
+    for g in games:
+        appid = g["art_appid"] or g["search_appid"] or (matched[g["key"]]["appid"] if g["key"] in matched else "")
+        if appid:
+            final[g["key"]] = by_id.get(appid)
+    with_app = len(final)
+    with_data = sum(1 for a in final.values() if a)
+    with_year = sum(1 for a in final.values() if a and a["released"])
+    with_tags = sum(1 for a in final.values() if a and a["tags"])
+    # tag counts over the matched catalog games (genre list from the counts)
+    names_es = {t["tagid"]: t["name"] for t in json.loads((SCRATCH / "tags-spanish.json").read_text())}
+    names_en = {t["tagid"]: t["name"] for t in json.loads((SCRATCH / "tags-english.json").read_text())}
+    counts = {k: Counter() for k in (5, 10, 15, 20)}
+    tags_per_app = Counter()
+    for a in final.values():
+        if not a:
+            continue
+        tags_per_app[len(a["tags"])] += 1
+        for k in counts:
+            counts[k].update(a["tags"][:k])
+    top20 = counts[20].most_common(60)
+    tag_table = [{"tagid": t, "es": names_es.get(t, ""), "en": names_en.get(t, ""), "games_top20": n,
+                  "games_top5": counts[5][t], "games_top10": counts[10][t], "games_top15": counts[15][t]}
+                 for t, n in top20]
+    distinct = {k: len(c) for k, c in counts.items()}
+    years = Counter()
+    for a in final.values():
+        if a and a["released"]:
+            years[time.gmtime(a["released"]).tm_year // 10 * 10] += 1
+    random.seed(19)
+    sample_keys = random.sample(sorted(k for k in matched if not any(g["key"] == k and g["search_appid"]
+                                                                      for g in searched)), 40)
+    sample = [{"key": k, "title": next(g["title"] for g in games if g["key"] == k),
+               "appid": matched[k]["appid"], "name": matched[k]["name"], "how": results[k][1],
+               "released": matched[k]["released"]} for k in sample_keys]
+    (SCRATCH / f"match-{name}.json").write_text(json.dumps(
+        {k: [a["appid"], a["name"], h] for k, (a, h) in results.items() if a}, ensure_ascii=False))
+    out = {"apps": len(apps), "index_seconds": round(built, 1), "games": len(games), "matched_local": len(matched),
+           "how": dict(hows.most_common()), "searched": len(searched), "search_agree": len(agree),
+           "search_differ": differ, "search_local_none": local_none,
+           "search_negatives": len(negatives), "negatives_found_locally": len(neg_found),
+           "art_appids": len(art), "art_differ": art_differ,
+           "coverage": {"with_appid": with_app, "share": round(with_app / len(games), 4), "with_store_data": with_data,
+                        "with_year": with_year, "with_tags": with_tags},
+           "tags_per_app": dict(sorted(tags_per_app.items())), "distinct_tags": distinct,
+           "decades": dict(sorted(years.items())), "tags_top60": tag_table, "sample40": sample,
+           "seconds": round(time.monotonic() - t0, 1)}
+    save(f"match_{name}", out)
+    print(json.dumps({k: v for k, v in out.items() if k not in ("tags_top60", "sample40")}, ensure_ascii=False,
+                     indent=1)[:8000])
+
+
+def check_step(name: str) -> None:
+    """The 40 sampled local matches against the store's own search (steam_store.match on its answer), and the
+    year of the first 8 against appdetails; at most 60 requests."""
+    data = json.loads(OUT.read_text())[f"match_{name}"]
+    store = steam_store.SteamStore()
+    rows = []
+    for item in data["sample40"]:
+        try:
+            found = steam_store.match(store.search(item["title"]), item["title"])
+        except Exception as exc:  # noqa: BLE001 - a probe reports any failure
+            found = {"id": "error", "name": repr(exc)}
+        rows.append({**item, "search": [found["id"], found["name"]] if found else None,
+                     "agree": bool(found) and found["id"] == item["appid"],
+                     "year_local": time.gmtime(item["released"]).tm_year if item["released"] else None})
+    for row in rows[:8] + [{"appid": d["search"][0], "title": d["title"], "released": 0}
+                           for d in data["search_differ"]] + [
+                               {"appid": d["local"][0], "title": d["title"], "released": 0}
+                               for d in data["search_differ"]]:
+        if store.requests >= 60:
+            break
+        try:
+            details = store.appdetails(row["appid"])
+            row["store_release_date"] = details.get("release_date", "")
+        except Exception as exc:  # noqa: BLE001
+            row["store_release_date"] = repr(exc)
+        if row not in rows:
+            rows.append(row)
+    out = {"requests": store.requests, "agree": sum(1 for r in rows if r.get("agree")),
+           "search_none": sum(1 for r in rows[:40] if r.get("search") is None), "rows": rows}
+    save(f"check_{name}", out)
+    print(json.dumps(out, ensure_ascii=False, indent=1)[:12000])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("step", choices=("explore", "pass", "copy"))
+    parser.add_argument("step", choices=("explore", "pass", "copy", "match", "check"))
     parser.add_argument("--name", default="a")
     parser.add_argument("--sort", type=int, default=None)
     parser.add_argument("--count", type=int, default=1000)
@@ -200,6 +398,10 @@ def main() -> None:
         run_pass(args.name, args.sort, args.count, FACETS)
     elif args.step == "copy":
         print(copy_catalog())
+    elif args.step == "match":
+        match_step(args.name)
+    elif args.step == "check":
+        check_step(args.name)
 
 
 if __name__ == "__main__":
