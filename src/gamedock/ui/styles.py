@@ -166,6 +166,11 @@ QCheckBox::indicator {{
     background: {t.SURFACE};
 }}
 QCheckBox::indicator:checked {{ background: {t.TEXT}; border-color: {t.TEXT}; }}
+QTreeView::indicator {{
+    width: 16px; height: 16px; border: 1px solid {t.TEXT_3}; border-radius: 4px;
+    background: {t.SURFACE};
+}}
+QTreeView::indicator:checked {{ background: {t.TEXT}; border-color: {t.TEXT}; }}
 QCheckBox:focus {{ color: {t.TEXT}; }}
 QCheckBox:disabled {{ color: {t.TEXT_3}; }}
 QTabWidget::pane {{ border: 1px solid {t.LINE_STRONG}; border-radius: {t.RADIUS_M}px; top: -1px; }}

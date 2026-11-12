@@ -443,3 +443,34 @@ def test_a_classification_started_elsewhere_shows_its_progress_and_rereads_the_g
     qtbot.waitUntil(lambda: not note.isVisible(), timeout=3000)
     qtbot.waitUntil(lambda: len(h.catalog.facet_calls) > before, timeout=3000)  # games and counts read again
     assert h.catalog.classify_calls == 0
+
+
+def test_unchecked_tags_show_their_box(qtbot):
+    """Parent's review of #19 (the child's request): the tag picker's unchecked boxes were invisible on the
+    app's stylesheet, which styled only QCheckBox indicators."""
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
+
+    from gamedock.ui import styles
+    from gamedock.ui import tokens as t
+
+    tree = QTreeWidget()
+    tree.setStyleSheet(styles.STYLE_SHEET)
+    tree.setHeaderHidden(True)
+    tree.resize(240, 80)
+    item = QTreeWidgetItem(["Supervivencia"])
+    item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+    item.setCheckState(0, Qt.CheckState.Unchecked)
+    tree.addTopLevelItem(item)
+    qtbot.addWidget(tree)
+    tree.show()
+    qtbot.waitExposed(tree)
+    rect = tree.visualItemRect(item)
+    image = tree.viewport().grab().toImage()
+    edge = QColor(t.TEXT_3)
+    near = 0
+    for x in range(rect.left(), rect.left() + 40):
+        for y in range(rect.top(), rect.bottom() + 1):
+            c = image.pixelColor(x, y)
+            near += abs(c.red() - edge.red()) + abs(c.green() - edge.green()) + abs(c.blue() - edge.blue()) <= 24
+    assert near >= 20, near
