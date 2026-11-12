@@ -1402,14 +1402,15 @@ class CatalogService:
         narrows the genre counts, not the decade ones); tag counts follow every choice, the chosen tags
         included, so each says how many games stay when it is added. Returns {"total", "genres": [{"id",
         "es", "en", "count"}] most games first, "decades": [{"id", "count"}] newest first, "tags": [{"id", "es",
-        "en", "count"}] most games first, "unclassified": {"genre", "decade"}} (Sin clasificar: no menu genre;
-        no year). Entries without games are left out.
+        "en", "count"}] most games first, "unclassified": {"genre", "decade"} (Sin clasificar: no menu genre;
+        no year), "any": {"genre", "decade"} («Todos»)}. Entries without games are left out.
         """
         if filter not in FILTERS:
             raise GameDockError(f"Filtro no válido: {filter}")
         genre, decade, chosen = self._check_facets(genre, decade, tags)
         self._ensure_games()
-        empty = {"total": 0, "genres": [], "decades": [], "tags": [], "unclassified": {"genre": 0, "decade": 0}}
+        empty = {"total": 0, "genres": [], "decades": [], "tags": [], "unclassified": {"genre": 0, "decade": 0},
+                 "any": {"genre": 0, "decade": 0}}
         where_args = self._game_where(query, filter, self._library_state())
         if where_args is None:
             return empty
@@ -1423,6 +1424,7 @@ class CatalogService:
         decade_counts: dict[str, int] = {}
         tag_counts: dict[str, int] = {}
         loose = {"genre": 0, "decade": 0}
+        every = {"genre": 0, "decade": 0}  # «Todos»: the games each choice offers before it is made
         total = 0
         for row in rows:
             ids = _tag_ids(row["tags"])
@@ -1434,10 +1436,12 @@ class CatalogService:
             in_decade = not decade or decade == own_decade
             in_tags = wanted <= have
             if in_decade and in_tags:
+                every["genre"] += 1
                 for tag in genres:
                     genre_counts[tag] = genre_counts.get(tag, 0) + 1
                 loose["genre"] += not genres
             if in_genre and in_tags:
+                every["decade"] += 1
                 if year:
                     decade_counts[own_decade] = decade_counts.get(own_decade, 0) + 1
                 else:
@@ -1460,6 +1464,7 @@ class CatalogService:
             "tags": sorted((entry(t, n) for t, n in tag_counts.items() if t in names or t in wanted),
                            key=lambda e: (-e["count"], e["es"].casefold())),
             "unclassified": loose,
+            "any": every,
         }
 
     def _version(self, row) -> dict:

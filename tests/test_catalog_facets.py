@@ -391,6 +391,7 @@ def test_counts_follow_the_search_and_the_other_choices(classified):
     assert "492" not in genres  # Indie is not a genre
     assert counts["genres"] == sorted(counts["genres"], key=lambda g: -g["count"])  # most games first
     assert counts["unclassified"] == {"genre": 2, "decade": 2}
+    assert counts["any"] == {"genre": len(SLUGS), "decade": len(SLUGS)} and counts["total"] == len(SLUGS)
     assert [d["id"] for d in counts["decades"]] == ["2020", "2010"]
     assert {d["id"]: d["count"] for d in counts["decades"]} == {"2020": 3, "2010": 5}
     tags = {t["id"]: t for t in counts["tags"]}
@@ -400,6 +401,7 @@ def test_counts_follow_the_search_and_the_other_choices(classified):
     narrowed = classified.facets("", decade="2020")
     assert {g["id"]: g["count"] for g in narrowed["genres"]}.get("599") == 1
     assert {d["id"]: d["count"] for d in narrowed["decades"]} == {"2020": 3, "2010": 5}
+    assert narrowed["any"] == {"genre": 3, "decade": len(SLUGS)} and narrowed["total"] == 3
     assert classified.facets("hollow")["total"] == 1
     assert {t["id"] for t in classified.facets("", tags=["7332"])["tags"]} >= {"7332", "1695", "599"}
 

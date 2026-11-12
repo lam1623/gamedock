@@ -10,13 +10,22 @@ a private pool; answers for a search or a page the reader has left are dropped b
 from __future__ import annotations
 
 import threading
+import unicodedata
 from collections import deque
 from collections.abc import Callable
 from typing import Any
 
 import shiboken6
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QFont, QFontMetrics, QIcon, QKeySequence, QShortcut
+from PySide6.QtGui import (
+    QActionGroup,
+    QDesktopServices,
+    QFont,
+    QFontMetrics,
+    QIcon,
+    QKeySequence,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
     QBoxLayout,
     QButtonGroup,
@@ -25,7 +34,9 @@ from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
+    QLineEdit,
     QListWidgetItem,
     QMenu,
     QProgressBar,
@@ -33,6 +44,10 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QStackedWidget,
+    QStyle,
+    QStyleOptionComboBox,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -60,6 +75,9 @@ ART_RUNNING = 4  # cards asked at once; Steam's store pace still bounds the sear
 PAD_X = 40
 SEARCH_DELAY_MS = 250
 PAGE_POLL_MS = 400  # while a page's Steam art loads, cached pieces are shown at this pace
+# #19: the classification starts this long after the first results of a session, so the grid comes first
+CLASSIFY_DELAY_MS = 2000
+FACET_SORTS = ("newest", "oldest", "rating", "developer")
 # mirror labels that say nothing about the mirror (every link on the source's pages is "Download Here")
 _GENERIC_LINK_TEXT = frozenset({"", "download", "download here", "descargar", "descarga", "click here", "here",
                                 "link", "mirror"})
@@ -599,12 +617,21 @@ class GamePageView(QScrollArea):
         self.cover.set_cover(page.get("cover_path", ""), title)
         self._sync_cover()
         facts = []
+        genre_tags = page.get("genre_tags") or []  # #19: the stored facets, before the details are read
         genres = page.get("genres") or []
-        if genres:
+        if genre_tags:
+            name = "en" if self.ws.language == "en" else "es"
+            facts.append(", ".join(g.get(name) or g.get("es", "") for g in genre_tags[:3]))
+        elif genres:
             facts.append(", ".join(genres[:3]))
         release = text.short_date(page.get("release_date", ""))
-        if release:
+        if page.get("year"):
+            facts.append(str(page["year"]))
+        elif release:
             facts.append(f"{release} {page['release_date'][:4]}")
+        developers = page.get("developers") or []
+        if developers:
+            facts.append(", ".join(developers[:2]))
         versions = page.get("versions")
         count = len(versions) if isinstance(versions, list) else int(versions or 0)
         if count:
@@ -931,6 +958,161 @@ class GamePageView(QScrollArea):
             self.ws.open_url(QUrl(url))
 
 
+class SortCombo(QComboBox):
+    """The sort menu, as wide as its current entry: the longest («Lanzamiento: más antiguos») would take the
+    search field's room at 1100 px. The popup lists every entry whole."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.currentIndexChanged.connect(self.updateGeometry)
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt override
+        hint = super().sizeHint()
+        option = QStyleOptionComboBox()
+        self.initStyleOption(option)
+        icon = self.iconSize().width() + 6 if not self.itemIcon(self.currentIndex()).isNull() else 0
+        content = QSize(self.fontMetrics().horizontalAdvance(self.currentText()) + icon, hint.height())
+        width = self.style().sizeFromContents(QStyle.ContentsType.CT_ComboBox, option, content, self).width()
+        return QSize(max(width, 80), hint.height())
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt override
+        return self.sizeHint()
+
+    def showPopup(self) -> None:  # noqa: N802 - Qt override
+        widest = max((self.fontMetrics().horizontalAdvance(self.itemText(i)) for i in range(self.count())),
+                     default=0)
+        self.view().setMinimumWidth(widest + self.iconSize().width() + 48)
+        super().showPopup()
+
+
+def _folded(text: str) -> str:
+    """Casefolded text without accents, so «simulacion» finds «Simulación»."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(c))
+
+
+class TagPicker(QFrame):
+    """«Etiquetas»: Steam's tags the catalog's games carry, the most frequent first with their counts, findable
+    by name; checking several keeps the games that carry every one (as Steam's store does)."""
+
+    changed = Signal(list)
+    SHOWN = 300  # rows listed at once; the find field reaches the rest
+
+    def __init__(self, text: CatalogText, parent: QWidget) -> None:
+        super().__init__(parent, Qt.WindowType.Popup)
+        self.setObjectName("catalogTagPicker")
+        self.text = text
+        self._tags: list[dict] = []
+        self._chosen: list[str] = []
+        self._names: dict[str, str] = {}
+        self.setFrameShape(QFrame.Shape.StyledPanel)
+        self.setStyleSheet(f"QFrame#catalogTagPicker {{ background: {t.ELEVATED}; border: 1px solid {t.LINE_STRONG};"
+                           f" border-radius: {t.RADIUS_M}px; }}")
+        box = QVBoxLayout(self)
+        box.setContentsMargins(10, 10, 10, 10)
+        box.setSpacing(8)
+        self.find = QLineEdit()
+        self.find.setObjectName("catalogTagFind")
+        self.find.setPlaceholderText(text("facet.tags.find"))
+        self.find.setAccessibleName(text("facet.tags.find"))
+        self.find.setClearButtonEnabled(True)
+        self.find.textChanged.connect(self._fill)
+        box.addWidget(self.find)
+        self.list = QTreeWidget()
+        self.list.setObjectName("catalogTagList")
+        self.list.setAccessibleName(text("facet.tags.name"))
+        self.list.setHeaderHidden(True)
+        self.list.setColumnCount(2)
+        self.list.setRootIsDecorated(False)
+        self.list.setUniformRowHeights(True)
+        self.list.header().setStretchLastSection(False)
+        self.list.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.list.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        self.list.itemChanged.connect(self._on_item)
+        box.addWidget(self.list, 1)
+        self.empty = QLabel(text("facet.tags.empty"))
+        self.empty.setProperty("role", "secondary")
+        self.empty.hide()
+        box.addWidget(self.empty)
+        self.clear = push(text("facet.tags.clear"), "catalogTagClear", role="link", height=24)
+        self.clear.clicked.connect(lambda: self.set_chosen([], emit=True))
+        box.addWidget(self.clear, 0, Qt.AlignmentFlag.AlignLeft)
+        self.find.installEventFilter(self)
+        self.resize(320, 420)
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt override
+        if watched is self.find and event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Down:
+            self.list.setFocus()
+            if self.list.topLevelItemCount() and self.list.currentItem() is None:
+                self.list.setCurrentItem(self.list.topLevelItem(0))
+            return True
+        return super().eventFilter(watched, event)
+
+    def chosen(self) -> list[str]:
+        return list(self._chosen)
+
+    def name(self, tag: str) -> str:
+        return self._names.get(tag, "")
+
+    def set_tags(self, tags: list[dict]) -> None:
+        """The tags the current search offers, each {"id", "es", "en", "count"} (the catalog's facets)."""
+        self._tags = [tag for tag in tags if isinstance(tag, dict) and tag.get("id")]
+        for tag in self._tags:
+            self._names[tag["id"]] = tag.get("en" if self.text.language == "en" else "es") or tag.get("es") or ""
+        self._fill()
+
+    def set_chosen(self, chosen: list[str], *, emit: bool = False) -> None:
+        self._chosen = list(dict.fromkeys(chosen))
+        self._fill()
+        if emit:
+            self.changed.emit(self.chosen())
+
+    def _fill(self) -> None:
+        wanted = _folded(self.find.text().strip())
+        current = self.list.currentItem()
+        current_id = current.data(0, Qt.ItemDataRole.UserRole) if current is not None else None
+        counts = {tag["id"]: int(tag.get("count") or 0) for tag in self._tags}
+        rows = [tag for tag in self._chosen if tag not in counts] + [tag["id"] for tag in self._tags]
+        rows.sort(key=lambda tag: (tag not in self._chosen, -counts.get(tag, 0)))
+        if wanted:
+            rows = [tag for tag in rows if wanted in _folded(self._names.get(tag, ""))]
+        self.list.blockSignals(True)
+        self.list.clear()
+        keep = None
+        for tag in rows[:self.SHOWN]:
+            name = self._names.get(tag, "")
+            if not name:
+                continue
+            item = QTreeWidgetItem([name, self.text.number(counts.get(tag, 0))])
+            item.setData(0, Qt.ItemDataRole.UserRole, tag)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(0, Qt.CheckState.Checked if tag in self._chosen else Qt.CheckState.Unchecked)
+            item.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            self.list.addTopLevelItem(item)
+            if tag == current_id:
+                keep = item
+        if keep is not None:
+            self.list.setCurrentItem(keep)
+        self.list.blockSignals(False)
+        self.empty.setVisible(self.list.topLevelItemCount() == 0)
+        self.clear.setVisible(bool(self._chosen))
+
+    def _on_item(self, item: QTreeWidgetItem, _column: int) -> None:
+        tag = item.data(0, Qt.ItemDataRole.UserRole)
+        checked = item.checkState(0) == Qt.CheckState.Checked
+        chosen = [t_ for t_ in self._chosen if t_ != tag] + ([tag] if checked else [])
+        self._chosen = chosen
+        self.clear.setVisible(bool(chosen))
+        self.changed.emit(self.chosen())
+
+    def open_below(self, anchor: QWidget) -> None:
+        self.find.setText("")
+        self._fill()
+        point = anchor.mapToGlobal(anchor.rect().bottomLeft())
+        self.move(point.x(), point.y() + 4)
+        self.show()
+        self.find.setFocus()
+
+
 class CatalogWorkspace(QWidget):
     """Grouped catalog grid, game page and Descargas, behind the catalog panel interface."""
 
@@ -970,6 +1152,13 @@ class CatalogWorkspace(QWidget):
         self._for_you_dirty = True  # a mark changed since "Para ti" was last read
         self._enrich_cancel = threading.Event()
         self._enriching = False
+        # #19: «Género», «Año» and «Etiquetas», and the store classification behind them
+        self._facets_supported = supports(catalog, "facets")
+        self._genre = ""
+        self._decade = ""
+        self._genre_names: dict[str, str] = {}
+        self._classify_asked = False  # the automatic classification runs once per session
+        self._classifying = False
         self._search_gen = 0
         self._loaded = 0
         self._total = 0
@@ -1013,9 +1202,21 @@ class CatalogWorkspace(QWidget):
         column.setSpacing(0)
         bar = QWidget()
         bar.setObjectName("catalogToolbar")
-        row = QHBoxLayout(bar)
-        row.setContentsMargins(PAD_X, 4, PAD_X, 14)
+        # #19: the sort, Género, Año, Etiquetas and Para ti sit beside the search when they fit, else on a
+        # second row under it (1100 px wide: the search keeps its 240 px)
+        rows = QVBoxLayout(bar)
+        rows.setContentsMargins(PAD_X, 4, PAD_X, 14)
+        rows.setSpacing(8)
+        row = QHBoxLayout()
         row.setSpacing(10)
+        rows.addLayout(row)
+        self._filter_row = QHBoxLayout()
+        self._filter_row.setSpacing(10)
+        self._filter_row.addStretch(1)
+        rows.addLayout(self._filter_row)
+        self._toolbar = bar
+        self._toolbar_row = row
+        self._one_row = True
         self.search_input = SearchField("catalogSearchInput", text("catalog.games.search"),
                                         text("catalog.games.search.name"), height=t.SEARCH_H)
         self.search_input.setMaximumWidth(560)
@@ -1023,22 +1224,47 @@ class CatalogWorkspace(QWidget):
         self.search_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.search_input.textChanged.connect(self._schedule_search)
         self.search_input.returnPressed.connect(self.search)
-        self.sort = QComboBox()
+        self.sort = SortCombo()
         self.sort.setObjectName("catalogSort")
         self.sort.setAccessibleName(text("catalog.sort.name"))
         self.sort.setMinimumHeight(t.SEARCH_H)
-        self.sort.addItem(icons.icon("sort", t.TEXT_2, size=16), text("sort.recent"), "recent")
-        self.sort.addItem(icons.icon("sort", t.TEXT_2, size=16), text("sort.az"), "az")
+        sorts = ("recent", "az") + (FACET_SORTS if self._facets_supported else ())
+        for sort in sorts:
+            self.sort.addItem(icons.icon("sort", t.TEXT_2, size=16), text(f"sort.{sort}"), sort)
         self.sort.currentIndexChanged.connect(self.search)
+        self.sort.currentIndexChanged.connect(lambda _i: QTimer.singleShot(0, self, self._layout_toolbar))
+        # #19: single choices with their counts (QMenu shows the text after a tab right-aligned), and the tags
+        self.genre_button = self._facet_button(text("facet.genre"), "catalogGenreButton", text("facet.genre.name"))
+        self.genre_menu = QMenu(self)
+        self.genre_menu.setObjectName("catalogGenreMenu")
+        self.genre_button.setMenu(self.genre_menu)
+        self.decade_button = self._facet_button(text("facet.decade"), "catalogDecadeButton",
+                                                text("facet.decade.name"))
+        self.decade_menu = QMenu(self)
+        self.decade_menu.setObjectName("catalogDecadeMenu")
+        self.decade_button.setMenu(self.decade_menu)
+        self.tags_button = self._facet_button(text("facet.tags"), "catalogTagsButton", text("facet.tags.name"))
+        self.tag_picker = TagPicker(text, self)
+        self.tag_picker.changed.connect(self._on_tags)
+        self.tags_button.clicked.connect(lambda: self.tag_picker.open_below(self.tags_button))
+        for button in (self.genre_button, self.decade_button, self.tags_button):
+            button.setVisible(self._facets_supported)
         # #14: "Para ti" lists games like the ones marked Me gusta / Me encanta, each with its reason
         self.for_you = push(text("foryou.button"), "catalogForYouButton", role="chip", icon_name="love",
                             icon_color=t.TEXT_2, height=t.SEARCH_H, tip=text("foryou.name"))
         self.for_you.setCheckable(True)
         self.for_you.setFixedHeight(t.SEARCH_H)
         self.for_you.toggled.connect(self._toggle_for_you)
+        self.filters = QWidget()
+        self.filters.setObjectName("catalogFilters")
+        self.filters.setProperty("role", "clear")
+        filters = QHBoxLayout(self.filters)
+        filters.setContentsMargins(0, 0, 0, 0)
+        filters.setSpacing(10)
+        for widget in (self.sort, self.genre_button, self.decade_button, self.tags_button, self.for_you):
+            filters.addWidget(widget)
         row.addWidget(self.search_input, 1)
-        row.addWidget(self.sort)
-        row.addWidget(self.for_you)
+        row.addWidget(self.filters)
         row.addStretch(0)
         row.addSpacing(8)
         self.count_label = QLabel("")
@@ -1054,6 +1280,7 @@ class CatalogWorkspace(QWidget):
         row.addWidget(self.count_label)
         row.addWidget(self.age_label)
         row.addWidget(self.refresh_button)
+        bar.installEventFilter(self)
         column.addWidget(bar)
         self.sync_bar = QProgressBar()
         self.sync_bar.setObjectName("catalogSyncBar")
@@ -1061,6 +1288,14 @@ class CatalogWorkspace(QWidget):
         self.sync_bar.setFixedHeight(3)
         self.sync_bar.hide()
         column.addWidget(self.sync_bar)
+        # #19: the store classification's progress, one line under the bar
+        self.sync_note = ElideLabel("")
+        self.sync_note.setObjectName("catalogSyncNote")
+        self.sync_note.setProperty("role", "muted")
+        self.sync_note.setFont(fonts.numeric_font(t.SECONDARY_PX))
+        self.sync_note.setContentsMargins(PAD_X, 6, PAD_X, 2)
+        self.sync_note.hide()
+        column.addWidget(self.sync_note)
         self.message = ElideLabel("")
         self.message.setObjectName("catalogMessage")
         self.message.setProperty("role", "secondary")
@@ -1094,6 +1329,32 @@ class CatalogWorkspace(QWidget):
         self.downloads = DownloadsView(installs, self.library, self.images, language)
         self.stack.addWidget(self.downloads)
         self.job_list = self.downloads.job_list
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt override
+        if watched is getattr(self, "_toolbar", None) and event.type() == QEvent.Type.Resize:
+            self._layout_toolbar()
+        return super().eventFilter(watched, event)
+
+    def _layout_toolbar(self) -> None:
+        """One row when the search keeps its minimum beside the choices and the count, else two rows."""
+        bar = self._toolbar
+        spacing = self._toolbar_row.spacing()
+        need = (self.search_input.minimumWidth() + self.filters.sizeHint().width() + 8
+                + sum(w.sizeHint().width() for w in (self.count_label, self.age_label, self.refresh_button))
+                + 5 * spacing)
+        one_row = need <= bar.width() - 2 * PAD_X
+        if one_row == self._one_row:
+            return
+        self._one_row = one_row
+        if one_row:
+            self._filter_row.removeWidget(self.filters)
+            self._toolbar_row.insertWidget(1, self.filters)
+        else:
+            self._toolbar_row.removeWidget(self.filters)
+            self._filter_row.insertWidget(0, self.filters)
+
+    def toolbar_rows(self) -> int:
+        return 1 if self._one_row else 2
 
     def _show_skeleton(self, count: int = 12) -> None:
         """Placeholder cards while the first grouped query runs (about 5 s once on real data)."""
@@ -1170,6 +1431,7 @@ class CatalogWorkspace(QWidget):
         library = list(self._library) if self._library_dirty else None
         catalog = self.catalog
         for_you = self._for_you and supports(catalog, "recommend_games")
+        choices = self._facet_args()
 
         def work() -> object:
             if library is not None and supports(catalog, "set_library"):
@@ -1179,7 +1441,10 @@ class CatalogWorkspace(QWidget):
                     pass
             if for_you:
                 return catalog.recommend_games(limit=PAGE)
-            return catalog.search_games(query, sort=sort, offset=0, limit=PAGE)
+            result = catalog.search_games(query, sort=sort, offset=0, limit=PAGE, **choices)
+            if self._facets_supported and isinstance(result, dict):
+                result = {**result, "facets": catalog.facets(query, **choices)}
+            return result
 
         self._runner.start(f"search:{gen}", guarded(work),
                            lambda result: self._on_results(gen, result, replace=True, keep=keep,
@@ -1195,9 +1460,10 @@ class CatalogWorkspace(QWidget):
         sort = self.sort.currentData() or "recent"
         offset = self._loaded
         catalog = self.catalog
+        choices = self._facet_args()
         self._runner.start(
             f"more:{gen}:{offset}",
-            guarded(lambda: catalog.search_games(query, sort=sort, offset=offset, limit=PAGE)),
+            guarded(lambda: catalog.search_games(query, sort=sort, offset=offset, limit=PAGE, **choices)),
             lambda result: self._on_results(gen, result, replace=False),
             lambda message: self._on_search_error(gen, message))
 
@@ -1214,6 +1480,8 @@ class CatalogWorkspace(QWidget):
             return
         if replace:
             self._library_dirty = False
+            if isinstance(result.get("facets"), dict):
+                self._apply_facets(result["facets"])
         items = [card for card in result.get("items") or [] if isinstance(card, dict)]
         self._total = len(items) if for_you else int(result.get("total") or 0)
         current_key = None
@@ -1261,6 +1529,9 @@ class CatalogWorkspace(QWidget):
         QTimer.singleShot(0, self, self._fill_viewport)
         if for_you and replace and self._for_you_marked and self._for_you_dirty:
             self._enrich()
+        if replace and not for_you and self._total and not self._classify_asked:
+            self._classify_asked = True
+            QTimer.singleShot(CLASSIFY_DELAY_MS, self, self._auto_classify)
 
     def _fill_viewport(self) -> None:
         """Infinite scroll also needs a next page when the first one does not fill the view."""
@@ -1297,6 +1568,16 @@ class CatalogWorkspace(QWidget):
             if metrics.horizontalAdvance(reason) <= width:
                 return reason
             return self.text("foryou.reason.short", title=card["reason_title"])
+        sort = self.sort.currentData()
+        if sort in ("newest", "oldest"):  # #19: the value the grid is sorted by, where the release reads
+            return str(card["year"]) if card.get("year") else self.text("card.year.none")
+        if sort == "rating":
+            rating = card.get("rating") or {}
+            if not rating.get("reviews"):
+                return self.text("card.rating.none")
+            return self.text("card.rating", percent=rating.get("percent", 0), count=self.text.number(rating["reviews"]))
+        if sort == "developer":
+            return card.get("developer") or self.text("card.developer.none")
         parts = [card.get("latest_label", "")]
         date = self.text.short_date(card.get("latest_date", ""))
         if date:
@@ -1565,6 +1846,11 @@ class CatalogWorkspace(QWidget):
     def _toggle_for_you(self, checked: bool) -> None:
         self._for_you = bool(checked)
         self.sort.setEnabled(not checked)
+        # #19: "Para ti" ranks the games most like the marks (60 at most); filtering that short list would hide
+        # what it recommends, so the choices wait while it is on (parent's decision, his to change)
+        for button in (self.genre_button, self.decade_button, self.tags_button):
+            button.setEnabled(not checked)
+            button.setToolTip(self.text("facet.disabled") if checked else button.accessibleName())
         if checked and self.search_input.text().strip():
             self.search_input.blockSignals(True)
             self.search_input.setText("")
@@ -1660,8 +1946,13 @@ class CatalogWorkspace(QWidget):
 
         def done(result: object) -> None:
             self.sync_bar.hide()
+            self.sync_note.hide()
             self.refresh_button.setEnabled(True)
             errors = result.get("errors") if isinstance(result, dict) else None
+            facets = result.get("facets") if isinstance(result, dict) else None
+            if not errors and isinstance(facets, dict) and facets.get("errors"):
+                self._show_message(self.text("facets.failed", message=str(facets["errors"][0])))
+                self._keep_message_once = True
             if errors:
                 self._show_message(self.text("catalog.scan.errors", count=len(errors),
                                              first=str(errors[0])))
@@ -1671,20 +1962,200 @@ class CatalogWorkspace(QWidget):
 
         def failed(message: str) -> None:
             self.sync_bar.hide()
+            self.sync_note.hide()
             self.refresh_button.setEnabled(True)
             self._show_message(self.text("catalog.refresh.failed", message=message))
 
-        if self._runner.start("sync", guarded(lambda: catalog.sync_index(
-                progress, cancel, incremental=True)), done, failed):
+        def work() -> object:
+            result = catalog.sync_index(progress, cancel, incremental=True)
+            if isinstance(result, dict) and "facets" not in result and supports(catalog, "classify"):
+                # #19: never classified (the automatic start may be off): a manual refresh starts it
+                result = {**result, "facets": catalog.classify(progress=progress, cancel=cancel)}
+            return result
+
+        if self._runner.start("sync", guarded(work), done, failed):
             self.refresh_button.setEnabled(False)
             self.sync_bar.setRange(0, 0)
             self.sync_bar.show()
             self.age_label.setText(self.text("catalog.refreshing"))
 
+    # --- genre, year and tags (#19) ----------------------------------------------------
+
+    def _facet_button(self, label: str, name: str, accessible: str) -> QPushButton:
+        button = push(label, name, role="chip", height=t.SEARCH_H, tip=accessible, accessible=accessible)
+        button.setCheckable(True)
+        button.setFixedHeight(t.SEARCH_H)
+        button.setStyleSheet("QPushButton::menu-indicator { image: none; width: 0; }")
+        return button
+
+    def _facet_args(self) -> dict:
+        if not self._facets_supported:
+            return {}
+        return {"genre": self._genre, "decade": self._decade, "tags": self.tag_picker.chosen()}
+
+    def _menu_action(self, menu: QMenu, group: QActionGroup, label: str, count: int | None, value: str,
+                     current: str, choose: Callable[[str], Any]) -> None:
+        action = menu.addAction(label if count is None else f"{label}\t{self.text.number(count)}")
+        action.setCheckable(True)
+        action.setChecked(value == current)
+        action.setData(value)
+        group.addAction(action)
+        action.triggered.connect(lambda _checked=False, v=value: choose(v))
+
+    def _apply_facets(self, facets: dict) -> None:
+        """The counts of the current search on each choice, and the active choice on its button."""
+        name = "en" if self.language == "en" else "es"
+        every = facets.get("any") if isinstance(facets.get("any"), dict) else {}
+        loose = facets.get("unclassified") if isinstance(facets.get("unclassified"), dict) else {}
+        self.genre_menu.clear()
+        group = QActionGroup(self.genre_menu)
+        self._menu_action(self.genre_menu, group, self.text("facet.all"), every.get("genre"), "", self._genre,
+                          self._choose_genre)
+        listed = set()
+        for genre in facets.get("genres") or []:
+            label = genre.get(name) or genre.get("es") or genre["id"]
+            self._genre_names[genre["id"]] = label
+            listed.add(genre["id"])
+            self._menu_action(self.genre_menu, group, label, genre.get("count", 0), genre["id"], self._genre,
+                              self._choose_genre)
+        if self._genre and self._genre != "none" and self._genre not in listed:
+            self._menu_action(self.genre_menu, group, self._genre_names.get(self._genre, self._genre), 0,
+                              self._genre, self._genre, self._choose_genre)
+        self.genre_menu.addSeparator()
+        self._menu_action(self.genre_menu, group, self.text("facet.none"), loose.get("genre", 0), "none",
+                          self._genre, self._choose_genre)
+        self.decade_menu.clear()
+        group = QActionGroup(self.decade_menu)
+        self._menu_action(self.decade_menu, group, self.text("facet.all"), every.get("decade"), "", self._decade,
+                          self._choose_decade)
+        decades = [d for d in facets.get("decades") or [] if str(d.get("id", "")).isdigit()]
+        if self._decade and self._decade != "none" and self._decade not in {d["id"] for d in decades}:
+            decades.append({"id": self._decade, "count": 0})
+        for decade in sorted(decades, key=lambda d: d["id"], reverse=True):
+            self._menu_action(self.decade_menu, group, self._decade_label(decade["id"]), decade.get("count", 0),
+                              decade["id"], self._decade, self._choose_decade)
+        self.decade_menu.addSeparator()
+        self._menu_action(self.decade_menu, group, self.text("facet.none"), loose.get("decade", 0), "none",
+                          self._decade, self._choose_decade)
+        self.tag_picker.set_tags(facets.get("tags") or [])
+        self._sync_facet_buttons()
+
+    def _decade_label(self, decade: str) -> str:
+        return self.text("facet.decade.value", start=decade, end=int(decade) + 9)
+
+    def _sync_facet_buttons(self) -> None:
+        def label(value: str, default: str, named: str) -> str:
+            return default if not value else (self.text("facet.none") if value == "none" else named)
+
+        self.genre_button.setText(label(self._genre, self.text("facet.genre"),
+                                        self._genre_names.get(self._genre, self._genre)))
+        self.genre_button.setChecked(bool(self._genre))
+        self.decade_button.setText(label(self._decade, self.text("facet.decade"),
+                                         self._decade_label(self._decade) if self._decade.isdigit() else ""))
+        self.decade_button.setChecked(bool(self._decade))
+        chosen = self.tag_picker.chosen()
+        single = self.tag_picker.name(chosen[0]) if len(chosen) == 1 else ""
+        self.tags_button.setText(single or (self.text("facet.tags.many", count=len(chosen)) if chosen
+                                            else self.text("facet.tags")))
+        self.tags_button.setChecked(bool(chosen))
+        QTimer.singleShot(0, self, self._layout_toolbar)  # a longer label may need the second row
+
+    def _choose_genre(self, value: str) -> None:
+        self._genre = value
+        self._sync_facet_buttons()
+        self.search()
+
+    def _choose_decade(self, value: str) -> None:
+        self._decade = value
+        self._sync_facet_buttons()
+        self.search()
+
+    def _on_tags(self, _chosen: list) -> None:
+        self._sync_facet_buttons()
+        self._schedule_search()
+
+    def genre(self) -> str:
+        return self._genre
+
+    def decade(self) -> str:
+        return self._decade
+
+    # --- the store classification (#19) ------------------------------------------------
+
+    def _auto_classify(self) -> None:
+        """The first catalog open of a session classifies the catalog (or resumes a cut pass, or matches new
+        titles), honouring the automatic catalog refresh setting as the refresh does."""
+        if self._closing or not supports(self.catalog, "classify"):
+            return
+        settings: Any = None
+        if supports(self.library, "settings"):
+            try:
+                settings = self.library.settings()
+            except Exception:  # noqa: BLE001 - unreadable settings: the defaults (refresh on) apply
+                settings = None
+        if isinstance(settings, dict) and not settings.get("auto_refresh_catalog", True):
+            return
+        self.classify()
+
+    def classify(self) -> bool:
+        """Run the catalog's classification in a worker, its progress on one line under the sync bar."""
+        if self._closing or self._classifying or self._runner.is_busy("sync") or not supports(self.catalog, "classify"):
+            return False
+        catalog, cancel, bridge = self.catalog, self._cancel, self._sync_bridge
+
+        def progress(info: object = None, *_args: object) -> None:
+            if isinstance(info, dict):
+                try:
+                    bridge.emit(dict(info))
+                except RuntimeError:
+                    pass
+
+        def finished(result: object, message: str = "") -> None:
+            self._classifying = False
+            if self._closing:
+                return
+            if not self._runner.is_busy("sync"):
+                self.sync_bar.hide()
+            self.sync_note.hide()
+            errors = result.get("errors") if isinstance(result, dict) else None
+            if message or errors:
+                self._show_message(self.text("facets.failed", message=message or str(errors[0])))
+                self._keep_message_once = True
+            if not self._for_you:
+                self.search(keep=True)
+
+        if self._runner.start("classify", guarded(lambda: catalog.classify(progress=progress, cancel=cancel)),
+                              finished, lambda message: finished(None, message)):
+            self._classifying = True
+            return True
+        return False
+
+    def classifying(self) -> bool:
+        return self._classifying
+
+    def _on_classify_progress(self, info: dict) -> None:
+        step, done, total = info.get("step"), info.get("done"), info.get("total")
+        if step == "done":
+            return
+        counted = isinstance(done, int) and isinstance(total, int) and total > 0
+        if step in ("store", "describe") and counted:
+            self.sync_bar.setRange(0, total)
+            self.sync_bar.setValue(min(done, total))
+            self.sync_note.setText(self.text(f"facets.{step}", done=self.text.number(done),
+                                             total=self.text.number(total)))
+        else:  # matching locally, or the first page not answered yet
+            self.sync_bar.setRange(0, 0)
+            self.sync_note.setText(self.text("facets.match"))
+        self.sync_bar.show()
+        self.sync_note.show()
+
     # --- installs --------------------------------------------------------------------
 
     def _on_sync_progress(self, info: object) -> None:
         if not isinstance(info, dict) or self._closing:
+            return
+        if info.get("phase") == "facets":
+            self._on_classify_progress(info)
             return
         done, total = info.get("done"), info.get("total")
         if isinstance(done, int) and isinstance(total, int) and total > 0:
