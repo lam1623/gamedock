@@ -420,3 +420,32 @@ def test_genre_menu_is_bounded_and_leaves_out_non_genres():
     assert not {"492", "493", "113"} & set(catalog.GENRES)  # Indie, Early Access, Free to Play
     assert {"19", "21", "122", "9", "599", "597"} <= set(catalog.GENRES)
     assert all(catalog.GENRE_NAMES[g][0] and catalog.GENRE_NAMES[g][1] for g in catalog.GENRES)
+
+
+def test_a_running_classification_is_visible_to_every_service_of_the_catalog(tmp_path, steam, monkeypatch):
+    """Parent's review of #19: the update check classifies through its own CatalogService, so the window's must
+    see that run's progress (classify_status), and nothing once it ends."""
+    svc = service(tmp_path, steam)
+    other = CatalogService(tmp_path / "data")
+    gate, entered = threading.Event(), threading.Event()
+    real_page = svc.steam.store_page
+
+    def slow_page(start, cancel=None, count=None):
+        entered.set()
+        assert gate.wait(5)
+        return real_page(start, cancel, count)
+
+    monkeypatch.setattr(svc.steam, "store_page", slow_page)
+    assert other.classify_status() is None
+    worker = threading.Thread(target=svc.classify)
+    worker.start()
+    try:
+        assert entered.wait(5)
+        status = other.classify_status()
+        assert status is not None and status["phase"] == "facets" and status["step"] == "store"
+    finally:
+        gate.set()
+        worker.join(10)
+    assert not worker.is_alive()
+    assert other.classify_status() is None and svc.classify_status() is None
+

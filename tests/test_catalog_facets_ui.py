@@ -37,6 +37,7 @@ class FacetCatalog(FakeCatalog):
         super().__init__(root, count=count)
         self.facet_calls: list[dict] = []
         self.classify_calls = 0
+        self.status: dict | None = None  # a classification another service runs (classify_status)
         self.classify_gate: threading.Event | None = None
         plan = [(["599", "7332", "1662"], 2019, 9, 97, 237502, "Coffee Stain Studios"),
                 (["19", "21"], 2023, 8, 88, 1234, "Remedy Entertainment"),
@@ -119,6 +120,9 @@ class FacetCatalog(FakeCatalog):
                     rating=game["_rating"], genre_tags=[{"id": t, "es": NAMES[t][0], "en": NAMES[t][1]}
                                                         for t in game["_tags"] if t in GENRE_IDS])
         return page
+
+    def classify_status(self) -> dict | None:
+        return dict(self.status) if self.status else None
 
     def classify(self, progress=None, cancel=None) -> dict:
         self.classify_calls += 1
@@ -419,3 +423,23 @@ def test_closing_cancels_a_running_classification(harness, qtbot, monkeypatch):
     qtbot.waitUntil(panel.classifying, timeout=3000)
     panel.cancel_all()
     qtbot.waitUntil(lambda: not panel.is_busy(), timeout=3000)
+
+
+
+def test_a_classification_started_elsewhere_shows_its_progress_and_rereads_the_games(harness, qtbot, monkeypatch):
+    """Parent's review of #19: the update check's refresh classifies in its own CatalogService; the catalog showed
+    nothing while that ran and kept the old games and counts after it."""
+    monkeypatch.setattr(catalog_games, "CLASSIFY_WATCH_MS", 20)
+    h = facet_harness(harness, auto=False)  # the panel starts no classification itself
+    panel = open_catalog(qtbot, h)
+    note = child(panel, QLabel, "catalogSyncNote")
+    assert not note.isVisible()
+    h.catalog.status = {"phase": "facets", "step": "store", "done": 5000, "total": 137415, "message": ""}
+    qtbot.waitUntil(note.isVisible, timeout=3000)
+    assert note.text() == "Clasificando con Steam: 5.000 de 137.415"
+    assert panel.sync_bar.isVisible() and panel.sync_bar.maximum() == 137415
+    before = len(h.catalog.facet_calls)
+    h.catalog.status = None
+    qtbot.waitUntil(lambda: not note.isVisible(), timeout=3000)
+    qtbot.waitUntil(lambda: len(h.catalog.facet_calls) > before, timeout=3000)  # games and counts read again
+    assert h.catalog.classify_calls == 0

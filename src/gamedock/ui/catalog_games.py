@@ -77,6 +77,7 @@ SEARCH_DELAY_MS = 250
 PAGE_POLL_MS = 400  # while a page's Steam art loads, cached pieces are shown at this pace
 # #19: the classification starts this long after the first results of a session, so the grid comes first
 CLASSIFY_DELAY_MS = 2000
+CLASSIFY_WATCH_MS = 1000  # how often the panel looks for a classification it did not start
 FACET_SORTS = ("newest", "oldest", "rating", "developer")
 # mirror labels that say nothing about the mirror (every link on the source's pages is "Download Here")
 _GENERIC_LINK_TEXT = frozenset({"", "download", "download here", "descargar", "descarga", "click here", "here",
@@ -1159,6 +1160,12 @@ class CatalogWorkspace(QWidget):
         self._genre_names: dict[str, str] = {}
         self._classify_asked = False  # the automatic classification runs once per session
         self._classifying = False
+        # a classification another CatalogService runs (the update check's refresh): shown, then the games reread
+        self._foreign_classify = False
+        self._classify_watch = QTimer(self)
+        self._classify_watch.setInterval(CLASSIFY_WATCH_MS)
+        self._classify_watch.timeout.connect(self._watch_classify)
+        self._classify_watch.start()
         self._search_gen = 0
         self._loaded = 0
         self._total = 0
@@ -2133,6 +2140,26 @@ class CatalogWorkspace(QWidget):
     def classifying(self) -> bool:
         return self._classifying
 
+    def _watch_classify(self) -> None:
+        """Show the progress of a classification this panel did not start (the update check's refresh runs one
+        in its own CatalogService) on the same line, and read the games again when it ends."""
+        if self._closing or self._classifying or not self.isVisible() or not supports(self.catalog, "classify_status"):
+            return
+        try:
+            status = self.catalog.classify_status()
+        except Exception:  # noqa: BLE001 - a status read never breaks the panel
+            status = None
+        if isinstance(status, dict):
+            self._foreign_classify = True
+            self._on_classify_progress(status)
+        elif self._foreign_classify:
+            self._foreign_classify = False
+            if not self._runner.is_busy("sync"):
+                self.sync_bar.hide()
+            self.sync_note.hide()
+            if not self._for_you:
+                self.search(keep=True)
+
     def _on_classify_progress(self, info: dict) -> None:
         step, done, total = info.get("step"), info.get("done"), info.get("total")
         if step == "done":
@@ -2195,6 +2222,7 @@ class CatalogWorkspace(QWidget):
 
     def cancel_all(self) -> None:
         self._closing = True
+        self._classify_watch.stop()
         self._cancel.set()
         self._card_cancel.set()
         self._stop_recommend()

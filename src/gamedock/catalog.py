@@ -148,6 +148,15 @@ GENRES = tuple(GENRE_NAMES)
 FILTER_TAGS = 20  # chosen tags per search, at most
 _JOB_LOCKS: dict[str, threading.Lock] = {}
 _JOB_GUARD = threading.Lock()
+_JOB_STATUS: dict[str, dict] = {}  # the last progress of the classification running on each database
+
+
+def _set_job_status(path: Path, info: dict | None) -> None:
+    with _JOB_GUARD:
+        if info is None:
+            _JOB_STATUS.pop(str(path), None)
+        else:
+            _JOB_STATUS[str(path)] = dict(info)
 
 
 def _job_lock(path: Path) -> threading.Lock:
@@ -2375,8 +2384,10 @@ class CatalogService:
                 raise GameDockError("Cancelado")
 
         def report(step: str, done: int, total: int, message: str = "") -> None:
+            info = {"phase": "facets", "step": step, "done": done, "total": total, "message": message}
+            _set_job_status(self.store.path, info)  # what classify_status shows to the other services
             if progress is not None:
-                progress({"phase": "facets", "step": step, "done": done, "total": total, "message": message})
+                progress(info)
 
         def steam_call(work):
             try:
@@ -2465,8 +2476,17 @@ class CatalogService:
             report("done", 1, 1)
         finally:
             result["requests"] = self.steam.requests - before
+            _set_job_status(self.store.path, None)
             lock.release()
         return result
+
+    def classify_status(self) -> dict | None:
+        """The last progress of a classification running in this process on this catalog, whoever started it
+        (the window and the update check each build their own CatalogService), or None. Local and cheap: the
+        catalog panel reads it to show a run it did not start (parent, #19 review)."""
+        with _JOB_GUARD:
+            status = _JOB_STATUS.get(str(self.store.path))
+        return dict(status) if status else None
 
     def set_library(self, games: list[dict]) -> None:
         """Library records used for the installed and update badges (kept in memory, never stored)."""
