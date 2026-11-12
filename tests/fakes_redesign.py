@@ -367,7 +367,8 @@ class FakeCatalog:
         return 7200.0
 
     def search_games(self, query: str = "", *, sort: str = "recent", offset: int = 0,
-                     limit: int = 60, filter: str = "all") -> dict:
+                     limit: int = 60, filter: str = "all", genre: str = "", decade: str = "",
+                     tags=()) -> dict:  # #19: the facet filters, ignored here
         self._wait(None)
         items = [self._card(g) for g in self._games.values() if query.casefold() in g["title"].casefold()]
         if filter == "installed":

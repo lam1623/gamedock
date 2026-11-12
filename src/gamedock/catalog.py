@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import bisect
+import calendar
 import hashlib
 import itertools
 import json
@@ -108,7 +109,8 @@ def _child_text(node, name: str) -> str:
 
 _GAME_FIELDS = ("game_key", "game_title", "version", "edition", "grp", "build", "label", "vsort", "parsed")
 _CHUNK = 500  # SQL host parameters per IN (...) list
-SORTS = ("recent", "az")
+SORTS = ("recent", "az", "newest", "oldest", "rating", "developer")
+FACET_SORTS = frozenset({"newest", "oldest", "rating", "developer"})  # #19: their cards carry the sorted value
 FILTERS = ("all", "installed", "updates")
 MAX_GAME_LIMIT = 200
 MAX_KEY_CHARS = 300
@@ -125,6 +127,47 @@ RECOMMEND_PAGES = 5
 ENRICH_MARKS = 10
 ENRICH_BATCHES = 4
 ENRICH_QUERIES = 2
+# #19: genre, year, tags, rating and developer from one paged pass of Steam's store (measured 2026-11-11,
+# docs/evidence/2026-11-11-facets/). The store is paged again at most once a week; in between, new catalog
+# titles are matched against the stored map.
+FACET_PASS_SECONDS = 7 * 24 * 3600.0
+# The «Género» menu (parent's reading, his to change): Steam's genres without the non-genres Indie, Early
+# Access and Free to Play, then the sub-genres and themes his catalog's matched games carry most (measured
+# counts over 22,045 games; a tag inside a kept one, such as Psychological Horror under Horror, left out).
+# Names: Steam's own (tagdata/populartags), used until the store's list is stored.
+GENRE_NAMES = {
+    "19": ("Acción", "Action"), "21": ("Aventura", "Adventure"), "122": ("Rol", "RPG"),
+    "9": ("Estrategia", "Strategy"), "599": ("Simulación", "Simulation"), "597": ("Casuales", "Casual"),
+    "701": ("Deportes", "Sports"), "699": ("Carreras", "Racing"), "128": ("Multijugador masivo", "Massively Multiplayer"),
+    "3834": ("Exploración", "Exploration"), "1684": ("Fantasía", "Fantasy"), "1664": ("Puzles", "Puzzle"),
+    "1667": ("Terror", "Horror"), "4085": ("Anime", "Anime"), "3942": ("Ciencia ficción", "Sci-fi"),
+    "1695": ("Mundo abierto", "Open World"), "1773": ("Arcade", "Arcade"), "1774": ("Disparos", "Shooter"),
+    "12472": ("Gestión", "Management"), "3810": ("Sandbox", "Sandbox"),
+}
+GENRES = tuple(GENRE_NAMES)
+FILTER_TAGS = 20  # chosen tags per search, at most
+_JOB_LOCKS: dict[str, threading.Lock] = {}
+_JOB_GUARD = threading.Lock()
+
+
+def _job_lock(path: Path) -> threading.Lock:
+    """One classification at a time per catalog database in this process (the window and the update check
+    each build their own CatalogService)."""
+    with _JOB_GUARD:
+        return _JOB_LOCKS.setdefault(str(path), threading.Lock())
+
+
+def _year(released) -> int:
+    return time.gmtime(released).tm_year if isinstance(released, int) and released > 0 else 0
+
+
+def _decade_bounds(decade: str) -> tuple[int, int]:
+    start = int(decade)
+    return calendar.timegm((start, 1, 1, 0, 0, 0)), calendar.timegm((start + 10, 1, 1, 0, 0, 0))
+
+
+def _tag_ids(text) -> list[str]:
+    return [t for t in str(text or "").split(",") if t]
 
 
 def _game_columns(title: str, url: str, verified: bool) -> dict:
@@ -615,7 +658,7 @@ class CatalogService:
                 self.store.set_meta(conn, "last_sync", datetime.now(UTC).isoformat(timespec="seconds"))
             if complete:
                 self.store.set_meta(conn, "complete_at", repr(time.time()))
-        return {
+        summary = {
             "indexed": self._count(),
             "sitemaps_done": done,
             "sitemaps_total": total,
@@ -623,6 +666,14 @@ class CatalogService:
             "errors": errors,
             "changed_sitemaps": changed,
         }
+        # #19: the automatic (updates.check_all) and the manual refresh both pass here: once the catalog was
+        # classified, each refresh pages the store when the week is over and matches new titles locally
+        if self.store.meta("facets_started") and "Cancelado" not in errors:
+            try:
+                summary["facets"] = self.classify(progress=progress, cancel=cancel)
+            except GameDockError as exc:  # cancelled: the pages done are kept for the next run
+                summary["facets"] = {"errors": [str(exc)]}
+        return summary
 
     def _count(self) -> int:
         with self.store.connect() as conn:
@@ -1207,11 +1258,31 @@ class CatalogService:
         "SELECT g.*, (SELECT e.cover_path FROM entries e WHERE e.game_key = g.key AND e.cover_path != '' "
         "ORDER BY e.lastmod DESC LIMIT 1) AS page_cover FROM games g"
     )
+    # #19: a game's Steam facets (its art app, else its match; see classify)
+    _FACET_FROM = (
+        " FROM games g LEFT JOIN steam_matches sm ON sm.key = g.key AND sm.appid != ''"
+        " LEFT JOIN steam_facets sf ON sf.appid = COALESCE(NULLIF(g.art_appid, ''), sm.appid)"
+    )
+    _FACET_CARD_SELECT = (
+        "SELECT g.*, (SELECT e.cover_path FROM entries e WHERE e.game_key = g.key AND e.cover_path != '' "
+        "ORDER BY e.lastmod DESC LIMIT 1) AS page_cover, sf.appid AS f_appid, sf.tags AS f_tags,"
+        " sf.developer AS f_developer, sf.developers AS f_developers, sf.released AS f_released,"
+        " sf.score AS f_score, sf.percent AS f_percent, sf.reviews AS f_reviews" + _FACET_FROM
+    )
+    _ORDERS = {
+        "recent": "g.lastmod DESC, g.key",
+        "az": "g.title COLLATE NOCASE, g.key",
+        # unknown values last, then the title
+        "newest": "COALESCE(sf.released, 0) = 0, sf.released DESC, g.title COLLATE NOCASE, g.key",
+        "oldest": "COALESCE(sf.released, 0) = 0, sf.released, g.title COLLATE NOCASE, g.key",
+        "rating": "COALESCE(sf.reviews, 0) = 0, sf.score DESC, sf.reviews DESC, g.title COLLATE NOCASE, g.key",
+        "developer": "COALESCE(sf.developer, '') = '', sf.developer COLLATE NOCASE, g.title COLLATE NOCASE, g.key",
+    }
 
-    def _card(self, row, state: dict) -> dict:
+    def _card(self, row, state: dict, facets: bool = False) -> dict:
         cover = owned_art(self.root, row["cover_path"]) or owned_art(self.root, row["page_cover"] or "")
         installed, update = state.get(row["key"], ("", False))
-        return {
+        card = {
             "key": row["key"],
             "title": row["title"],
             "latest_label": row["latest_label"],
@@ -1222,34 +1293,174 @@ class CatalogService:
             "installed_game_id": installed,
             "update_available": update,
         }
+        if facets:  # #19: the values the release, rating and developer sorts order by
+            reviews, score = row["f_reviews"] or 0, row["f_score"] or 0
+            card.update(year=_year(row["f_released"]), developer=row["f_developer"] or "",
+                        rating={"score": score, "percent": row["f_percent"] or 0, "reviews": reviews}
+                        if reviews or score else None)
+        return card
+
+    def _game_where(self, query: str, filter: str, state: dict) -> tuple[list[str], list] | None:
+        """WHERE clauses for the search words and the library filter; None when the filter leaves nothing."""
+        words = str(query).casefold().split()
+        clauses = ["g.search LIKE ? ESCAPE '\\'"] * len(words)
+        args: list = [_like(w) for w in words]
+        if filter != "all":
+            keys = [k for k, (_gid, update) in state.items() if filter == "installed" or update]
+            if not keys:
+                return None
+            clauses.append(f"g.key IN ({','.join('?' * len(keys))})")
+            args += keys
+        return clauses, args
+
+    @staticmethod
+    def _check_facets(genre, decade, tags) -> tuple[str, str, list[str]]:
+        genre, decade = str(genre or ""), str(decade or "")
+        if genre not in ("", "none", *GENRES):
+            raise GameDockError(f"Género no válido: {genre}")
+        if decade not in ("", "none") and not (decade.isdigit() and len(decade) == 4 and int(decade) % 10 == 0):
+            raise GameDockError(f"Década no válida: {decade}")
+        if isinstance(tags, str) or not isinstance(tags, (list, tuple, set, frozenset)):
+            raise GameDockError("Etiquetas no válidas")
+        chosen = list(dict.fromkeys(str(t) for t in tags))
+        if len(chosen) > FILTER_TAGS or not all(t.isdigit() and len(t) <= 10 for t in chosen):
+            raise GameDockError("Etiquetas no válidas")
+        return genre, decade, chosen
+
+    @staticmethod
+    def _facet_where(genre: str, decade: str, tags: list[str]) -> tuple[list[str], list]:
+        clauses: list[str] = []
+        args: list = []
+        if genre == "none":
+            clauses.append("NOT (" + " OR ".join(["COALESCE(sf.tags, '') LIKE ?"] * len(GENRES)) + ")")
+            args += [f"%,{g},%" for g in GENRES]
+        elif genre:
+            clauses.append("sf.tags LIKE ?")
+            args.append(f"%,{genre},%")
+        if decade == "none":
+            clauses.append("COALESCE(sf.released, 0) = 0")
+        elif decade:
+            clauses.append("sf.released >= ? AND sf.released < ?")
+            args += list(_decade_bounds(decade))
+        for tag in tags:
+            clauses.append("sf.tags LIKE ?")
+            args.append(f"%,{tag},%")
+        return clauses, args
 
     def search_games(self, query: str = "", *, sort: str = "recent", offset: int = 0,
-                     limit: int = 60, filter: str = "all") -> dict:
+                     limit: int = 60, filter: str = "all", genre: str = "", decade: str = "",
+                     tags=()) -> dict:
+        """Catalog games for a search, filter and sort (contract "Catalog games"). #19: ``genre`` is a tag id
+        of GENRES or "none" (Sin clasificar: no menu genre), ``decade`` "1990", "2020"... or "none" (no year),
+        ``tags`` tag ids a game must all carry; sorts "newest"/"oldest" (first release), "rating" (review
+        score, then count) and "developer" (A-Z, then title) list games without that value last."""
         if sort not in SORTS:
             raise GameDockError(f"Orden no válido: {sort}")
         if filter not in FILTERS:
             raise GameDockError(f"Filtro no válido: {filter}")
+        genre, decade, tags = self._check_facets(genre, decade, tags)
         limit = max(1, min(int(limit), MAX_GAME_LIMIT))
         offset = max(0, int(offset))
         self._ensure_games()
-        words = str(query).casefold().split()
-        clauses = ["g.search LIKE ? ESCAPE '\\'"] * len(words)
-        args: list = [_like(w) for w in words]
         state = self._library_state()
-        if filter != "all":
-            keys = [k for k, (_gid, update) in state.items() if filter == "installed" or update]
-            if not keys:
-                return {"total": 0, "items": []}
-            clauses.append(f"g.key IN ({','.join('?' * len(keys))})")
-            args += keys
-        where = " AND ".join(clauses) or "1"
-        order = "g.lastmod DESC, g.key" if sort == "recent" else "g.title COLLATE NOCASE, g.key"
+        where_args = self._game_where(query, filter, state)
+        if where_args is None:
+            return {"total": 0, "items": []}
+        clauses, args = where_args
+        facet_clauses, facet_args = self._facet_where(genre, decade, tags)
+        where = " AND ".join(clauses + facet_clauses) or "1"
+        args = args + facet_args
         with self.store.connect() as conn:
-            total = conn.execute(f"SELECT COUNT(*) FROM games g WHERE {where}", args).fetchone()[0]
+            source = self._FACET_FROM if facet_clauses else " FROM games g"
+            total = conn.execute(f"SELECT COUNT(*){source} WHERE {where}", args).fetchone()[0]
             rows = conn.execute(
-                f"{self._CARD_SELECT} WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?", [*args, limit, offset]
-            ).fetchall()
-        return {"total": total, "items": [self._card(r, state) for r in rows]}
+                f"{self._FACET_CARD_SELECT} WHERE {where} ORDER BY {self._ORDERS[sort]} LIMIT ? OFFSET ?",
+                [*args, limit, offset]).fetchall()
+        shown = sort in FACET_SORTS
+        return {"total": total, "items": [self._card(r, state, shown) for r in rows]}
+
+    def _tag_names(self) -> dict[str, tuple[str, str]]:
+        """{tagid: (Spanish, English)}: the store's names once a pass stored them, GENRE_NAMES before."""
+        names = dict(GENRE_NAMES)
+        try:
+            spanish = json.loads(self.store.meta("steam_tags_es") or "{}")
+            english = json.loads(self.store.meta("steam_tags_en") or "{}")
+        except ValueError:
+            return names
+        if isinstance(spanish, dict) and isinstance(english, dict):
+            for tag in set(spanish) | set(english):
+                es, en = str(spanish.get(tag) or english.get(tag) or ""), str(english.get(tag) or spanish.get(tag) or "")
+                if es and en:
+                    names[tag] = (es, en)
+        return names
+
+    def facets(self, query: str = "", *, filter: str = "all", genre: str = "", decade: str = "",
+               tags=()) -> dict:
+        """Per-entry counts of the «Género», «Año» and «Etiquetas» choices for a search (local only).
+
+        Each choice's counts follow the search, the library filter and the OTHER choices (a decade chosen
+        narrows the genre counts, not the decade ones); tag counts follow every choice, the chosen tags
+        included, so each says how many games stay when it is added. Returns {"total", "genres": [{"id",
+        "es", "en", "count"}] most games first, "decades": [{"id", "count"}] newest first, "tags": [{"id", "es",
+        "en", "count"}] most games first, "unclassified": {"genre", "decade"}} (Sin clasificar: no menu genre;
+        no year). Entries without games are left out.
+        """
+        if filter not in FILTERS:
+            raise GameDockError(f"Filtro no válido: {filter}")
+        genre, decade, chosen = self._check_facets(genre, decade, tags)
+        self._ensure_games()
+        empty = {"total": 0, "genres": [], "decades": [], "tags": [], "unclassified": {"genre": 0, "decade": 0}}
+        where_args = self._game_where(query, filter, self._library_state())
+        if where_args is None:
+            return empty
+        clauses, args = where_args
+        with self.store.connect() as conn:
+            rows = conn.execute(f"SELECT sf.tags, sf.released{self._FACET_FROM} WHERE {' AND '.join(clauses) or '1'}",
+                                args).fetchall()
+        menu = set(GENRES)
+        wanted = set(chosen)
+        genre_counts: dict[str, int] = {}
+        decade_counts: dict[str, int] = {}
+        tag_counts: dict[str, int] = {}
+        loose = {"genre": 0, "decade": 0}
+        total = 0
+        for row in rows:
+            ids = _tag_ids(row["tags"])
+            have = set(ids)
+            year = _year(row["released"])
+            own_decade = str(year // 10 * 10) if year else "none"
+            genres = [t for t in ids if t in menu]
+            in_genre = not genre or (genre == "none" and not genres) or genre in have
+            in_decade = not decade or decade == own_decade
+            in_tags = wanted <= have
+            if in_decade and in_tags:
+                for tag in genres:
+                    genre_counts[tag] = genre_counts.get(tag, 0) + 1
+                loose["genre"] += not genres
+            if in_genre and in_tags:
+                if year:
+                    decade_counts[own_decade] = decade_counts.get(own_decade, 0) + 1
+                else:
+                    loose["decade"] += 1
+            if in_genre and in_decade and in_tags:
+                total += 1
+                for tag in ids:
+                    tag_counts[tag] = tag_counts.get(tag, 0) + 1
+        names = self._tag_names()
+        order = {g: i for i, g in enumerate(GENRES)}
+
+        def entry(tag: str, count: int) -> dict:
+            es, en = names.get(tag, ("", ""))
+            return {"id": tag, "es": es, "en": en, "count": count}
+
+        return {
+            "total": total,
+            "genres": sorted((entry(g, n) for g, n in genre_counts.items()), key=lambda e: (-e["count"], order[e["id"]])),
+            "decades": [{"id": d, "count": decade_counts[d]} for d in sorted(decade_counts, reverse=True)],
+            "tags": sorted((entry(t, n) for t, n in tag_counts.items() if t in names or t in wanted),
+                           key=lambda e: (-e["count"], e["es"].casefold())),
+            "unclassified": loose,
+        }
 
     def _version(self, row) -> dict:
         links = [
@@ -1274,13 +1485,13 @@ class CatalogService:
         key = self._check_key(key)
         self._ensure_games()
         with self.store.connect() as conn:
-            game = conn.execute(f"{self._CARD_SELECT} WHERE g.key=?", (key,)).fetchone()
+            game = conn.execute(f"{self._FACET_CARD_SELECT} WHERE g.key=?", (key,)).fetchone()
             if game is None:
                 raise GameDockError("Juego no encontrado en el catálogo")
             pages = conn.execute(
                 "SELECT * FROM entries WHERE game_key=? ORDER BY rank_key DESC, id DESC", (key,)
             ).fetchall()
-        page = self._card(game, self._library_state())
+        page = self._card(game, self._library_state(), facets=True)
         description = game["description"] or next((p["description"] for p in pages if p["description"]), "")
         shots = [s for s in (owned_art(self.root, r) for r in _json_strings(game["screenshot_paths"])) if s]
         if not shots:
@@ -1288,6 +1499,7 @@ class CatalogService:
                 shots = [s for s in (owned_art(self.root, r) for r in _json_strings(row["screenshot_paths"])) if s]
                 if shots:
                     break
+        names = self._tag_names()
         page.update({
             "description": description,
             "hero_path": owned_art(self.root, game["hero_path"]),
@@ -1298,6 +1510,10 @@ class CatalogService:
             "release_date": game["release_date"],
             "versions": [self._version(row) for row in pages],
             "mark": self._mark(key),
+            # #19: from the stored facets, so the page shows them before its details are read
+            "genre_tags": [{"id": t, "es": names[t][0], "en": names[t][1]}
+                           for t in _tag_ids(game["f_tags"]) if t in GENRE_NAMES],
+            "developers": _json_strings(game["f_developers"] or "[]"),
         })
         return page
 
@@ -2041,6 +2257,210 @@ class CatalogService:
                 report("done", 1, 1)
         finally:
             result["requests"] = self.steam.requests - before
+        return result
+
+    # ---- #19: the catalog classified from one paged pass of Steam's store ------------------------------
+
+    def _save_apps(self, apps: list[dict], stamp: float) -> None:
+        rows = []
+        for item in apps:
+            key = catalog_titles.game_key(item["name"])
+            if not key:
+                continue
+            pkey = catalog_titles.parse_title(item["name"])["key"]
+            rows.append((int(item["id"]), item["name"], key, pkey if pkey != key else "",
+                         int(item.get("released") or 0), int(item.get("reviews") or 0), stamp))
+        with self.store.write() as conn:
+            conn.executemany(
+                "INSERT INTO steam_apps (appid, name, key, pkey, released, reviews, seen) VALUES (?, ?, ?, ?, ?, ?, ?)"
+                " ON CONFLICT(appid) DO UPDATE SET name=excluded.name, key=excluded.key, pkey=excluded.pkey,"
+                " released=excluded.released, reviews=excluded.reviews, seen=excluded.seen", rows)
+
+    def _match_from_map(self) -> int:
+        """Match every catalog game without a Steam app against the stored map (steam_store.match_local on
+        its title and edition, its first catalog page as evidence); accepted matches go to steam_matches,
+        whose found matches are never replaced. Returns the number of new matches. Local only."""
+        with self.store.connect() as conn:
+            games = conn.execute(
+                "SELECT g.key, g.title, COALESCE(e.edition, '') AS edition,"
+                " (SELECT MIN(x.lastmod) FROM entries x WHERE x.game_key = g.key AND x.lastmod != '') AS first"
+                " FROM games g LEFT JOIN entries e ON e.id = g.latest_entry WHERE g.art_appid = ''"
+                " AND g.key NOT IN (SELECT key FROM steam_matches WHERE appid != '')").fetchall()
+            wanted: dict[str, tuple] = {}
+            keys: set[str] = set()
+            for row in games:
+                key = catalog_titles.game_key(row["title"])
+                edition = catalog_titles.game_key(f"{row['title']} {row['edition']}") if row["edition"] else ""
+                if key:
+                    wanted[row["key"]] = (row["title"], row["edition"], _stamp(row["first"] or "") or 0)
+                    keys |= {key, edition} - {""}
+            ordered = sorted(keys)
+            by_key: dict[str, list[dict]] = {}
+            by_pkey: dict[str, list[dict]] = {}
+            for start in range(0, len(ordered), _CHUNK):
+                part = ordered[start:start + _CHUNK]
+                marks = ",".join("?" * len(part))
+                for row in conn.execute(
+                        f"SELECT appid, name, key, pkey, released, reviews FROM steam_apps WHERE key IN ({marks})"
+                        f" OR (pkey != '' AND pkey IN ({marks}))", part + part):
+                    app = {"id": str(row["appid"]), "name": row["name"], "released": row["released"],
+                           "reviews": row["reviews"]}
+                    by_key.setdefault(row["key"], []).append(app)
+                    if row["pkey"]:
+                        by_pkey.setdefault(row["pkey"], []).append(app)
+        found = []
+        for game_key, (title, edition, first) in wanted.items():
+            key = catalog_titles.game_key(title)
+            with_edition = catalog_titles.game_key(f"{title} {edition}") if edition else ""
+            apps = by_key.get(key, []) + (by_key.get(with_edition, []) if with_edition else []) + by_pkey.get(key, [])
+            app = steam_store.match_local(apps, title, edition, first) if apps else None
+            if app is not None:
+                found.append((game_key, app["id"], app["name"], time.time()))
+        if found:
+            with self.store.write() as conn:
+                conn.executemany(
+                    "INSERT INTO steam_matches (key, appid, name, tried) VALUES (?, ?, ?, ?) ON CONFLICT(key)"
+                    " DO UPDATE SET appid=excluded.appid, name=excluded.name, tried=excluded.tried"
+                    " WHERE steam_matches.appid = ''", found)
+        return len(found)
+
+    def _save_facets(self, batch: list[str], found: dict[str, dict], stamp: float) -> None:
+        rows = []
+        for appid in batch:
+            item = found.get(appid) or {}
+            tags = [str(t) for t in item.get("tags") or [] if str(t).isdigit()]
+            developers = [str(d)[:120] for d in item.get("developers") or [] if isinstance(d, str) and d.strip()][:8]
+            rows.append((int(appid), f",{','.join(tags)}," if tags else "", developers[0] if developers else "",
+                         json.dumps(developers), int(item.get("released") or 0), int(item.get("score") or 0),
+                         int(item.get("percent") or 0), int(item.get("reviews") or 0), stamp))
+        with self.store.write() as conn:
+            conn.executemany(
+                "INSERT INTO steam_facets (appid, tags, developer, developers, released, score, percent, reviews,"
+                " tried) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(appid) DO UPDATE SET tags=excluded.tags,"
+                " developer=excluded.developer, developers=excluded.developers, released=excluded.released,"
+                " score=excluded.score, percent=excluded.percent, reviews=excluded.reviews, tried=excluded.tried",
+                rows)
+
+    def classify(self, progress=None, cancel=None) -> dict:
+        """Classify the catalog by Steam's genres, tags, first release, rating and developer (run it in a worker).
+
+        1. When no complete pass is younger than FACET_PASS_SECONDS (or one was cut), page every released
+           game on Steam (``steam_store.store_page``, PASS_COUNT apps per request, app ids ascending) into
+           ``steam_apps``; a cut pass resumes at its next page, a finished one drops apps the store no longer
+           lists. 2. Once a complete map exists, match the catalog games without a Steam app against it
+           (``_match_from_map``). 3. Ask GetItems (FACET_COUNT apps per request) for the tags, developers,
+           first release and reviews of matched apps not described since the last pass. 4. Store Steam's tag
+           names (Spanish, English) once a week. Store pace with the background reserve. Steam failures
+           are reported in ``errors`` and keep what was stored; cancellation raises
+           ``GameDockError("Cancelado")``. One run at a time per database: a second caller gets ``busy``.
+        Progress: ``{"phase": "facets", "step": "store" | "match" | "describe" | "done", "done", "total",
+        "message"}``. Returns {"pages", "apps", "matched", "described", "requests", "complete", "busy",
+        "errors"}.
+        """
+        result = {"pages": 0, "apps": 0, "matched": 0, "described": 0, "requests": 0, "complete": False,
+                  "busy": False, "errors": []}
+        lock = _job_lock(self.store.path)
+        if not lock.acquire(blocking=False):
+            result["busy"] = True
+            return result
+        before = self.steam.requests
+
+        def check() -> None:
+            if cancel is not None and cancel.is_set():
+                raise GameDockError("Cancelado")
+
+        def report(step: str, done: int, total: int, message: str = "") -> None:
+            if progress is not None:
+                progress({"phase": "facets", "step": step, "done": done, "total": total, "message": message})
+
+        def steam_call(work):
+            try:
+                return work()
+            except Cancelled as exc:
+                raise GameDockError("Cancelado") from exc
+            except GameDockError as exc:
+                check()
+                result["errors"].append(str(exc))
+                return None
+
+        try:
+            self._ensure_games()
+            if not self.store.meta("facets_started"):
+                with self.store.write() as conn:
+                    self.store.set_meta(conn, "facets_started", "1")
+            with steam_store.background():
+                check()
+                done_at = float(self.store.meta("facets_pass_done") or 0)
+                resume = self.store.meta("facets_pass_next")
+                if resume or time.time() - done_at >= FACET_PASS_SECONDS:
+                    start = int(resume or 0)
+                    began = float(self.store.meta("facets_pass_began") or 0) if resume else time.time()
+                    total = int(self.store.meta("facets_pass_total") or 0)
+                    if not resume:
+                        with self.store.write() as conn:
+                            self.store.set_meta(conn, "facets_pass_began", repr(began))
+                    while True:
+                        check()
+                        report("store", start, total, "Steam")
+                        page = steam_call(lambda s=start: self.steam.store_page(s, cancel))
+                        if page is None:
+                            break
+                        total = page["total"]
+                        self._save_apps(page["apps"], began)
+                        result["pages"] += 1
+                        result["apps"] += len(page["apps"])
+                        got = page["ids"] or len(page["apps"])
+                        start += got
+                        finished = got == 0 or start >= total
+                        with self.store.write() as conn:
+                            self.store.set_meta(conn, "facets_pass_next", "" if finished else str(start))
+                            self.store.set_meta(conn, "facets_pass_total", str(total))
+                            if finished:
+                                conn.execute("DELETE FROM steam_apps WHERE seen < ?", (began,))
+                                self.store.set_meta(conn, "facets_pass_done", repr(time.time()))
+                        report("store", min(start, total), total, "Steam")
+                        if finished:
+                            break
+                done_at = float(self.store.meta("facets_pass_done") or 0)
+                result["complete"] = bool(done_at) and not self.store.meta("facets_pass_next")
+                if done_at:
+                    check()
+                    report("match", 0, 1)
+                    result["matched"] = self._match_from_map()
+                    with self.store.connect() as conn:
+                        apps = {r["appid"] for r in conn.execute(
+                            "SELECT DISTINCT COALESCE(NULLIF(g.art_appid, ''), sm.appid) AS appid FROM games g"
+                            " LEFT JOIN steam_matches sm ON sm.key = g.key AND sm.appid != ''"
+                            " WHERE COALESCE(NULLIF(g.art_appid, ''), sm.appid, '') != ''")}
+                        fresh = {str(r["appid"]) for r in conn.execute(
+                            "SELECT appid FROM steam_facets WHERE tried >= ?", (done_at,))}
+                    wanted = sorted((a for a in apps if a.isdigit() and a not in fresh), key=int)
+                    for index in range(0, len(wanted), steam_store.FACET_COUNT):
+                        check()
+                        report("describe", index, len(wanted))
+                        batch = wanted[index:index + steam_store.FACET_COUNT]
+                        found = steam_call(lambda b=batch: self.steam.facets(b, cancel))
+                        if found is None:
+                            break  # Steam failed or asked to wait: the rest waits for the next run
+                        self._save_facets(batch, found, time.time())
+                        result["described"] += len(found)
+                    if time.time() - float(self.store.meta("facets_tags_at") or 0) >= FACET_PASS_SECONDS:
+                        check()
+                        names = {}
+                        for language in ("spanish", "english"):
+                            got_names = steam_call(lambda lang=language: self.steam.tag_names(lang, cancel))
+                            if not got_names:
+                                break
+                            names[language] = got_names
+                        if len(names) == 2:
+                            with self.store.write() as conn:
+                                self.store.set_meta(conn, "steam_tags_es", json.dumps(names["spanish"]))
+                                self.store.set_meta(conn, "steam_tags_en", json.dumps(names["english"]))
+                                self.store.set_meta(conn, "facets_tags_at", repr(time.time()))
+            report("done", 1, 1)
+        finally:
+            result["requests"] = self.steam.requests - before
+            lock.release()
         return result
 
     def set_library(self, games: list[dict]) -> None:

@@ -127,6 +127,32 @@ CREATE TABLE IF NOT EXISTS steam_rank (
     position INTEGER NOT NULL,
     tried REAL NOT NULL DEFAULT 0
 );
+-- #19: every released game on Steam from the weekly store pass: the map catalog titles are matched against
+-- (key: catalog_titles.game_key of the name; pkey: parse_title's key when it differs; released: first
+-- release, unix time, 0 unknown; reviews: the evidence between two apps of one name)
+CREATE TABLE IF NOT EXISTS steam_apps (
+    appid INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    key TEXT NOT NULL,
+    pkey TEXT NOT NULL DEFAULT '',
+    released INTEGER NOT NULL DEFAULT 0,
+    reviews INTEGER NOT NULL DEFAULT 0,
+    seen REAL NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS steam_apps_key ON steam_apps (key);
+CREATE INDEX IF NOT EXISTS steam_apps_pkey ON steam_apps (pkey) WHERE pkey != '';
+-- #19: the facets of the apps catalog games are matched to (tags: ",19,21,..," in Steam's order)
+CREATE TABLE IF NOT EXISTS steam_facets (
+    appid INTEGER PRIMARY KEY,
+    tags TEXT NOT NULL DEFAULT '',
+    developer TEXT NOT NULL DEFAULT '',
+    developers TEXT NOT NULL DEFAULT '[]',
+    released INTEGER NOT NULL DEFAULT 0,
+    score INTEGER NOT NULL DEFAULT 0,
+    percent INTEGER NOT NULL DEFAULT 0,
+    reviews INTEGER NOT NULL DEFAULT 0,
+    tried REAL NOT NULL DEFAULT 0
+);
 """
 
 # Columns added after the first release. A database created by an older build lacks them; they are

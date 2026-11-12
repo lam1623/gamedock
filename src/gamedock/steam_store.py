@@ -53,6 +53,14 @@ TAG_COUNT = 20  # strongest store tags kept per app
 QUERY_COUNT = 100  # look-alikes per Query request (the store's page limit)
 QUERY_SORT = 12  # measured: best sellers first (92 of Satisfactory's first 100 look-alikes are in the catalog)
 BACKGROUND_RESERVE = 2  # store tokens background work (card art) leaves for what the reader opened
+# #19: the whole store paged once (IStoreQueryService/Query, keyless; measured 2026-11-11 in
+# docs/evidence/2026-11-11-facets/facets-measurements.json): sort 2 lists app ids ascending and repeats a window
+# exactly (the default order shared no id between two asks of one window); 1,000 apps per request answer.
+PASS_SORT = 2
+PASS_COUNT = 1000
+FACET_COUNT = 200  # app ids per GetItems request for the facets (measured: 200 answer, 400 is refused)
+REVIEW_LEAD = 5  # reviews one of two same-named apps needs over the other to be taken as the game
+MAX_PAGE_BYTES = 4 * 1024 * 1024  # one Query page (measured: 1.2-1.4 MB with tags, less without)
 MAX_RESULTS = 25
 MAX_SCREENSHOTS = 6
 MAX_GENRES = 6
@@ -183,6 +191,19 @@ def _names_the_game(name: str, title: str) -> bool:
     return True
 
 
+def _match_tests(title: str, edition: str):
+    """The tests of :func:`match`, in order, each a predicate over a store item; [] for a title without a key."""
+    key = catalog_titles.game_key(title)
+    if not key:
+        return []
+    with_edition = catalog_titles.game_key(f"{title} {edition}") if edition else ""
+    return [
+        lambda item: catalog_titles.game_key(item["name"]) == key,
+        lambda item: bool(with_edition) and catalog_titles.game_key(item["name"]) == with_edition,
+        lambda item: catalog_titles.parse_title(item["name"])["key"] == key,
+    ]
+
+
 def match(items: list[dict], title: str, edition: str = "") -> dict | None:
     """The store item that is this game, or None.
 
@@ -191,20 +212,64 @@ def match(items: list[dict], title: str, edition: str = "") -> dict | None:
     Edition"). Soundtracks, DLC, demos, modelers, expansions and similar items are refused unless the
     title names them. Store order (relevance) breaks ties.
     """
-    key = catalog_titles.game_key(title)
-    if not key:
-        return None
     usable = [item for item in items if _names_the_game(item["name"], title)]
-    with_edition = catalog_titles.game_key(f"{title} {edition}") if edition else ""
-    for test in (
-        lambda item: catalog_titles.game_key(item["name"]) == key,
-        lambda item: bool(with_edition) and catalog_titles.game_key(item["name"]) == with_edition,
-        lambda item: catalog_titles.parse_title(item["name"])["key"] == key,
-    ):
+    for test in _match_tests(title, edition):
         for item in usable:
             if test(item):
                 return item
     return None
+
+
+def match_local(apps: list[dict], title: str, edition: str = "", first_page: int = 0) -> dict | None:
+    """:func:`match`'s rule over apps of the local store map ({"id", "name", "released", "reviews"}), which
+    has no relevance order: when one test holds for several apps (two games of one name), an app released
+    after ``first_page`` (the game's first catalog page, unix time; 0 unknown) cannot be it, then one with
+    REVIEW_LEAD times the reviews of every other wins; otherwise None (left unmatched)."""
+    usable = [a for a in apps if _names_the_game(a["name"], title)]
+    for test in _match_tests(title, edition):
+        hits = list({a["id"]: a for a in usable if test(a)}.values())
+        if len(hits) == 1:
+            return hits[0]
+        if not hits:
+            continue
+        possible = [a for a in hits if not (first_page and a.get("released") and a["released"] > first_page)]
+        if len(possible) == 1:
+            return possible[0]
+        ranked = sorted(possible or hits, key=lambda a: -int(a.get("reviews") or 0))
+        if int(ranked[0].get("reviews") or 0) >= REVIEW_LEAD * max(1, int(ranked[1].get("reviews") or 0)):
+            return ranked[0]
+        return None
+    return None
+
+
+def first_release(release) -> int:
+    """The year-giving release of a store app (unix time, 0 unknown): the earliest of its original and Steam
+    dates. An app that left early access without an original date only tells when it left (VOID/BREAKER:
+    2026, in early access since 2023), so its first release is unknown."""
+    if not isinstance(release, dict):
+        return 0
+
+    def stamp(name: str) -> int:
+        value = release.get(name)
+        return int(value) if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
+
+    originals = [v for v in (stamp("original_release_date"), stamp("original_steam_release_date")) if v]
+    if stamp("release_from_early_access_date") and not originals:
+        return 0
+    values = originals + [v for v in (stamp("steam_release_date"),) if v]
+    return min(values) if values else 0
+
+
+def _reviews(entry: dict) -> dict:
+    summary = (entry.get("reviews") or {}).get("summary_filtered") if isinstance(entry.get("reviews"), dict) else None
+    summary = summary if isinstance(summary, dict) else {}
+
+    def number(name: str) -> int:
+        value = summary.get(name)
+        return int(value) if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
+
+    return {"score": min(9, number("review_score")), "percent": min(100, number("percent_positive")),
+            "reviews": number("review_count")}
 
 
 class SteamStore:
@@ -245,8 +310,8 @@ class SteamStore:
             raise GameDockError("La respuesta salió de Steam")
         return data
 
-    def _json(self, url: str, cancel=None):
-        data = self._get(url, MAX_JSON_BYTES, cancel)
+    def _json(self, url: str, cancel=None, limit: int = MAX_JSON_BYTES):
+        data = self._get(url, limit, cancel)
         try:
             return json.loads(data.decode("utf-8"))
         except (UnicodeDecodeError, ValueError) as exc:
@@ -401,6 +466,74 @@ class SteamStore:
                 item = self._described(entry)
                 if _APPID.match(item["id"]) and item["name"]:
                     out.append(item)
+        return out
+
+    # ---- #19: the whole store in one paged pass, and what the facets need of the matched apps ------
+
+    def store_page(self, start: int, cancel=None, count: int | None = None) -> dict:
+        """One page of every released game on Steam, app ids ascending (one Query request):
+        {"total": int, "apps": [{"id", "name", "released", "reviews"}]} (``released``: first_release)."""
+        count = PASS_COUNT if count is None else count
+        request = {"query": {"start": max(0, int(start)), "count": max(1, int(count)), "sort": PASS_SORT,
+                             "filters": {"released_only": True, "type_filters": {"include_games": True}}},
+                   "context": {"language": "english", "country_code": "US"},
+                   "data_request": {"include_release": True, "include_reviews": True}}
+        query = quote(json.dumps(request, separators=(",", ":")))
+        body = self._json(f"{self.api_base}/IStoreQueryService/Query/v1/?input_json={query}", cancel,
+                          MAX_PAGE_BYTES)
+        response = body.get("response") if isinstance(body, dict) else None
+        if not isinstance(response, dict):
+            raise GameDockError("Steam devolvió una respuesta no válida")
+        total = (response.get("metadata") or {}).get("total_matching_records")
+        apps = []
+        for entry in response.get("store_items") or []:
+            if not isinstance(entry, dict) or entry.get("success") != 1:
+                continue
+            appid = str(entry.get("appid") or entry.get("id") or "")
+            name = " ".join(str(entry.get("name") or "").split())[:200]
+            if _APPID.match(appid) and name:
+                apps.append({"id": appid, "name": name, "released": first_release(entry.get("release")),
+                             "reviews": _reviews(entry)["reviews"]})
+        return {"total": total if isinstance(total, int) and total >= 0 else 0, "apps": apps,
+                "ids": len(response.get("ids") or [])}
+
+    def facets(self, appids, cancel=None) -> dict[str, dict]:
+        """{appid: {"tags": [tagid], "developers": [str], "released": int, "score", "percent", "reviews"}} of
+        at most FACET_COUNT apps (one GetItems request): Steam's TAG_COUNT strongest tags in its order, the
+        studios, the first release and the review summary (score 0-9, % positive, count)."""
+        ids = list(dict.fromkeys(valid_appid(a) for a in appids))[:FACET_COUNT]
+        if not ids:
+            return {}
+        request = {"ids": [{"appid": int(a)} for a in ids],
+                   "context": {"language": "english", "country_code": "US"},
+                   "data_request": {"include_tag_count": TAG_COUNT, "include_basic_info": True,
+                                    "include_release": True, "include_reviews": True}}
+        query = quote(json.dumps(request, separators=(",", ":")))
+        body = self._json(f"{self.api_base}/IStoreBrowseService/GetItems/v1/?input_json={query}", cancel,
+                          MAX_PAGE_BYTES)
+        response = body.get("response") if isinstance(body, dict) else None
+        found = response.get("store_items") if isinstance(response, dict) else None
+        out: dict[str, dict] = {}
+        for entry in found if isinstance(found, list) else []:
+            if not isinstance(entry, dict) or entry.get("success") != 1:
+                continue
+            item = self._described(entry)
+            if item["id"] in ids:
+                out[item["id"]] = {"tags": list(item["tags"]), "developers": item["developers"],
+                                   "released": first_release(entry.get("release")), **_reviews(entry)}
+        return out
+
+    def tag_names(self, language: str, cancel=None) -> dict[str, str]:
+        """{tagid: name} of every store tag in ``language`` ("spanish" or "english"; one keyless request)."""
+        if language not in ("spanish", "english"):
+            raise GameDockError("Idioma no válido")
+        body = self._json(f"{self.store_base}/tagdata/populartags/{language}", cancel)
+        out = {}
+        for tag in body if isinstance(body, list) else []:
+            if isinstance(tag, dict) and _APPID.match(str(tag.get("tagid", ""))) and isinstance(tag.get("name"), str):
+                name = " ".join(tag["name"].split())[:60]
+                if name:
+                    out[str(tag["tagid"])] = name
         return out
 
     def _asset_url(self, assets: dict, *names: str) -> str:

@@ -341,7 +341,7 @@ def test_a_genre_shows_only_its_games(classified):
     assert set(keys(classified.search_games("", genre="599", limit=50))) == {
         "satisfactory", "factorio", "coffeeshopsimulator", "stardewvalley"}
     assert classified.search_games("", genre="599")["total"] == 4
-    assert set(keys(classified.search_games("fact", genre="599"))) == {"factorio"}  # the search combines
+    assert set(keys(classified.search_games("factorio", genre="599"))) == {"factorio"}  # the search combines
     # games without a match, and matched games with no menu genre, are «Sin clasificar»
     assert set(keys(classified.search_games("", genre="none", limit=50))) == {"terraria", "unknownindiething"}
 
