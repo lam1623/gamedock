@@ -310,7 +310,7 @@ not a choice until it is installed again from Steam.
 set_mark(key, mark) -> {"key": str, "mark": str}   # "like" (Me gusta), "love" (Me encanta) or "" (clear)
 marks() -> {key: "like" | "love"}                   # local only
 get_game(key)["mark"]                               # "" | "like" | "love" (GameCard rows of search_games: no field)
-recommend_games(*, limit=30) -> {"items": [GameCard | {"reason_key": str, "reason_title": str,
+recommend_games(*, limit=30, cancel=None) -> {"items": [GameCard | {"reason_key": str, "reason_title": str,
                                                         "reason_mark": "like" | "love", "score": float}],
                                  "marked": int, "pending": int, "scored": int}   # local only, best first
 enrich_recommendations(*, progress=None, cancel=None) -> {"requests": int, "items": int, "matched": int,
@@ -324,6 +324,14 @@ enrich_recommendations(*, progress=None, cancel=None) -> {"requests": int, "item
   the recommender can compare (its coverage). Scoring is `gamedock.recommend`: cosine of Steam store tag weights
   (generic tags such as Indie, Singleplayer or Co-op left out), genres when a side has no tags, a small bonus for a
   shared developer or publisher; "love" weighs 2, "like" 1; the reason is the marked game that contributed most.
+- #20: every game the classification described is compared: the classification stores each app's tag weights,
+  developers and publishers with the enrichment's helper (`steam_items`), from the same GetItems answer. A catalog
+  classified before that compares by the stored tag order (`recommend.order_weights`: the first of n tags weighs n)
+  until the next weekly pass. The ranking is kept in the service until a mark, the library or the stored Steam data
+  changes (`CatalogService._for_you_stamp`), one ranking runs at a time and a second caller gets the first one's;
+  `cancel` stops a ranking under way with `GameDockError("Cancelado")`. The catalog panel asks for it in a worker
+  (`catalog_games.FOR_YOU_PREPARE_MS` after the session's first screen, after a mark, a library change or the end of
+  a classification) and only while something is marked, so opening "Para ti" shows the list at once.
 - `enrich_recommendations` (worker only): the marked games' Steam apps (cached match, else one store search), one
   `IStoreBrowseService/GetItems` request per 50 apps (store tags, developers, publishers; at most
   `catalog.ENRICH_BATCHES` per run), and once a week per marked app `catalog.ENRICH_QUERIES` = 2

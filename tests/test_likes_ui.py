@@ -239,7 +239,7 @@ def test_para_ti_says_it_is_looking_while_steam_answers(harness, qtbot):
         enriched.append(True)
         return result
 
-    def nothing_yet(*, limit=30):
+    def nothing_yet(*, limit=30, cancel=None):
         return {"items": [], "marked": 1, "pending": 0 if enriched else 1, "scored": 0}
 
     h.catalog.enrich_recommendations = enrich

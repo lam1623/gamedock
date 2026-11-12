@@ -12,6 +12,12 @@ from gamedock import __version__
 if TYPE_CHECKING:
     from gamedock.service import GameService
 
+# #20: worker threads (the "Para ti" ranking, the catalog's page parsing) share the interpreter lock with the UI
+# thread, which enters Python many times per repaint and may wait up to the switch interval each time. Measured on
+# a copy of the owner's catalog while "Para ti" was ranked: the UI thread's longest gap 26-32 ms at Python's
+# default 5 ms, 15-16 ms at 1 ms, the ranking as fast.
+UI_SWITCH_INTERVAL = 0.001
+
 
 def window_icon():
     """The window icon: the bundled PNG of every size, so Qt picks the tuned 16-32 px marks."""
@@ -45,6 +51,7 @@ def open_gui(service: GameService) -> int:
 
     from gamedock.ui import create_window
 
+    sys.setswitchinterval(UI_SWITCH_INTERVAL)
     application = QApplication.instance() or QApplication(["gamedock"])
     application.setApplicationName("GameDock")
     application.setApplicationDisplayName("GameDock")

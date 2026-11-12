@@ -77,6 +77,8 @@ SEARCH_DELAY_MS = 250
 PAGE_POLL_MS = 400  # while a page's Steam art loads, cached pieces are shown at this pace
 # #19: the classification starts this long after the first results of a session, so the grid comes first
 CLASSIFY_DELAY_MS = 2000
+# #20: "Para ti" is ranked in the background this long after the catalog's first screen (its covers go first)
+FOR_YOU_PREPARE_MS = 3000
 CLASSIFY_WATCH_MS = 1000  # how often the panel looks for a classification it did not start
 FACET_SORTS = ("newest", "oldest", "rating", "developer")
 # mirror labels that say nothing about the mirror (every link on the source's pages is "Download Here")
@@ -1151,6 +1153,8 @@ class CatalogWorkspace(QWidget):
         self._mark_seq = 0
         self._for_you = False
         self._for_you_dirty = True  # a mark changed since "Para ti" was last read
+        self._for_you_prepare_asked = False  # the session's first preparation is scheduled
+        self._for_you_prepare_again = False  # something changed while a preparation ran
         self._enrich_cancel = threading.Event()
         self._enriching = False
         # #19: «Género», «Año» and «Etiquetas», and the store classification behind them
@@ -1439,6 +1443,7 @@ class CatalogWorkspace(QWidget):
         catalog = self.catalog
         for_you = self._for_you and supports(catalog, "recommend_games")
         choices = self._facet_args()
+        cancel = self._cancel
 
         def work() -> object:
             if library is not None and supports(catalog, "set_library"):
@@ -1447,7 +1452,7 @@ class CatalogWorkspace(QWidget):
                 except NotImplementedError:
                     pass
             if for_you:
-                return catalog.recommend_games(limit=PAGE)
+                return catalog.recommend_games(limit=PAGE, cancel=cancel)
             result = catalog.search_games(query, sort=sort, offset=0, limit=PAGE, **choices)
             if self._facets_supported and isinstance(result, dict):
                 result = {**result, "facets": catalog.facets(query, **choices)}
@@ -1455,7 +1460,7 @@ class CatalogWorkspace(QWidget):
 
         self._runner.start(f"search:{gen}", guarded(work),
                            lambda result: self._on_results(gen, result, replace=True, keep=keep,
-                                                           for_you=for_you),
+                                                           for_you=for_you, library_sent=library is not None),
                            lambda message: self._on_search_error(gen, message))
 
     def load_more(self) -> None:
@@ -1475,7 +1480,7 @@ class CatalogWorkspace(QWidget):
             lambda message: self._on_search_error(gen, message))
 
     def _on_results(self, gen: int, result: object, *, replace: bool, keep: bool = False,
-                    for_you: bool = False) -> None:
+                    for_you: bool = False, library_sent: bool = False) -> None:
         if not replace:
             self._loading_more = False
         elif gen == self._search_gen:
@@ -1539,6 +1544,10 @@ class CatalogWorkspace(QWidget):
         if replace and not for_you and self._total and not self._classify_asked:
             self._classify_asked = True
             QTimer.singleShot(CLASSIFY_DELAY_MS, self, self._auto_classify)
+        if replace and not for_you and (library_sent or not self._for_you_prepare_asked):
+            first = not self._for_you_prepare_asked  # the session's first screen: its covers go first
+            self._for_you_prepare_asked = True
+            QTimer.singleShot(FOR_YOU_PREPARE_MS if first else 0, self, self._prepare_for_you)
 
     def _fill_viewport(self) -> None:
         """Infinite scroll also needs a next page when the first one does not fill the view."""
@@ -1873,6 +1882,27 @@ class CatalogWorkspace(QWidget):
             return self.text("foryou.empty")
         return self.text("foryou.searching" if self._enriching else "foryou.none")
 
+    def _prepare_for_you(self) -> None:
+        """#20: rank "Para ti" in a worker, so that opening it shows the list at once: the catalog keeps the
+        ranking until a mark, the library or its Steam data changes. Nothing is ranked while nothing is marked;
+        a change that arrives while a preparation runs prepares once more after it."""
+        if self._closing or not supports(self.catalog, "recommend_games"):
+            return
+        catalog, cancel = self.catalog, self._cancel
+
+        def work() -> object:
+            if supports(catalog, "marks") and not catalog.marks():
+                return None
+            return catalog.recommend_games(limit=PAGE, cancel=cancel)
+
+        def finished(*_args: object) -> None:
+            if self._for_you_prepare_again and not self._closing:
+                self._for_you_prepare_again = False
+                self._prepare_for_you()
+
+        if not self._runner.start("foryou-prepare", guarded(work), finished, finished):
+            self._for_you_prepare_again = True
+
     def _enrich(self) -> None:
         """Steam data for the marks (store tags and look-alikes) in a worker, then "Para ti" again."""
         if self._closing or self._enriching or not supports(self.catalog, "enrich_recommendations"):
@@ -1914,6 +1944,7 @@ class CatalogWorkspace(QWidget):
                 done(None, self.text("game.install.unavailable"))
                 return
             self._for_you_dirty = True
+            self._prepare_for_you()
             done(str(result.get("mark") or ""))
 
         self._mark_runner.start(f"mark:{self._mark_seq}", guarded(lambda: catalog.set_mark(key, mark)),
@@ -2130,6 +2161,7 @@ class CatalogWorkspace(QWidget):
                 self._keep_message_once = True
             if not self._for_you:
                 self.search(keep=True)
+            self._prepare_for_you()  # #20: the classified games are compared too
 
         if self._runner.start("classify", guarded(lambda: catalog.classify(progress=progress, cancel=cancel)),
                               finished, lambda message: finished(None, message)):
@@ -2159,6 +2191,7 @@ class CatalogWorkspace(QWidget):
             self.sync_note.hide()
             if not self._for_you:
                 self.search(keep=True)
+            self._prepare_for_you()
 
     def _on_classify_progress(self, info: dict) -> None:
         step, done, total = info.get("step"), info.get("done"), info.get("total")
