@@ -474,3 +474,33 @@ def test_unchecked_tags_show_their_box(qtbot):
             c = image.pixelColor(x, y)
             near += abs(c.red() - edge.red()) + abs(c.green() - edge.green()) + abs(c.blue() - edge.blue()) <= 24
     assert near >= 20, near
+
+
+def test_a_disabled_choice_looks_disabled(qtbot):
+    """Parent's review of #19: while "Para ti" holds them, Género, Año and Etiquetas were disabled but drawn like
+    live chips (the chip rule came after the general disabled rule and kept its brighter text)."""
+    from PySide6.QtWidgets import QWidget
+
+    from gamedock.ui import styles
+    from gamedock.ui.widgets import push
+
+    host = QWidget()
+    host.setStyleSheet(styles.STYLE_SHEET)
+    live = push("Género", "liveChip", role="chip", height=36)
+    held = push("Género", "heldChip", role="chip", height=36)
+    for button, x in ((live, 0), (held, 140)):
+        button.setParent(host)
+        button.move(x, 0)
+        button.resize(120, 36)
+    held.setEnabled(False)
+    qtbot.addWidget(host)
+    host.resize(280, 40)
+    host.show()
+    qtbot.waitExposed(host)
+
+    def brightest(button) -> int:
+        image = button.grab().toImage()
+        return max(image.pixelColor(x, y).lightness() for x in range(image.width()) for y in range(image.height()))
+
+    assert brightest(held) + 25 < brightest(live), (brightest(held), brightest(live))
+

@@ -125,6 +125,7 @@ QPushButton[role="chip"]:checked {{
     color: {t.TEXT}; background: {t.SELECT_FILL_RGBA}; border-color: {t.TEXT_3};
 }}
 QPushButton[role="chip"]:focus {{ border: 2px solid {t.FOCUS}; }}
+QPushButton[role="chip"]:disabled {{ color: {t.TEXT_3}; background: transparent; border-color: {t.LINE}; }}
 QPushButton[role="icon"], QToolButton[role="icon"] {{
     background: transparent; border: 1px solid transparent; border-radius: {t.RADIUS_S}px; padding: 6px;
 }}
