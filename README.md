@@ -22,6 +22,40 @@ On Ubuntu/X11, Qt needs `libxcb-cursor0`, `libxcb-icccm4` and `libxcb-keysyms1` 
 
 If Qt reports a display-plugin failure, inspect `libqxcb.so` with `ldd` and test a real desktop window. An offscreen test does not prove desktop readiness.
 
+## Linux packages
+
+Every push to [lam1623/gamedock](https://github.com/lam1623/gamedock) runs the GitHub Actions workflow [`linux-packages.yml`](.github/workflows/linux-packages.yml):
+
+1. Ruff and the test suite, on the exact dependency versions the packages ship.
+2. A `.deb`, an `.rpm` and an Arch `.pkg.tar.zst`, built in a clean Debian 13 container.
+3. Each package installed with the distribution's own package manager in a clean container of Ubuntu 22.04, 24.04 and 26.04, Debian 12 and 13, Fedora 44 and 45, openSUSE Tumbleweed and Leap 16.0, and Arch. There the installed app must resolve every system library its Qt parts load, run its CLI, extract an archive through libarchive, find bubblewrap and open its real window on an X server (Xvfb, xcb). Removing the package must leave nothing behind.
+4. The packages are the run's `gamedock-packages` artifact. A tag `v<version>` matching `pyproject.toml` also publishes them, with `SHA256SUMS`, as a GitHub release.
+
+Install a downloaded package:
+
+```bash
+sudo apt install ./gamedock_0.1.0-1_amd64.deb                          # Ubuntu, Debian
+sudo dnf install ./gamedock-0.1.0-1.x86_64.rpm                         # Fedora
+sudo zypper install --allow-unsigned-rpm ./gamedock-0.1.0-1.x86_64.rpm # openSUSE
+sudo pacman -U ./gamedock-0.1.0-1-x86_64.pkg.tar.zst                   # Arch
+```
+
+Then open GameDock from the applications menu or run `gamedock`. The packages are unsigned.
+
+A package installs a self-contained CPython 3.14 with the app and its hash-pinned wheels ([`packaging/requirements.txt`](packaging/requirements.txt)) under `/opt/gamedock`, and the `gamedock` command. The app is not frozen into one binary, because it starts its game workers and shortcuts as `<python> -m gamedock`. Wheels are resolved for `manylinux_2_34`, so any x86_64 distribution with glibc 2.34 or newer can run it. The system libraries (libarchive, bubblewrap, the X11/xcb, GL, font and D-Bus libraries Qt needs) are package dependencies. A packaged install is not a git checkout: the in-app update reports that it must be updated by hand, which means installing the newer package.
+
+Build and check the packages locally with Docker, as CI does:
+
+```bash
+mkdir -p dist
+docker run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/out" debian:13 bash -euo pipefail -c '
+  apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl
+  /src/packaging/tools.sh /usr/local/bin && /src/packaging/build.sh /out'
+docker run --rm -v "$PWD:/src:ro" fedora:45 /src/packaging/verify.sh /src/dist/gamedock-0.1.0-1.x86_64.rpm
+```
+
+After changing `[project] dependencies`, regenerate `packaging/requirements.txt` with the command in its header; the build fails while the lock no longer satisfies `pyproject.toml`.
+
 ## Library
 
 - Add a local Windows `.exe` or executable native Linux game. A registration references the existing game; it does not copy it.
@@ -75,6 +109,6 @@ QT_QPA_PLATFORM=offscreen PYTHONPATH=src /home/lino/.venv/bin/python -m pytest t
 
 The parent integration includes a real controlled HTTP ZIP, compiled ELF fixture, native Qt UI actions, validated extraction, explicit registration, read-only bwrap execution, process survival after the entire Qt app exits, trusted desktop launch and duplicate-instance refusal. Separate private Wine `cmd.exe` tests exercise the real installed Steam Flatpak/Proton chain, VC++ preparation and actual read-only versus explicit-writable permissions. These are integration fixtures, not commercial-game compatibility results.
 
-Read the [library contract](docs/contract.md), [catalog contract](docs/catalog-contract.md), [review fixes](docs/review-fixes.md) and final release evidence under `docs/evidence/`. The broader game workspace context is `/home/lino/AI/obsidian/vault/01 Projects/Personal/MEMORY.md`.
+Read the [library contract](docs/contract.md), [catalog contract](docs/catalog-contract.md), [review fixes](docs/review-fixes.md) and the release evidence kept locally under `docs/evidence/` (not in git). The broader game workspace context is `/home/lino/AI/obsidian/vault/01 Projects/Personal/MEMORY.md`.
 
 Implementation and live release verification: [issue 1](https://gitlab.arclightcraft.com/lino/gamedock/-/work_items/1). Pre-release correctness fixes: [issue 2](https://gitlab.arclightcraft.com/lino/gamedock/-/work_items/2).
