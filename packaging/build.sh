@@ -43,7 +43,8 @@ uv pip install --python "$python" --break-system-packages --python-platform "$PL
 mkdir "$work/src"
 cp -a "$repo/pyproject.toml" "$repo/src" "$work/src/"
 find "$work/src" -name __pycache__ -prune -exec rm -rf {} +
-uv build --python "$python" --wheel --out-dir "$work/wheel" "$work/src"
+uv build --python "$python" --wheel --out-dir "$work/wheel" \
+    --build-constraints "$repo/packaging/build-constraints.txt" --require-hashes "$work/src"
 uv pip install --python "$python" --break-system-packages --no-deps --compile-bytecode "$work"/wheel/gamedock-*.whl
 uv pip check --python "$python"
 
