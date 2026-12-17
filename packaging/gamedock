@@ -1,0 +1,8 @@
+#!/bin/sh
+# Entry point of the GameDock package: the bundled CPython runs the installed app.
+# These variables keep the interpreter on its own files, and the detached game workers it starts
+# inherit them: no PYTHONHOME/PYTHONPATH from the session, no user site-packages, and no current
+# directory on sys.path (a folder named "gamedock" there would otherwise shadow the package).
+unset PYTHONHOME PYTHONPATH
+export PYTHONNOUSERSITE=1 PYTHONSAFEPATH=1
+exec /opt/gamedock/python/bin/python3 -m gamedock "$@"

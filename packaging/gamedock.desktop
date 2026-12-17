@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=GameDock
+Comment=Local games and Proton setup
+Comment[es]=Biblioteca de juegos y preparación con Proton
+Exec=/usr/bin/gamedock gui
+Icon=gamedock
+Terminal=false
+Categories=Game;
+StartupNotify=false
+StartupWMClass=GameDock
