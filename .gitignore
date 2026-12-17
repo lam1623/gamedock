@@ -15,3 +15,9 @@ node_modules/
 *.sqlite*
 *.db
 *.log
+
+# Work evidence (captures, probe output, gate logs) stays on disk, never in git.
+docs/evidence/
+
+# Package builds (packaging/build.sh).
+dist/
