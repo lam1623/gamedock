@@ -84,11 +84,28 @@ def _clean(text: str, limit: int) -> str:
     return " ".join(text.split())[:limit]
 
 
+_UTF8_BOM = b"\xef\xbb\xbf"
+_ASCII_SPACE = b" \t\r\n"
+
+
+def _xml_start(data: bytes) -> bytes:
+    """The document from its first markup byte. XML 1.0 allows the declaration only at byte 0, but
+    WordPress sites can print whitespace before their sitemaps (repack-games.com sends 14 spaces, #22).
+    Only ASCII whitespace that precedes a '<' is dropped, after an optional UTF-8 BOM that is kept; any
+    other prefix, UTF-16 included, reaches the parser unchanged."""
+    bom = _UTF8_BOM if data.startswith(_UTF8_BOM) else b""
+    body = data[len(bom):]
+    stripped = body.lstrip(_ASCII_SPACE)
+    if len(stripped) == len(body) or not stripped.startswith(b"<"):
+        return data
+    return bom + stripped
+
+
 def _parse_xml(data: bytes, root_tag: str) -> list:
     """Parse bounded sitemap XML. The parser itself refuses any DTD, entity or external reference,
     whatever byte encoding the document declares (UTF-16 included)."""
     try:
-        root = SafeET.fromstring(data, forbid_dtd=True, forbid_entities=True, forbid_external=True)
+        root = SafeET.fromstring(_xml_start(data), forbid_dtd=True, forbid_entities=True, forbid_external=True)
     except DefusedXmlException as exc:
         raise GameDockError("XML con DTD o entidades rechazado") from exc
     except SafeET.ParseError as exc:

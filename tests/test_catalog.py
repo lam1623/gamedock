@@ -163,6 +163,42 @@ def test_sync_complete_when_every_advertised_sitemap_is_ok(tmp_path, site_factor
     assert again.sync_index()["indexed"] == 2
 
 
+# #22: repack-games.com prints 14 spaces before <?xml in every sitemap since 2026-12 (measured with curl)
+@pytest.mark.parametrize("prefix", [b" " * 14, b"\r\n\t ", b"\xef\xbb\xbf  \n"], ids=["spaces", "mixed", "bom"])
+def test_sync_reads_sitemaps_with_whitespace_before_the_xml_declaration(tmp_path, site_factory, prefix):
+    site = site_factory({})
+    base = site.base
+    xml = {"Content-Type": "text/xml; charset=UTF-8"}
+    index = sitemap_index(f"{base}/post-sitemap.xml").replace('version="1.0"', 'version="1.0" encoding="UTF-8"')
+    pages = urlset(f"{base}/a-free-download/", f"{base}/b-free-download/")
+    site.routes["/sitemap_index.xml"] = (200, xml, prefix + index.encode())
+    site.routes["/post-sitemap.xml"] = (200, xml, prefix + pages.encode())
+    result = make_service(tmp_path, site).sync_index()
+    assert result["errors"] == [] and result["complete"] is True and result["indexed"] == 2
+
+
+def test_whitespace_before_a_dtd_does_not_let_it_through(tmp_path, site_factory):
+    site = site_factory({})
+    base = site.base
+    site.routes["/sitemap_index.xml"] = sitemap_index(f"{base}/post-sitemap.xml", f"{base}/post-sitemap2.xml")
+    hostile = ('<?xml version="1.0"?><!DOCTYPE urlset [<!ENTITY a "abcd">]>'
+               f"<urlset><url><loc>{base}/&a;-free-download/</loc></url></urlset>")
+    site.routes["/post-sitemap.xml"] = (200, {"Content-Type": "application/xml"}, b"    " + hostile.encode())
+    site.routes["/post-sitemap2.xml"] = urlset(f"{base}/ok-free-download/")
+    svc = make_service(tmp_path, site)
+    result = svc.sync_index()
+    assert result["complete"] is False and result["indexed"] == 1
+    assert result["errors"] == ["post-sitemap.xml: XML con DTD o entidades rechazado"]
+    assert svc.search("abcd")["matched"] == 0
+
+
+@pytest.mark.parametrize("body", [b"   not xml", b"   ", b"  \x00<sitemapindex/>"], ids=["text", "blank", "nul"])
+def test_whitespace_then_no_xml_is_still_invalid(tmp_path, site_factory, body):
+    site = site_factory({"/sitemap_index.xml": (200, {"Content-Type": "text/xml"}, body)})
+    with pytest.raises(GameDockError, match="XML no válido"):
+        make_service(tmp_path, site).sync_index()
+
+
 def test_partial_failure_keeps_earlier_batches_and_retry_completes(tmp_path, site_factory):
     site = basic_site(site_factory)
     site.routes["/sitemap_index.xml"] = sitemap_index(
