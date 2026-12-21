@@ -34,10 +34,10 @@ Every push to [lam1623/gamedock](https://github.com/lam1623/gamedock) runs the G
 Install a downloaded package:
 
 ```bash
-sudo apt install ./gamedock_0.1.0-1_amd64.deb                          # Ubuntu, Debian
-sudo dnf install ./gamedock-0.1.0-1.x86_64.rpm                         # Fedora
-sudo zypper install --allow-unsigned-rpm ./gamedock-0.1.0-1.x86_64.rpm # openSUSE
-sudo pacman -U ./gamedock-0.1.0-1-x86_64.pkg.tar.zst                   # Arch
+sudo apt install ./gamedock_0.1.1-1_amd64.deb                          # Ubuntu, Debian
+sudo dnf install ./gamedock-0.1.1-1.x86_64.rpm                         # Fedora
+sudo zypper install --allow-unsigned-rpm ./gamedock-0.1.1-1.x86_64.rpm # openSUSE
+sudo pacman -U ./gamedock-0.1.1-1-x86_64.pkg.tar.zst                   # Arch
 ```
 
 Then open GameDock from the applications menu or run `gamedock`. The packages are unsigned.
@@ -51,7 +51,7 @@ mkdir -p dist
 docker run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/out" debian:13 bash -euo pipefail -c '
   apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl
   /src/packaging/tools.sh /usr/local/bin && /src/packaging/build.sh /out'
-docker run --rm -v "$PWD:/src:ro" fedora:45 /src/packaging/verify.sh /src/dist/gamedock-0.1.0-1.x86_64.rpm
+docker run --rm -v "$PWD:/src:ro" fedora:45 /src/packaging/verify.sh /src/dist/gamedock-0.1.1-1.x86_64.rpm
 ```
 
 After changing `[project] dependencies`, regenerate `packaging/requirements.txt` with the command in its header; the build fails while the lock no longer satisfies `pyproject.toml`.
